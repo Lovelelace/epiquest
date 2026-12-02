@@ -3,7 +3,7 @@
 import {
   TABLE_EVENTS,
   type GridPosition,
-  type RollVisibility,
+  type TableRollVisibility,
   type TableAck,
   type TableState,
 } from "@epiquest/schemas";
@@ -89,7 +89,7 @@ export function GmControls({ state, send }: { state: TableState; send: SendActio
   function onRoll(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    const visibility: RollVisibility = data.get("visibility") === "gm" ? "gm" : "public";
+    const visibility: TableRollVisibility = data.get("visibility") === "gm" ? "gm" : "public";
     void run(
       TABLE_EVENTS.roll,
       { label: String(data.get("label")), notation: String(data.get("notation")), visibility },
