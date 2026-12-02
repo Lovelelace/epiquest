@@ -70,7 +70,7 @@ export const tableTokenSchema = z.strictObject({
 });
 
 /** `public` : visible de tous ; `gm` : jet secret du MJ, jamais envoyé aux joueurs. */
-export const rollVisibilitySchema = z.enum(["public", "gm"]);
+export const tableRollVisibilitySchema = z.enum(["public", "gm"]);
 
 /** Résultat d'un jet, toujours tiré par le serveur (SEC-02). */
 export const tableRollSchema = z.strictObject({
@@ -80,7 +80,7 @@ export const tableRollSchema = z.strictObject({
   dice: z.array(z.int().min(1)),
   modifier: z.int(),
   total: z.int(),
-  visibility: rollVisibilitySchema,
+  visibility: tableRollVisibilitySchema,
   rolledAt: z.iso.datetime(),
 });
 
@@ -183,7 +183,7 @@ export const rollMessageSchema = z.strictObject({
   campaignId: campaignIdSchema,
   label: z.string().trim().min(1).max(NAME_MAX_LENGTH),
   notation: z.string().trim().min(1).max(NOTATION_MAX_LENGTH),
-  visibility: rollVisibilitySchema,
+  visibility: tableRollVisibilitySchema,
 });
 
 /** Codes d'erreur stables renvoyés par les événements de la table (CODE-16). */
@@ -219,7 +219,7 @@ export type TableMap = z.infer<typeof tableMapSchema>;
 export type TokenKind = z.infer<typeof tokenKindSchema>;
 export type HitPoints = z.infer<typeof hitPointsSchema>;
 export type TableToken = z.infer<typeof tableTokenSchema>;
-export type RollVisibility = z.infer<typeof rollVisibilitySchema>;
+export type TableRollVisibility = z.infer<typeof tableRollVisibilitySchema>;
 export type TableRoll = z.infer<typeof tableRollSchema>;
 export type TableState = z.infer<typeof tableStateSchema>;
 export type HealthStatus = z.infer<typeof healthStatusSchema>;
