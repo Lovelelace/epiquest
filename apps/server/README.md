@@ -9,7 +9,8 @@ permissions sont calculés et vérifiés ici (règles SEC-01 à SEC-03).
 ```text
 src/
 ├── features/          un dossier par feature (voir features/README.md)
-│   └── srd/           consultation des données du SRD (GET /srd/...)
+│   ├── srd/           consultation des données du SRD (GET /srd/...)
+│   └── table/         synchronisation MJ / joueurs : salles Socket.IO, projection pour les joueurs
 ├── shared/
 │   ├── config/        lecture et validation des variables d'environnement
 │   ├── database/      connexion Drizzle (jeton DATABASE), fournie par @epiquest/db
@@ -72,3 +73,19 @@ Exemple : `GET /srd/spells?class=wizard&level=3&q=fire`.
 Codes d'erreur : `INVALID_QUERY` (400, paramètre invalide, détail par champ dans `details`),
 `SRD_ENTITY_NOT_FOUND` (404, entité inconnue), `SRD_ENTRY_NOT_FOUND` (404, slug inconnu),
 `SRD_NOT_IMPORTED` (404, version demandée avant tout import).
+
+## Table en temps réel
+
+Chaque connexion Socket.IO s'identifie dans le handshake (`auth: { userId }`), puis rejoint la
+salle de sa campagne et de son public avec `table:join` : `campaign:<id>:gm` ou
+`campaign:<id>:players`. La salle du MJ reçoit l'état complet (`table:state`), celle des joueurs
+la vue projetée par `projectForPlayers` (`table:player-view`), seule fonction qui décide de ce que
+voient les joueurs (SEC-09). Les contrats sont dans `@epiquest/schemas` (`src/table.ts`).
+
+Provisoire, en attendant les features comptes et campagnes, puis cartes et brouillard :
+
+- l'identité n'est pas vérifiée : l'annuaire de démonstration (`DemoCampaignMembership`) connaît
+  une campagne `5e0c4a3b-2d1f-4e6a-9b8c-7d6e5f4a3b2c`, son MJ `demo-gm` et deux joueurs
+  `demo-player-1` et `demo-player-2` ;
+- l'état de la table est gardé en mémoire (`InMemoryTableStateStore`) et repart de la carte de
+  démonstration à chaque redémarrage.

@@ -1,9 +1,10 @@
 import { Module } from "@nestjs/common";
+import { CharactersModule } from "./features/characters/characters.module.js";
+import { SrdModule } from "./features/srd/srd.module.js";
+import { TableModule } from "./features/table/table.module.js";
 import { ConfigModule } from "./shared/config/config.module.js";
 import { DatabaseModule } from "./shared/database/database.module.js";
 import { HealthModule } from "./shared/health/health.module.js";
-import { CharactersModule } from "./features/characters/characters.module.js";
-import { SrdModule } from "./features/srd/srd.module.js";
 import { RandomModule } from "./shared/random/random.module.js";
 import { RealtimeModule } from "./shared/realtime/realtime.module.js";
 
@@ -17,6 +18,7 @@ import { RealtimeModule } from "./shared/realtime/realtime.module.js";
     // Modules des features : un par dossier de src/features/
     SrdModule,
     CharactersModule,
+    TableModule,
   ],
 })
 export class AppModule {}
