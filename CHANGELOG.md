@@ -8,6 +8,7 @@ Toutes les évolutions notables sont consignées ici. Le format suit
 
 ### Ajouté
 
+- Moteur de personnage (`@epiquest/rules`) : calcul des statistiques dérivées (caractéristiques, maîtrise, sauvegardes, compétences, CA, PV, emplacements de sorts, vitesse, encombrement).
 - Conversion automatique des attaques de monstres du SRD vers le format des effets pendant l'import (527 attaques sur 534), avec rapport des attaques non converties.
 - API de consultation du SRD (`GET /srd/<entité>`, `GET /srd/<entité>/<slug>`, `GET /srd/version`) : pagination, recherche plein texte et filtres par entité.
 - Format des effets de jeu (attaque, sauvegarde, dégâts, soins, état, modificateur) en schémas zod dans `@epiquest/schemas`, ADR 0003.
