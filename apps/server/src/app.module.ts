@@ -1,4 +1,5 @@
 import { Module } from "@nestjs/common";
+import { SrdModule } from "./features/srd/srd.module.js";
 import { TableModule } from "./features/table/table.module.js";
 import { ConfigModule } from "./shared/config/config.module.js";
 import { DatabaseModule } from "./shared/database/database.module.js";
@@ -12,6 +13,7 @@ import { RealtimeModule } from "./shared/realtime/realtime.module.js";
     HealthModule,
     RealtimeModule,
     // Modules des features : un par dossier de src/features/
+    SrdModule,
     TableModule,
   ],
 })
