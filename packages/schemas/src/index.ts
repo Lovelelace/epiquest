@@ -54,3 +54,4 @@ export type {
   SrdSummary,
   SrdVersion,
 } from "./srd.js";
+export * from "./table.js";
