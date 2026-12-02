@@ -19,7 +19,7 @@ export type {
 } from "./derive.js";
 export { averageHitDieGain, hitPointMaximum } from "./hit-points.js";
 export type { HitPointInput } from "./hit-points.js";
-export { isSkill, SKILL_ABILITIES, SKILLS } from "./skills.js";
+export { isSkill, SKILL_ABILITIES, SKILL_LABELS, SKILLS } from "./skills.js";
 export type { Skill } from "./skills.js";
 export { speed } from "./speed.js";
 export { highestSpellLevel, spellSlots } from "./spell-slots.js";
@@ -71,3 +71,39 @@ export type {
   ClassSpellcasting,
   SpellSelection,
 } from "./class-progression.js";
+export {
+  ABILITY_ROLL_DICE,
+  ABILITY_ROLL_KEPT,
+  ABILITY_ROLL_SIDES,
+  rollAbilityScore,
+  rollAbilityScores,
+} from "./ability-rolls.js";
+export type { AbilityScoreRoll, RollDie } from "./ability-rolls.js";
+export { D20_SIDES, rollCheck, rollDamage } from "./checks.js";
+export type { RolledDie, RollResult } from "./checks.js";
+export {
+  addItem,
+  applyDamage,
+  changeMoney,
+  COIN_VALUES_IN_COPPER,
+  COINS,
+  equipItem,
+  grantTemporaryHitPoints,
+  heal,
+  LifeRuleError,
+  longRest,
+  removeItem,
+  shortRest,
+  totalInCopper,
+} from "./life.js";
+export type {
+  Coin,
+  Coins,
+  HitPoints,
+  InventoryEntry,
+  RestState,
+  ShortRestInput,
+  ShortRestResult,
+} from "./life.js";
+export { extendUsedSlots, hitPointGain, levelUpGains } from "./level-up.js";
+export type { HitPointMethod, LevelUpGains } from "./level-up.js";
