@@ -15,6 +15,7 @@ import {
 import type { DiceHistoryQuery } from "../api";
 import type { PaletteSetup } from "../history";
 import { DiceHistory } from "./DiceHistory";
+import { DiceOdds } from "./DiceOdds";
 import { DicePalette } from "./DicePalette";
 import { DiceTray, type DiceTrayHandle } from "./DiceTray";
 import { RollResult } from "./RollResult";
@@ -149,6 +150,7 @@ export function DiceRoller({ roll, onRolled, initialPool = ONE_D20, history }: D
               setResult(null);
             }}
           />
+          <DiceOdds expression={expression} />
           <div>
             <label htmlFor={`${id}-libelle`} className="block font-medium">
               Libellé (facultatif)

@@ -337,6 +337,22 @@ dans d'autres vues (celle du MJ, par exemple) : il remplit le cadre que la vue l
 `@/features/dice` exporte aussi ses briques (`DiceTray`, `DicePalette`, `RollResult`). Le README de
 `apps/web` montre comment les importer.
 
+### Probabilités
+
+Sous la palette, le bloc « Probabilités » montre ce que peut donner le jet composé, mis à jour à
+chaque dé ajouté. Le calcul vient de `diceProbabilities` (`@epiquest/rules`), dans un Web Worker
+gardé d'un calcul à l'autre (`odds/run-odds.ts`) ; sans Worker, il se fait sur la page.
+
+- Jusqu'à 40 totaux possibles, une barre par total ; au-delà, une courbe lissée qui passe par
+  chaque point sans dépasser (interpolation monotone : ni bosse, ni valeur sous zéro).
+- Le champ « Atteindre au moins » (la CA d'une cible, le DD d'une sauvegarde) donne la chance
+  d'obtenir cette valeur ou plus (`probabilityAtLeast`), annoncée aux lecteurs d'écran, et colore
+  en doré la partie du graphique qui l'atteint. Une chance presque certaine s'écrit `> 99,9 %`,
+  jamais `100 %`.
+- Au survol, une info-bulle donne la probabilité du total et celle d'obtenir au moins ce total.
+- « Tableau des valeurs » donne les mêmes chiffres total par total, pour le clavier et les lecteurs
+  d'écran. Un jet trop grand pour le calcul exact est signalé comme une estimation.
+
 ### Historique
 
 Le bouton « Historique » du plateau ouvre un tiroir par-dessus, à droite. Il liste les jets du

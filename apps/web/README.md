@@ -75,6 +75,8 @@ Pour une autre mise en page, les morceaux s'utilisent seuls :
   (`className`), accepte des éléments par-dessus (`children`) et expose `roll(kinds, results)` par
   sa `ref`.
 - `DicePalette` : les boutons de dés, le bonus et l'avantage, contrôlés par la vue.
+- `DiceOdds` : les probabilités d'une expression (graphique, chance d'atteindre une valeur,
+  tableau), calculées dans un Web Worker.
 - `DiceHistory` : le tiroir de l'historique, avec `getDiceRolls` pour le charger et
   `paletteSetupFor` pour remettre un jet dans la palette.
 - `RollResult` : le détail d'un jet, dé par dé.
