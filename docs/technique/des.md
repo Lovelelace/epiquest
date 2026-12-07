@@ -4,8 +4,9 @@ Cette page décrit la notation des dés acceptée par le produit et la façon do
 Le code se trouve dans `packages/rules/src/dice/`. Ce sont des fonctions pures, sans aléatoire ni
 accès réseau, utilisées par le serveur, le web et le mobile.
 
-État actuel : **analyse de la notation** (parseur). L'évaluation des jets, les modificateurs
-(`kh`, `kl`, dés explosifs, relances) et le calcul des probabilités viendront ensuite.
+État actuel : **analyse de la notation** (parseur) et **évaluation des jets**. Les
+modificateurs (`kh`, `kl`, dés explosifs, relances) et le calcul des probabilités viendront
+ensuite.
 
 ## Notation acceptée
 
@@ -83,6 +84,7 @@ entre parenthèses inclut ses parenthèses.
 Exportées par `@epiquest/rules` :
 
 - `parseDiceExpression(texte)` : renvoie l'arbre, ou lève une `DiceSyntaxError`.
+- `evaluateDiceExpression(arbre, rollDie)` et `toRollResult(arbre, évaluation)` : voir la section « Évaluation ».
 - `formatDiceExpression(arbre)` : renvoie la forme canonique de l'expression, celle qui est
   enregistrée et affichée. `2D6+3` devient `2d6 + 3`, `d20` devient `1d20`, et seules les
   parenthèses nécessaires sont gardées. Relire la forme canonique redonne le même arbre.
@@ -115,7 +117,53 @@ Toute erreur de saisie est une `DiceSyntaxError` avec :
 Exemple de message : pour `2d7`, « Le dé à 7 faces n'existe pas (position 3). Dés autorisés :
 d4, d6, d8, d10, d12, d20, d100. »
 
-La division par zéro n'est pas une erreur de syntaxe : elle sera traitée à l'évaluation.
+La division par zéro n'est pas une erreur de syntaxe : elle est traitée à l'évaluation (voir plus bas).
+
+## Évaluation
+
+`evaluateDiceExpression(arbre, rollDie)` lance les dés d'un arbre déjà analysé et calcule le
+total.
+
+- **Tirage injecté** : `rollDie` est une fonction `(faces) => valeur` (type `RollDie`). Le
+  serveur fournit un tirage sûr (`crypto.randomInt`, règle SEC-02) ; les tests utilisent
+  `createSequenceRandom([3, 5])` (valeurs scriptées) ou `createSeededRandom(graine)` (suite
+  prévisible). Une valeur impossible pour le dé (un 7 sur un d6) lève une `RangeError`.
+- **Ordre des dés** : les dés sont lancés dans l'ordre du texte, de gauche à droite, même quand
+  la priorité des opérations est différente (dans `1d4 + 1d6 * 2`, le d4 est lancé en premier).
+- **Division** : arrondie à l'entier inférieur, comme dans le jeu. `7 / 2` vaut 3, `-7 / 2`
+  vaut -4.
+- **Division par zéro** : erreur `DIVISION_BY_ZERO` au moment du jet, que le diviseur soit une
+  constante (`1d6 / 0`) ou qu'il dépende des dés (`10 / (1d4 - 1)` quand le d4 fait 1).
+
+Le résultat (`DiceEvaluation`) contient :
+
+| Champ    | Contenu                                                                                                                                              |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `total`  | Résultat du jet                                                                                                                                      |
+| `groups` | Un élément par groupe de dés, dans l'ordre du texte : `count`, `sides`, `rolls` (valeur de chaque dé), `subtotal` et `span` (position dans le texte) |
+
+### Conversion vers `RollResult`
+
+Les jets de personnage, enregistrés en base, utilisent le format `RollResult` : l'expression,
+la liste des dés, un modificateur et le total. `toRollResult(arbre, évaluation)` fait la
+conversion quand l'expression est une **somme de dés et de constantes**, où chaque dé compte
+positivement (`1d20 + 5`, `2d6 + 1d4 - 1`). Le total vaut alors toujours la somme des dés plus le
+modificateur.
+
+Pour les autres expressions (`2d6 * 2`, `1d6 / 2`, `10 - 1d4`), la fonction renvoie `null` :
+leur résultat ne se résume pas à « dés + modificateur ». Le format enregistré en base devra
+évoluer pour les accepter.
+
+### Erreur d'évaluation
+
+Une erreur pendant le jet est une `DiceEvaluationError`, avec les mêmes champs qu'une
+`DiceSyntaxError` (`code`, `message`, `span`, `details`).
+
+| Code               | Cas                       | Exemple   | `details`             |
+| ------------------ | ------------------------- | --------- | --------------------- |
+| `DIVISION_BY_ZERO` | Un diviseur vaut 0 au jet | `1d6 / 0` | `divisor`, `position` |
+
+Exemple de message : « Division par zéro : le diviseur « 0 » vaut 0 (position 5). »
 
 ## Tests
 

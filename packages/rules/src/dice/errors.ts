@@ -38,3 +38,21 @@ export class DiceSyntaxError extends Error {
     super(message);
   }
 }
+
+/** Codes d'erreur stables de l'évaluation d'une expression déjà analysée. */
+export type DiceEvaluationErrorCode = "DIVISION_BY_ZERO";
+
+/** Erreur survenue pendant un jet, localisée dans le texte saisi. */
+export class DiceEvaluationError extends Error {
+  override readonly name = "DiceEvaluationError";
+
+  constructor(
+    readonly code: DiceEvaluationErrorCode,
+    message: string,
+    /** Partie du texte en cause, pour la mettre en évidence dans l'interface. */
+    readonly span: Span,
+    readonly details: DiceSyntaxErrorDetails = {},
+  ) {
+    super(message);
+  }
+}

@@ -6,8 +6,15 @@ export type {
   NegateNode,
   NumberNode,
 } from "./ast.js";
-export { DiceSyntaxError } from "./errors.js";
-export type { DiceSyntaxErrorCode, DiceSyntaxErrorDetails, Span } from "./errors.js";
+export { DiceEvaluationError, DiceSyntaxError } from "./errors.js";
+export type {
+  DiceEvaluationErrorCode,
+  DiceSyntaxErrorCode,
+  DiceSyntaxErrorDetails,
+  Span,
+} from "./errors.js";
+export { evaluateDiceExpression } from "./evaluate.js";
+export type { DiceEvaluation, DiceGroupRoll } from "./evaluate.js";
 export {
   DIE_SIZES,
   isDieSize,
@@ -20,3 +27,4 @@ export { formatDiceExpression } from "./format.js";
 export { parseDiceExpression } from "./parser.js";
 export { createSeededRandom, createSequenceRandom } from "./random.js";
 export type { RollDie } from "./random.js";
+export { toRollResult } from "./roll-result.js";
