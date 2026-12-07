@@ -1,7 +1,7 @@
 import { PGlite } from "@electric-sql/pglite";
 import { migrationsFolder, schema } from "@epiquest/db";
 import { createSequenceRandom, type RollDie } from "@epiquest/rules";
-import { diceRollSchema } from "@epiquest/schemas";
+import { diceRollSchema, diceRollsPageSchema, type DiceRollsPage } from "@epiquest/schemas";
 import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import { drizzle } from "drizzle-orm/pglite";
@@ -124,7 +124,7 @@ describe("historique des jets", () => {
   it("enregistre chaque jet avec un identifiant et sa date", async () => {
     const rolled = (await rollWith([4, 6], { expression: "2d6", label: "Soins" })).body;
     const history = (await http().get("/dice/rolls").expect(200)).body;
-    expect(history).toEqual([rolled]);
+    expect(history).toEqual({ rolls: [rolled], nextCursor: null });
     expect(rolled.id).toMatch(/^[0-9a-f-]{36}$/);
     expect(Number.isNaN(Date.parse(rolled.rolledAt))).toBe(false);
   });
@@ -133,29 +133,31 @@ describe("historique des jets", () => {
     for (const value of [1, 2, 3]) {
       await rollWith([value], { expression: "1d6" }).expect(201);
     }
-    const history = (await http().get("/dice/rolls").expect(200)).body as { total: number }[];
-    expect(history.map((roll) => roll.total)).toEqual([3, 2, 1]);
+    const history = (await http().get("/dice/rolls").expect(200)).body as DiceRollsPage;
+    expect(history.rolls.map((roll) => roll.total)).toEqual([3, 2, 1]);
   });
 
   it("limite le nombre de jets renvoyés", async () => {
     for (const value of [1, 2, 3]) {
       await rollWith([value], { expression: "1d6" }).expect(201);
     }
-    const history = (await http().get("/dice/rolls?limit=2").expect(200)).body as {
-      total: number;
-    }[];
-    expect(history.map((roll) => roll.total)).toEqual([3, 2]);
+    const history = (await http().get("/dice/rolls?limit=2").expect(200)).body as DiceRollsPage;
+    expect(history.rolls.map((roll) => roll.total)).toEqual([3, 2]);
+    expect(history.nextCursor).toBe(history.rolls[1]!.id);
   });
 
   it("n'enregistre pas les jets refusés", async () => {
     await rollWith([], { expression: "2d7" }).expect(400);
     await rollWith([4], { expression: "1d6/0" }).expect(400);
-    expect((await http().get("/dice/rolls").expect(200)).body).toEqual([]);
+    expect((await http().get("/dice/rolls").expect(200)).body).toEqual({
+      rolls: [],
+      nextCursor: null,
+    });
   });
 
   it("garde le détail complet des dés", async () => {
     await rollWith([1, 15, 9], { expression: "2d20ro1kh1" }).expect(201);
-    const [roll] = (await http().get("/dice/rolls").expect(200)).body;
+    const [roll] = (await http().get("/dice/rolls").expect(200)).body.rolls;
     expect(roll.groups).toEqual([
       {
         count: 2,
@@ -173,5 +175,79 @@ describe("historique des jets", () => {
     const response = await http().get(`/dice/rolls?limit=${limit}`);
     expect(response.status).toBe(400);
     expect(response.body).toMatchObject({ code: "INVALID_INPUT" });
+  });
+});
+
+describe("pages de l'historique", () => {
+  /** Enregistre des jets directement en base, à la date voulue (µs comprises). */
+  async function insert(rolls: { total: number; at: string }[]) {
+    for (const { total, at } of rolls) {
+      await client.query(
+        "insert into dice_rolls (expression, total, groups, detail, rolled_at) values ($1, $2, $3, $4, $5)",
+        ["1d20", total, JSON.stringify([]), `1d20 = ${total}`, at],
+      );
+    }
+  }
+
+  /** Parcourt toutes les pages et renvoie les totaux, page par page. */
+  async function walk(limit: number): Promise<number[][]> {
+    const pages: number[][] = [];
+    let cursor: string | null = null;
+    do {
+      const query: string =
+        cursor === null ? `?limit=${limit}` : `?limit=${limit}&before=${cursor}`;
+      const body = (await http().get(`/dice/rolls${query}`).expect(200)).body as DiceRollsPage;
+      expect(diceRollsPageSchema.safeParse(body).success).toBe(true);
+      pages.push(body.rolls.map((roll) => roll.total));
+      cursor = body.nextCursor;
+    } while (cursor !== null && pages.length < 20);
+    return pages;
+  }
+
+  it("enchaîne les pages sans trou ni doublon", async () => {
+    await insert(
+      [1, 2, 3, 4, 5, 6, 7].map((total) => ({ total, at: `2026-12-07T10:00:0${total}.000Z` })),
+    );
+    expect(await walk(3)).toEqual([[7, 6, 5], [4, 3, 2], [1]]);
+  });
+
+  it("ne saute aucun jet tombé à la même date, ni à la même milliseconde", async () => {
+    await insert([
+      { total: 1, at: "2026-12-07T10:00:00.123000Z" },
+      { total: 2, at: "2026-12-07T10:00:00.123000Z" },
+      { total: 3, at: "2026-12-07T10:00:00.123000Z" },
+      { total: 4, at: "2026-12-07T10:00:00.123200Z" },
+      { total: 5, at: "2026-12-07T10:00:00.123456Z" },
+    ]);
+    const pages = await walk(2);
+    const totals = pages.flat();
+    expect(totals).toHaveLength(5);
+    expect(new Set(totals).size).toBe(5);
+    expect(totals.slice(0, 2)).toEqual([5, 4]);
+  });
+
+  it("donne une dernière page sans curseur quand le compte tombe juste", async () => {
+    await insert([1, 2].map((total) => ({ total, at: `2026-12-07T10:00:0${total}.000Z` })));
+    expect(await walk(2)).toEqual([[2, 1]]);
+  });
+
+  it("refuse un curseur qui n'est pas un identifiant de jet", async () => {
+    const response = await http().get("/dice/rolls?before=abc");
+    expect(response.status).toBe(400);
+    expect(response.body).toMatchObject({
+      code: "INVALID_INPUT",
+      details: { before: expect.any(Array) },
+    });
+  });
+
+  it("refuse un curseur qui ne correspond à aucun jet", async () => {
+    const unknown = "0f8e2a1c-5b3d-4c6e-9f7a-1b2c3d4e5f60";
+    const response = await http().get(`/dice/rolls?before=${unknown}`);
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({
+      code: "UNKNOWN_CURSOR",
+      message: "Ce curseur ne correspond à aucun jet : repartez de la première page.",
+      details: { before: unknown },
+    });
   });
 });

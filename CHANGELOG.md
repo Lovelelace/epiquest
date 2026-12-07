@@ -8,6 +8,14 @@ Toutes les évolutions notables sont consignées ici. Le format suit
 
 ### Ajouté
 
+- Probabilités du jet composé sur la page `/des` : barres ou courbe selon la taille du jet, chance d'atteindre une valeur (CA, DD) avec la zone colorée, info-bulle au survol et tableau des valeurs ; calcul dans un Web Worker.
+- Historique des jets sur la page `/des` : tiroir « Historique » par-dessus le plateau, 20 jets puis « Voir plus », détail dé par dé et bouton « Relancer ce jet » qui remet le jet dans la palette.
+- Historique des jets de dés page par page (`GET /dice/rolls?limit=20&before=<curseur>`, réponse `{ rolls, nextCursor }`), sans saut ni doublon même pour des jets au même instant.
+- Lanceur de dés en plein écran (`/des`, lien sur l'accueil) : palette de dés (d4 à d100), bonus de -30 à +30, avantage et désavantage sur un d20 seul ; les dés roulent sur un plateau 3D et s'arrêtent sur les valeurs tirées par le serveur, sans qu'aucune face ne trahisse le résultat ; total en grand et détail dé par dé, annoncés aux lecteurs d'écran ; « réduire les animations » respecté.
+- Bruitage des dés sur le plateau (chocs sur le tapis, contre le bois et entre dés, synchronisés avec l'animation), avec un bouton pour le couper.
+- Lanceur de dés réutilisable dans d'autres vues (`DiceRoller`, `DiceTray`, `DicePalette`, `RollResult` dans `@/features/dice`).
+- Jets de dés côté serveur (`POST /dice/rolls`) : le serveur tire les dés avec un générateur sûr et enregistre chaque jet dans l'historique (table `dice_rolls`) ; erreurs du moteur renvoyées avec leur code et leur position.
+- Moteur de dés (`@epiquest/rules`) : notation (`2d6 + 3`, `4d6kh3`, `2d20kl1`, `2d6ro2`, parenthèses, multiplication et division), erreurs précises avec leur position, jet complet avec le détail de chaque dé, et probabilités exactes (ou simulées au-delà d'un budget de calcul).
 - Table en temps réel : vue MJ et vue joueurs en lecture seule dans une seconde fenêtre, sur la campagne de démonstration.
 - Commandes du MJ synchronisées avec la vue joueurs : déplacements, brouillard, visibilité des jetons, PV (état approximatif pour les joueurs), jets publics et secrets.
 - Export de la fiche de personnage en PDF balisé (`GET /characters/:id/sheet.pdf`, lien « Exporter la fiche en PDF » sur la fiche) : statistiques, sauvegardes, compétences, attaques, sorts, capacités, inventaire, argent et notes ; texte sélectionnable, titres et listes balisés, langue et titre déclarés, attribution CC BY 4.0 du SRD.

@@ -1,4 +1,9 @@
-import { diceRollRequestSchema, diceRollsQuerySchema, type DiceRoll } from "@epiquest/schemas";
+import {
+  diceRollRequestSchema,
+  diceRollsQuerySchema,
+  type DiceRoll,
+  type DiceRollsPage,
+} from "@epiquest/schemas";
 import { Body, Controller, Get, Post, Query } from "@nestjs/common";
 import { parseOrReject } from "../../shared/validation/parse-or-reject.js";
 import { DiceService } from "./dice.service.js";
@@ -13,9 +18,12 @@ export class DiceController {
     return this.dice.roll(parseOrReject(diceRollRequestSchema, body, "Demande de jet invalide."));
   }
 
-  /** Derniers jets, du plus récent au plus ancien : `GET /dice/rolls?limit=20`. */
+  /**
+   * Historique, du plus récent au plus ancien, page par page : `GET /dice/rolls?limit=20`, puis
+   * `GET /dice/rolls?limit=20&before=<nextCursor>`.
+   */
   @Get("rolls")
-  recent(@Query() query: unknown): Promise<DiceRoll[]> {
+  recent(@Query() query: unknown): Promise<DiceRollsPage> {
     return this.dice.recent(parseOrReject(diceRollsQuerySchema, query, "Paramètres invalides."));
   }
 }

@@ -314,10 +314,17 @@ toujours les valeurs extrêmes.
 Le serveur lance les jets avec `POST /dice/rolls` (module `apps/server/src/features/dice/`). Il
 tire les dés lui-même avec `crypto.randomInt` et renvoie le résultat de `rollDice` : expression
 canonique, total, groupes et détail, plus l'identifiant, le libellé et la date du jet. Chaque jet
-est enregistré dans la table `dice_rolls`, et `GET /dice/rolls` renvoie les derniers, du plus
-récent au plus ancien. L'historique n'est pas encore rattaché à une campagne ni à un joueur. Une erreur du moteur est
-renvoyée en `400`, avec son code, son message et sa position (`details.span`). La route est
-décrite dans le README du serveur.
+est enregistré dans la table `dice_rolls`. L'historique n'est pas encore rattaché à une campagne
+ni à un joueur. Une erreur du moteur est renvoyée en `400`, avec son code, son message et sa
+position (`details.span`). Les routes sont décrites dans le README du serveur.
+
+`GET /dice/rolls` renvoie l'historique page par page, du plus récent au plus ancien :
+`{ rolls, nextCursor }`, `limit` jets par page (20 par défaut, 100 au plus). Pour la page suivante,
+on passe `nextCursor` en `before` ; il vaut `null` à la dernière page. Le curseur est l'identifiant
+du dernier jet de la page. Les jets sont triés par date puis par identifiant, et la reprise compare
+les deux en base : deux jets tombés au même instant ne sont ni sautés ni répétés, même à la
+microseconde près (une date JavaScript s'arrête à la milliseconde). Un curseur qui n'est pas un
+identifiant est refusé (`INVALID_INPUT`), un curseur inconnu aussi (`UNKNOWN_CURSOR`).
 
 ## Web
 
@@ -329,6 +336,38 @@ répond. Le composant `DiceRoller` reçoit la fonction de lancer en propriété,
 dans d'autres vues (celle du MJ, par exemple) : il remplit le cadre que la vue lui donne, et
 `@/features/dice` exporte aussi ses briques (`DiceTray`, `DicePalette`, `RollResult`). Le README de
 `apps/web` montre comment les importer.
+
+### Probabilités
+
+Sous la palette, le bloc « Probabilités » montre ce que peut donner le jet composé, mis à jour à
+chaque dé ajouté. Le calcul vient de `diceProbabilities` (`@epiquest/rules`), dans un Web Worker
+gardé d'un calcul à l'autre (`odds/run-odds.ts`) ; sans Worker, il se fait sur la page.
+
+- Jusqu'à 40 totaux possibles, une barre par total ; au-delà, une courbe lissée qui passe par
+  chaque point sans dépasser (interpolation monotone : ni bosse, ni valeur sous zéro).
+- Le champ « Atteindre au moins » (la CA d'une cible, le DD d'une sauvegarde) donne la chance
+  d'obtenir cette valeur ou plus (`probabilityAtLeast`), annoncée aux lecteurs d'écran, et colore
+  en doré la partie du graphique qui l'atteint. Une chance presque certaine s'écrit `> 99,9 %`,
+  jamais `100 %`.
+- Au survol, une info-bulle donne la probabilité du total et celle d'obtenir au moins ce total.
+- « Tableau des valeurs » donne les mêmes chiffres total par total, pour le clavier et les lecteurs
+  d'écran. Un jet trop grand pour le calcul exact est signalé comme une estimation.
+
+### Historique
+
+Le bouton « Historique » du plateau ouvre un tiroir par-dessus, à droite. Il liste les jets du
+serveur, du plus récent au plus ancien (libellé ou expression, heure, total), 20 par 20 avec
+« Voir plus ». La liste est rechargée à chaque ouverture, et un jet lancé pendant que le tiroir est
+ouvert s'ajoute en haut. Un clic sur un jet montre son détail dé par dé et propose « Relancer ce
+jet » : ses dés, son bonus et son avantage reviennent dans la palette, et on lance avec le bouton
+habituel. La palette ne sait recomposer qu'une somme de dés et de constantes, plus l'avantage sur
+un d20 seul (`paletteSetupFor`) ; pour un jet venu d'une autre vue (relance `ro`, dés soustraits,
+multiplication…), le bouton est grisé et le tiroir dit pourquoi.
+
+Le tiroir reçoit le focus à son ouverture ; Échap ou « Fermer » le referme et rend le focus au
+bouton « Historique ». Les jets des autres joueurs n'arrivent pas en direct : ce sera le temps
+réel (5.3). `DiceRoller` n'affiche le bouton que si la vue lui passe `history` (la page `/des` lui
+passe `getDiceRolls`).
 
 ### Plateau 3D
 
