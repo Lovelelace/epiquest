@@ -84,6 +84,7 @@ entre parenthèses inclut ses parenthèses.
 Exportées par `@epiquest/rules` :
 
 - `parseDiceExpression(texte)` : renvoie l'arbre, ou lève une `DiceSyntaxError`.
+- `rollDice(texte, rollDie)` : analyse, lance et met en forme un jet en une fois.
 - `evaluateDiceExpression(arbre, rollDie)` et `toRollResult(arbre, évaluation)` : voir la section « Évaluation ».
 - `formatDiceExpression(arbre)` : renvoie la forme canonique de l'expression, celle qui est
   enregistrée et affichée. `2D6+3` devient `2d6 + 3`, `d20` devient `1d20`, et seules les
@@ -141,6 +142,25 @@ Le résultat (`DiceEvaluation`) contient :
 | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `total`  | Résultat du jet                                                                                                                                      |
 | `groups` | Un élément par groupe de dés, dans l'ordre du texte : `count`, `sides`, `rolls` (valeur de chaque dé), `subtotal` et `span` (position dans le texte) |
+
+### Jet complet
+
+`rollDice(texte, rollDie)` enchaîne l'analyse, l'évaluation et la mise en forme. C'est la
+fonction à utiliser pour lancer un jet saisi par un joueur ou par le MJ. Elle renvoie :
+
+| Champ        | Contenu                                                     |
+| ------------ | ----------------------------------------------------------- |
+| `expression` | Forme canonique de l'expression : `2D6+3` devient `2d6 + 3` |
+| `total`      | Résultat du jet                                             |
+| `groups`     | Détail de chaque groupe de dés (voir plus haut)             |
+| `detail`     | Texte lisible pour l'historique : `2d6 [3, 5] + 3 = 11`     |
+| `rollResult` | Le jet au format `RollResult`, ou `null` (voir ci-dessous)  |
+
+Dans le texte de détail, les valeurs de chaque groupe sont écrites entre crochets juste après
+lui, avec les mêmes parenthèses que la forme canonique : `(1d6 [5] + 2) * 2 = 14`.
+
+Elle lève une `DiceSyntaxError` si la saisie est invalide, et une `DiceEvaluationError` si le
+jet est impossible.
 
 ### Conversion vers `RollResult`
 
