@@ -1,4 +1,4 @@
-import type { RollDie } from "./ability-rolls.js";
+import type { RollDie } from "../dice/random.js";
 import {
   cantripsKnown,
   type ClassProgression,

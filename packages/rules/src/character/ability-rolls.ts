@@ -1,5 +1,4 @@
-/** Fonction de tirage d'un dé à `sides` faces, injectée (ARCH-10) : le serveur fournit un tirage sûr. */
-export type RollDie = (sides: number) => number;
+import type { RollDie } from "../dice/random.js";
 
 export const ABILITY_ROLL_DICE = 4;
 export const ABILITY_ROLL_KEPT = 3;
