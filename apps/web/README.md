@@ -50,11 +50,11 @@ page `/des` lui passe l'appel HTTP `postDiceRoll` ; une vue de campagne pourra p
 envoi.
 
 ```tsx
-import { DiceRoller, EMPTY_POOL, postDiceRoll } from "@/features/dice";
+import { DiceRoller, EMPTY_POOL, getDiceRolls, postDiceRoll } from "@/features/dice";
 
-// Plein écran
+// Plein écran, avec l'historique
 <main className="h-dvh">
-  <DiceRoller roll={postDiceRoll} />
+  <DiceRoller roll={postDiceRoll} history={getDiceRolls} />
 </main>
 
 // Dans un panneau de la vue MJ, avec deux d6 au départ
@@ -75,6 +75,8 @@ Pour une autre mise en page, les morceaux s'utilisent seuls :
   (`className`), accepte des éléments par-dessus (`children`) et expose `roll(kinds, results)` par
   sa `ref`.
 - `DicePalette` : les boutons de dés, le bonus et l'avantage, contrôlés par la vue.
+- `DiceHistory` : le tiroir de l'historique, avec `getDiceRolls` pour le charger et
+  `paletteSetupFor` pour remettre un jet dans la palette.
 - `RollResult` : le détail d'un jet, dé par dé.
 - `buildExpression`, `plannedGroups`, `physicalKinds`, `physicalResults` : passer d'une sélection de
   dés à l'expression envoyée au serveur, puis aux dés à montrer sur le plateau.

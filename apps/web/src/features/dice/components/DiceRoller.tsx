@@ -1,6 +1,6 @@
 "use client";
 
-import type { DiceRoll, DiceRollRequest } from "@epiquest/schemas";
+import type { DiceRoll, DiceRollRequest, DiceRollsPage } from "@epiquest/schemas";
 import { useEffect, useId, useRef, useState } from "react";
 import {
   EMPTY_POOL,
@@ -12,6 +12,9 @@ import {
   type DicePool,
   type RollMode,
 } from "../palette";
+import type { DiceHistoryQuery } from "../api";
+import type { PaletteSetup } from "../history";
+import { DiceHistory } from "./DiceHistory";
 import { DicePalette } from "./DicePalette";
 import { DiceTray, type DiceTrayHandle } from "./DiceTray";
 import { RollResult } from "./RollResult";
@@ -26,6 +29,11 @@ export interface DiceRollerProps {
   onRolled?: (roll: DiceRoll) => void;
   /** Dés posés sur le plateau à l'ouverture. Par défaut, un d20. */
   initialPool?: DicePool;
+  /**
+   * Charge une page de l'historique (`getDiceRolls` sur la page `/des`). Sans elle, pas de bouton
+   * « Historique » : une vue peut s'en passer, ou en montrer un autre.
+   */
+  history?: (query: DiceHistoryQuery) => Promise<DiceRollsPage>;
 }
 
 const ONE_D20: DicePool = { ...EMPTY_POOL, 20: 1 };
@@ -55,7 +63,7 @@ function saveSound(on: boolean): void {
  * Il remplit son parent : posez-le dans un cadre dimensionné (`h-dvh`, une colonne de la vue MJ…).
  * Large d'au moins 48rem, il met la palette à gauche du plateau ; plus étroit, au-dessus.
  */
-export function DiceRoller({ roll, onRolled, initialPool = ONE_D20 }: DiceRollerProps) {
+export function DiceRoller({ roll, onRolled, initialPool = ONE_D20, history }: DiceRollerProps) {
   const id = useId();
   const tray = useRef<DiceTrayHandle>(null);
   const [pool, setPool] = useState<DicePool>(initialPool);
@@ -66,6 +74,23 @@ export function DiceRoller({ roll, onRolled, initialPool = ONE_D20 }: DiceRoller
   const [failure, setFailure] = useState<string | null>(null);
   const [result, setResult] = useState<DiceRoll | null>(null);
   const [sound, setSound] = useState(true);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const historyButton = useRef<HTMLButtonElement>(null);
+  /** Dernier jet lancé ici, pour l'ajouter en haut de l'historique. */
+  const [latest, setLatest] = useState<DiceRoll | null>(null);
+
+  function closeHistory() {
+    setHistoryOpen(false);
+    historyButton.current?.focus();
+  }
+
+  function reroll(setup: PaletteSetup) {
+    setPool(setup.pool);
+    setBonus(setup.bonus);
+    setMode(setup.mode);
+    setResult(null);
+    closeHistory();
+  }
 
   // Lu après le premier rendu : le rendu serveur ne connaît pas le stockage du navigateur.
   useEffect(() => setSound(readSound()), []);
@@ -91,6 +116,7 @@ export function DiceRoller({ roll, onRolled, initialPool = ONE_D20 }: DiceRoller
       await (tray.current ? tray.current.roll(kinds, faces) : faces);
       const rolled = await request;
       setResult(rolled);
+      setLatest(rolled);
       onRolled?.(rolled);
     } catch {
       setFailure("Le jet n'a pas pu être lancé. Vérifiez votre connexion et réessayez.");
@@ -160,35 +186,51 @@ export function DiceRoller({ roll, onRolled, initialPool = ONE_D20 }: DiceRoller
         </aside>
 
         <DiceTray ref={tray} kinds={kinds} sound={sound} className="min-h-[360px] flex-1">
-          <button
-            type="button"
-            aria-pressed={sound}
-            onClick={() => {
-              setSound(!sound);
-              saveSound(!sound);
-            }}
-            className="absolute left-4 top-4 flex min-h-11 items-center gap-2 rounded-xl bg-black/60 px-3 text-sm font-semibold text-slate-50 hover:bg-black/75"
-          >
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
+          <div className="absolute left-4 top-4 flex gap-2">
+            <button
+              type="button"
+              aria-pressed={sound}
+              onClick={() => {
+                setSound(!sound);
+                saveSound(!sound);
+              }}
+              className="flex min-h-11 items-center gap-2 rounded-xl bg-black/60 px-3 text-sm font-semibold text-slate-50 hover:bg-black/75"
             >
-              <path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" />
-              {sound ? (
-                <path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" />
-              ) : (
-                <path d="M17 9l5 6M22 9l-5 6" />
-              )}
-            </svg>
-            Bruitage
-          </button>
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" />
+                {sound ? (
+                  <path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" />
+                ) : (
+                  <path d="M17 9l5 6M22 9l-5 6" />
+                )}
+              </svg>
+              Bruitage
+            </button>
+            {history ? (
+              <button
+                ref={historyButton}
+                type="button"
+                aria-expanded={historyOpen}
+                onClick={() => (historyOpen ? closeHistory() : setHistoryOpen(true))}
+                className="flex min-h-11 items-center rounded-xl bg-black/60 px-3 text-sm font-semibold text-slate-50 hover:bg-black/75"
+              >
+                Historique
+              </button>
+            ) : null}
+          </div>
+          {history && historyOpen ? (
+            <DiceHistory load={history} latest={latest} onReroll={reroll} onClose={closeHistory} />
+          ) : null}
           {result ? (
             // Le total en grand, par-dessus le plateau. Les lecteurs d'écran ont déjà l'annonce.
             <div

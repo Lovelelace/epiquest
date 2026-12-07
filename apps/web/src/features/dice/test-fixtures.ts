@@ -24,6 +24,7 @@ export const ADVANTAGE_ROLL: DiceRoll = {
 /** Jet venu d'une autre vue : un 1 relancé (`ro1`), puis le meilleur gardé. */
 export const REROLL_ROLL: DiceRoll = {
   ...ADVANTAGE_ROLL,
+  id: "5c1d9e2b-7a4f-4b8e-a3c6-2d4e6f8a0b1c",
   expression: "2d20ro1kh1 + 5",
   groups: [{ ...ADVANTAGE_ROLL.groups[0]!, rerolledFrom: [1, null], span: { start: 0, end: 10 } }],
   detail: "2d20ro1kh1 [1→15, (9)] + 5 = 20",

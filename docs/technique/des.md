@@ -337,6 +337,22 @@ dans d'autres vues (celle du MJ, par exemple) : il remplit le cadre que la vue l
 `@/features/dice` exporte aussi ses briques (`DiceTray`, `DicePalette`, `RollResult`). Le README de
 `apps/web` montre comment les importer.
 
+### Historique
+
+Le bouton « Historique » du plateau ouvre un tiroir par-dessus, à droite. Il liste les jets du
+serveur, du plus récent au plus ancien (libellé ou expression, heure, total), 20 par 20 avec
+« Voir plus ». La liste est rechargée à chaque ouverture, et un jet lancé pendant que le tiroir est
+ouvert s'ajoute en haut. Un clic sur un jet montre son détail dé par dé et propose « Relancer ce
+jet » : ses dés, son bonus et son avantage reviennent dans la palette, et on lance avec le bouton
+habituel. La palette ne sait recomposer qu'une somme de dés et de constantes, plus l'avantage sur
+un d20 seul (`paletteSetupFor`) ; pour un jet venu d'une autre vue (relance `ro`, dés soustraits,
+multiplication…), le bouton est grisé et le tiroir dit pourquoi.
+
+Le tiroir reçoit le focus à son ouverture ; Échap ou « Fermer » le referme et rend le focus au
+bouton « Historique ». Les jets des autres joueurs n'arrivent pas en direct : ce sera le temps
+réel (5.3). `DiceRoller` n'affiche le bouton que si la vue lui passe `history` (la page `/des` lui
+passe `getDiceRolls`).
+
 ### Plateau 3D
 
 Le plateau est dessiné avec three.js et animé avec le moteur physique cannon-es. Les deux
