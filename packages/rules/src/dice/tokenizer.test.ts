@@ -84,10 +84,26 @@ describe("tokenize", () => {
     it("accepte D majuscule comme d", () => {
       expect(kinds(tokenize("2D6"))).toEqual([2, "d", 6, "end"]);
     });
+
+    it("reconnaît kh et kl, en minuscules comme en majuscules", () => {
+      expect(kinds(tokenize("4d6kh3"))).toEqual([4, "d", 6, "kh", 3, "end"]);
+      expect(kinds(tokenize("2d20KL1"))).toEqual([2, "d", 20, "kl", 1, "end"]);
+      expect(kinds(tokenize("2d20Kh"))).toEqual([2, "d", 20, "kh", "end"]);
+    });
+
+    it("donne à kh sa position sur deux caractères", () => {
+      expect(tokenize("4d6kh3")[3]?.span).toEqual({ start: 3, end: 5 });
+    });
+
+    it("reconnaît ro, en minuscules comme en majuscules", () => {
+      expect(kinds(tokenize("2d6ro2"))).toEqual([2, "d", 6, "ro", 2, "end"]);
+      expect(kinds(tokenize("1d20RO"))).toEqual([1, "d", 20, "ro", "end"]);
+      expect(kinds(tokenize("2d20ro1kh1"))).toEqual([2, "d", 20, "ro", 1, "kh", 1, "end"]);
+    });
   });
 
   describe("erreurs", () => {
-    it.each(["#", "k", "!", "x", "é"])("refuse le caractère « %s »", (char) => {
+    it.each(["#", "h", "!", "x", "é"])("refuse le caractère « %s »", (char) => {
       const error = errorOf(`1d6${char}`);
       expect(error.code).toBe("UNEXPECTED_CHARACTER");
       expect(error.span).toEqual({ start: 3, end: 4 });
@@ -127,6 +143,22 @@ describe("tokenize", () => {
       const error = errorOf("#");
       expect(error).toBeInstanceOf(Error);
       expect(error.name).toBe("DiceSyntaxError");
+    });
+  });
+  describe("modificateur k incomplet", () => {
+    it.each(["4d6k3", "4d6k", "4d6K3", "4d6kx"])("refuse « %s » en proposant kh ou kl", (input) => {
+      const error = errorOf(input);
+      expect(error.code).toBe("INVALID_MODIFIER");
+      expect(error.span).toEqual({ start: 3, end: 4 });
+      expect(error.message).toContain("utilisez « kh »");
+    });
+  });
+  describe("modificateur r incomplet", () => {
+    it.each(["2d6r2", "2d6r", "2d6R1", "2d6rx"])("refuse « %s » en proposant ro", (input) => {
+      const error = errorOf(input);
+      expect(error.code).toBe("INVALID_MODIFIER");
+      expect(error.span).toEqual({ start: 3, end: 4 });
+      expect(error.message).toContain("utilisez « ro »");
     });
   });
 });

@@ -10,7 +10,17 @@ describe("rollDice", () => {
     expect(roll("2D6+3", 3, 5)).toEqual({
       expression: "2d6 + 3",
       total: 11,
-      groups: [{ count: 2, sides: 6, rolls: [3, 5], subtotal: 8, span: { start: 0, end: 3 } }],
+      groups: [
+        {
+          count: 2,
+          sides: 6,
+          rolls: [3, 5],
+          rerolledFrom: [null, null],
+          kept: [true, true],
+          subtotal: 8,
+          span: { start: 0, end: 3 },
+        },
+      ],
       detail: "2d6 [3, 5] + 3 = 11",
       rollResult: {
         expression: "2d6 + 3",
@@ -35,6 +45,13 @@ describe("rollDice", () => {
       ["1d6*(-1)", [4], "1d6 [4] * (-1) = -4"],
       ["3+4", [], "3 + 4 = 7"],
       ["4d6*100", [1, 2, 3, 4], "4d6 [1, 2, 3, 4] * 100 = 1000"],
+      ["4d6kh3", [6, 1, 5, 4], "4d6kh3 [6, (1), 5, 4] = 15"],
+      ["2d20kh + 5", [7, 18], "2d20kh1 [(7), 18] + 5 = 23"],
+      ["2D20KL1", [7, 18], "2d20kl1 [7, (18)] = 7"],
+      ["2d6ro2", [1, 5, 4], "2d6ro2 [1→5, 4] = 9"],
+      ["1d20ro1 + 3", [1, 1], "1d20ro1 [1→1] + 3 = 4"],
+      ["2d20ro1kh1", [1, 15, 9], "2d20ro1kh1 [1→15, (9)] = 15"],
+      ["2d20ro1kh1", [12, 1, 3], "2d20ro1kh1 [12, (1→3)] = 12"],
     ])("écrit « %s » avec les dés %j sous la forme « %s »", (input, values, detail) => {
       expect(roll(input, ...values).detail).toBe(detail);
     });

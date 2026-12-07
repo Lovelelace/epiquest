@@ -3,7 +3,14 @@ import type { BinaryOperator, DiceExpression, DiceNode } from "./ast.js";
 /** Écriture d'un groupe de dés : `2d6` par défaut, `2d6 [3, 5]` dans le détail d'un jet. */
 export type DiceRenderer = (node: DiceNode) => string;
 
-const plainDice: DiceRenderer = (node) => `${node.count}d${node.sides}`;
+/** Notation canonique d'un groupe de dés : `2d6`, `4d6kh3`, `2d6ro2`, `2d20ro1kh1`. */
+export function diceNotation(node: DiceNode): string {
+  const reroll = node.reroll ? `ro${node.reroll.threshold}` : "";
+  const keep = node.keep ? `${node.keep.mode === "highest" ? "kh" : "kl"}${node.keep.count}` : "";
+  return `${node.count}d${node.sides}${reroll}${keep}`;
+}
+
+const plainDice: DiceRenderer = diceNotation;
 
 /** Priorité d'un nœud : plus elle est haute, plus il se lie fortement à ses voisins. */
 function precedence(node: DiceExpression): number {

@@ -51,6 +51,8 @@ describe("toRollResult", () => {
     ["-1d4", [2]],
     ["5 - (2 + 1d4)", [1]],
     ["(1d6 + 1) * 1", [3]],
+    ["2d20kh1 + 5", [7, 18]],
+    ["4d6kh3", [6, 1, 5, 4]],
   ])(
     "renvoie null pour « %s », qui n'est pas une somme de dés et de constantes",
     (input, values) => {
@@ -67,5 +69,20 @@ describe("toRollResult", () => {
         expect(result.total).toBe(diceSum + result.modifier);
       }
     }
+  });
+  it("accepte les relances en ne gardant que les valeurs finales", () => {
+    expect(convert("2d6ro2 + 3", 1, 5, 4)).toEqual({
+      expression: "2d6ro2 + 3",
+      dice: [
+        { sides: 6, value: 5 },
+        { sides: 6, value: 4 },
+      ],
+      modifier: 3,
+      total: 12,
+    });
+  });
+
+  it("refuse une relance combinée à kh, à cause du dé écarté", () => {
+    expect(convert("2d20ro1kh1", 1, 15, 9)).toBeNull();
   });
 });
