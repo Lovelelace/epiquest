@@ -401,3 +401,18 @@ export function diceProbabilities(
     throw error;
   }
 }
+
+/**
+ * Probabilité qu'un jet donne `target` ou plus : chance de toucher une classe d'armure, de réussir
+ * un jet de sauvegarde contre un DD… Un jet qui échoue (division par zéro) n'atteint jamais la
+ * valeur : le résultat porte sur l'ensemble des jets.
+ *
+ * Avec `exact: false`, le résultat est une estimation, comme les probabilités d'où il vient.
+ */
+export function probabilityAtLeast(probabilities: DiceProbabilities, target: number): number {
+  const reached = probabilities.distribution.reduce(
+    (sum, { value, probability }) => (value >= target ? sum + probability : sum),
+    0,
+  );
+  return Math.min(1, Math.max(0, reached * (1 - probabilities.failureProbability)));
+}

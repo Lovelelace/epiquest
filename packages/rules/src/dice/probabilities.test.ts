@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DiceEvaluationError } from "./errors.js";
 import { parseDiceExpression } from "./parser.js";
-import { diceProbabilities, type DiceProbabilities } from "./probabilities.js";
+import { diceProbabilities, probabilityAtLeast, type DiceProbabilities } from "./probabilities.js";
 import { exhaustiveDistribution } from "./test-helpers.js";
 
 const probabilities = (input: string, maxOperations?: number): DiceProbabilities =>
@@ -313,5 +313,35 @@ describe("diceProbabilities", () => {
       expect(simulated.exact).toBe(false);
       expect(simulated.failureProbability).toBeCloseTo(0.25, 2);
     });
+  });
+});
+
+describe("probabilityAtLeast", () => {
+  const atLeast = (input: string, target: number, maxOperations?: number): number =>
+    probabilityAtLeast(probabilities(input, maxOperations), target);
+
+  it.each([
+    ["1d20", 11, 0.5],
+    ["1d20", 20, 0.05],
+    ["1d20", 1, 1],
+    ["1d20", -5, 1],
+    ["1d20", 21, 0],
+    ["1d20+5", 15, 11 / 20],
+    ["2d6", 7, 21 / 36],
+    ["2d20kh1", 11, 0.75],
+    ["2d20kl1", 11, 0.25],
+    ["4d6kh3", 18, 21 / 1296],
+  ])("« %s » atteint %i avec une probabilité de %f", (input, target, expected) => {
+    expect(atLeast(input, target)).toBeCloseTo(expected, 12);
+  });
+
+  it("compte les jets qui échouent comme n'atteignant pas la valeur", () => {
+    // 3, 5 ou 10 parmi les 75 % de jets qui réussissent : 5 ou plus dans 2 cas sur 3
+    expect(atLeast("10/(1d4-1)", 5)).toBeCloseTo(0.5, 12);
+    expect(atLeast("10/(1d4-1)", 0)).toBeCloseTo(0.75, 12);
+  });
+
+  it("donne une estimation proche avec une simulation", () => {
+    expect(atLeast("2d20kh1", 11, 0)).toBeCloseTo(0.75, 2);
   });
 });

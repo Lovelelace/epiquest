@@ -285,6 +285,22 @@ Temps mesurés :
 L'écart entre simulation et calcul exact est faible : 772,09 contre 772,11 de moyenne pour
 `100d20kh50`.
 
+### Atteindre une valeur
+
+`probabilityAtLeast(probabilités, valeur)` donne la probabilité qu'un jet atteigne une valeur ou
+plus : chance de toucher une classe d'armure, de réussir un jet de sauvegarde contre un DD.
+
+| Jet                     | Valeur | Probabilité |
+| ----------------------- | ------ | ----------- |
+| `1d20`                  | 11     | 50 %        |
+| `1d20 + 5`              | 15     | 55 %        |
+| `2d20kh1` (avantage)    | 11     | 75 %        |
+| `2d20kl1` (désavantage) | 11     | 25 %        |
+
+Un jet qui échoue par division par zéro n'atteint jamais la valeur : le résultat porte sur
+l'ensemble des jets (50 % pour faire 5 ou plus sur `10 / (1d4 - 1)`). Si les probabilités viennent
+d'une simulation (`exact: false`), le résultat est une estimation.
+
 ### Limite de précision
 
 Une probabilité inférieure à 10⁻³⁰⁸ ne peut pas être représentée en JavaScript : le résultat
