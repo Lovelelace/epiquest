@@ -36,8 +36,26 @@ describe("Fiche de personnage interactive", () => {
     render(<CharacterSheet characterId={TEST_CHARACTER.id} />);
     fireEvent.click(await screen.findByRole("button", { name: "Arcanes (maîtrise) +5" }));
     const status = screen.getByRole("status", { name: "Résultat du jet" });
-    await waitFor(() => expect(status.textContent).toBe("Arcanes : 16 (d20 11, modificateur +5)."));
-    expect(api.rollRequests).toEqual([{ kind: "skill", key: "arcana", visibility: "public" }]);
+    await waitFor(() => expect(status.textContent).toBe("Arcanes : 16 (1d20 [11] + 5 = 16)."));
+    expect(api.rollRequests).toEqual([
+      { kind: "skill", key: "arcana", visibility: "public", mode: "normal" },
+    ]);
+  });
+
+  it("lance avec avantage, puis revient à un jet normal", async () => {
+    const api = mockApi();
+    render(<CharacterSheet characterId={TEST_CHARACTER.id} />);
+    fireEvent.click(await screen.findByRole("radio", { name: "Avantage" }));
+    fireEvent.click(screen.getByRole("button", { name: "Arcanes (maîtrise) +5" }));
+    await waitFor(() =>
+      expect(screen.getByRole("status", { name: "Résultat du jet" }).textContent).toBe(
+        "Arcanes : 16 (2d20kh1 [(4), 11] + 5 = 16).",
+      ),
+    );
+    expect(api.rollRequests).toEqual([
+      { kind: "skill", key: "arcana", visibility: "public", mode: "advantage" },
+    ]);
+    expect(screen.getByRole("radio", { name: "Normal" })).toHaveProperty("checked", true);
   });
 
   it("transmet la visibilité choisie et n'affiche pas le résultat d'un jet caché", async () => {
@@ -52,7 +70,9 @@ describe("Fiche de personnage interactive", () => {
         "Arcanes : jet caché lancé, seul le MJ voit le résultat.",
       ),
     );
-    expect(api.rollRequests).toEqual([{ kind: "skill", key: "arcana", visibility: "hidden" }]);
+    expect(api.rollRequests).toEqual([
+      { kind: "skill", key: "arcana", visibility: "hidden", mode: "normal" },
+    ]);
   });
 
   it("ne présente aucune violation d'accessibilité détectable automatiquement", async () => {

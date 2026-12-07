@@ -1,58 +1,64 @@
+import type { DiceGroupRoll } from "../dice/evaluate.js";
 import type { RollDie } from "../dice/random.js";
+import { rollDice } from "../dice/roll.js";
 
 export const D20_SIDES = 20;
 
-export interface RolledDie {
-  sides: number;
-  value: number;
-}
+/** Jet de d20 normal, avec avantage (le meilleur de 2d20) ou avec désavantage (le pire). */
+export type D20Mode = "normal" | "advantage" | "disadvantage";
 
+/**
+ * Jet de la fiche, au format du moteur de dés : expression canonique, total, détail de chaque
+ * groupe de dés (dés gardés, écartés) et texte lisible (`2d20kh1 [15, (9)] + 5 = 20`).
+ */
 export interface RollResult {
   expression: string;
-  dice: RolledDie[];
-  modifier: number;
   total: number;
+  groups: DiceGroupRoll[];
+  detail: string;
 }
 
-function formatModifier(modifier: number): string {
-  if (modifier === 0) return "";
-  return modifier > 0 ? ` + ${modifier}` : ` - ${Math.abs(modifier)}`;
+function withModifier(dice: string, modifier: number): string {
+  if (modifier === 0) return dice;
+  return modifier > 0 ? `${dice} + ${modifier}` : `${dice} - ${Math.abs(modifier)}`;
 }
 
-function rollMany(rollDie: RollDie, count: number, sides: number): RolledDie[] {
-  return Array.from({ length: count }, () => {
-    const value = rollDie(sides);
-    if (!Number.isInteger(value) || value < 1 || value > sides) {
-      throw new RangeError(`Dé invalide : ${value} (attendu : entier de 1 à ${sides})`);
-    }
-    return { sides, value };
-  });
+const D20_BY_MODE: Record<D20Mode, string> = {
+  normal: "1d20",
+  advantage: "2d20kh1",
+  disadvantage: "2d20kl1",
+};
+
+/**
+ * Jet de d20 plus un modificateur : test de caractéristique, sauvegarde, compétence, attaque,
+ * initiative. Avec avantage, le moteur lance 2d20 et garde le meilleur.
+ *
+ * @throws RangeError si `rollDie` renvoie une valeur impossible.
+ */
+export function rollCheck(
+  rollDie: RollDie,
+  modifier: number,
+  mode: D20Mode = "normal",
+): RollResult {
+  const { expression, total, groups, detail } = rollDice(
+    withModifier(D20_BY_MODE[mode], modifier),
+    rollDie,
+  );
+  return { expression, total, groups, detail };
 }
 
-/** Jet de d20 plus un modificateur : test de caractéristique, sauvegarde, compétence, attaque. */
-export function rollCheck(rollDie: RollDie, modifier: number): RollResult {
-  const dice = rollMany(rollDie, 1, D20_SIDES);
-  return {
-    expression: `1d20${formatModifier(modifier)}`,
-    dice,
-    modifier,
-    total: (dice[0]?.value ?? 0) + modifier,
-  };
-}
-
-const DICE_GROUP = /^(\d+)d(\d+)$/;
-
-// TODO(#26): utiliser l'évaluation du moteur de dés pour toute la notation.
-/** Jet de dégâts : un groupe de dés du SRD (« 1d8 ») plus un modificateur, au minimum 0. */
+/**
+ * Jet de dégâts : les dés de l'arme ou du sort, dans toute la notation du moteur (`1d8`,
+ * `2d6 + 1d4`…), plus un modificateur. Les dégâts ne descendent pas sous 0 : le détail le dit.
+ *
+ * @throws DiceSyntaxError si les dés ne sont pas une expression valide.
+ * @throws RangeError si `rollDie` renvoie une valeur impossible.
+ */
 export function rollDamage(rollDie: RollDie, damageDice: string, modifier: number): RollResult {
-  const match = DICE_GROUP.exec(damageDice.trim());
-  if (!match) throw new RangeError(`Dés de dégâts non pris en charge : « ${damageDice} »`);
-  const dice = rollMany(rollDie, Number(match[1]), Number(match[2]));
-  const sum = dice.reduce((total, die) => total + die.value, 0);
-  return {
-    expression: `${damageDice}${formatModifier(modifier)}`,
-    dice,
-    modifier,
-    total: Math.max(0, sum + modifier),
-  };
+  const { expression, total, groups, detail } = rollDice(
+    withModifier(damageDice.trim(), modifier),
+    rollDie,
+  );
+  if (total >= 0) return { expression, total, groups, detail };
+  return { expression, total: 0, groups, detail: `${detail}, dégâts ramenés à 0` };
 }

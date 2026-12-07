@@ -107,7 +107,7 @@ Exportées par `@epiquest/rules` :
 
 - `parseDiceExpression(texte)` : renvoie l'arbre, ou lève une `DiceSyntaxError`.
 - `rollDice(texte, rollDie)` : analyse, lance et met en forme un jet en une fois.
-- `evaluateDiceExpression(arbre, rollDie)` et `toRollResult(arbre, évaluation)` : voir la section « Évaluation ».
+- `evaluateDiceExpression(arbre, rollDie)` : voir la section « Évaluation ».
 - `formatDiceExpression(arbre)` : renvoie la forme canonique de l'expression, celle qui est
   enregistrée et affichée. `2D6+3` devient `2d6 + 3`, `d20` devient `1d20`, et seules les
   parenthèses nécessaires sont gardées. Relire la forme canonique redonne le même arbre.
@@ -185,7 +185,6 @@ fonction à utiliser pour lancer un jet saisi par un joueur ou par le MJ. Elle r
 | `total`      | Résultat du jet                                             |
 | `groups`     | Détail de chaque groupe de dés (voir plus haut)             |
 | `detail`     | Texte lisible pour l'historique : `2d6 [3, 5] + 3 = 11`     |
-| `rollResult` | Le jet au format `RollResult`, ou `null` (voir ci-dessous)  |
 
 Dans le texte de détail, les valeurs de chaque groupe sont écrites entre crochets juste après
 lui, avec les mêmes parenthèses que la forme canonique : `(1d6 [5] + 2) * 2 = 14`. Les dés
@@ -196,22 +195,6 @@ par exemple en les barrant, avec un libellé « écarté » pour les lecteurs d'
 
 Elle lève une `DiceSyntaxError` si la saisie est invalide, et une `DiceEvaluationError` si le
 jet est impossible.
-
-### Conversion vers `RollResult`
-
-Les jets de personnage, enregistrés en base, utilisent le format `RollResult` : l'expression,
-la liste des dés, un modificateur et le total. `toRollResult(arbre, évaluation)` fait la
-conversion quand l'expression est une **somme de dés et de constantes**, où chaque dé compte
-positivement (`1d20 + 5`, `2d6 + 1d4 - 1`). Le total vaut alors toujours la somme des dés plus le
-modificateur.
-
-Pour les autres expressions (`2d6 * 2`, `1d6 / 2`, `10 - 1d4`), et pour celles qui écartent des
-dés (`2d20kh1`, dont le dé écarté serait perdu), la fonction renvoie `null` : leur résultat ne se
-résume pas à « dés + modificateur ». Le format enregistré en base devra évoluer pour les accepter.
-
-Les relances (`ro`) sont acceptées : seule la valeur finale de chaque dé est conservée, et le total
-vaut toujours la somme des dés plus le modificateur. L'information « ce dé a été relancé » n'est
-pas enregistrée.
 
 ### Erreur d'évaluation
 
@@ -348,6 +331,24 @@ reçoivent le résultat dans le journal des jets, et une annonce pour les lecteu
 jet de la table porte son auteur (`author : { id, name }`), affiché dans le journal (« Joueur 1 ·
 Initiative (1d20) : 14 »). Le nom vient de l'annuaire de la campagne (`nameOf`) ; en attendant
 les comptes (#50), l'annuaire de démonstration donne « MJ », « Joueur 1 » et « Joueur 2 ».
+
+### Personnages
+
+Les jets de personnage passent aussi par le moteur (`@epiquest/rules`) :
+
+- `rollCheck(rollDie, modificateur, mode)` lance `1d20`, `2d20kh1` (avantage) ou `2d20kl1`
+  (désavantage), plus le modificateur : tests, sauvegardes, compétences, attaques, initiative.
+- `rollDamage(rollDie, dés, modificateur)` accepte toute la notation (`1d8`, `2d6 + 1d4`…) ; les
+  dégâts ne descendent pas sous 0, et le détail le dit (`1d4 [1] - 3 = -2, dégâts ramenés à 0`).
+- `rollAbilityScore(rollDie)` lance `4d6kh3` pour la création de personnage.
+- `diceNotationSchema` (`@epiquest/schemas`), qui valide les dés des effets du SRD (dégâts,
+  soins…), passe par `parseDiceExpression` : il accepte exactement ce que le moteur sait lancer.
+
+Les jets de la fiche (`POST /characters/:id/rolls`, table `character_rolls`) ont le même format
+que les autres : `expression`, `groups`, `detail`, `total`. La demande accepte `mode` (`normal`,
+`advantage`, `disadvantage`), refusé sur des dégâts (`INVALID_ROLL`). Pour un jet caché, le joueur
+reçoit `groups` vide et `detail` et `total` à `null`. La migration `0008` a supprimé les jets
+enregistrés dans l'ancien format.
 
 ## Web
 
