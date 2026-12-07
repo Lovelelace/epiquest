@@ -4,9 +4,9 @@ Cette page décrit la notation des dés acceptée par le produit et la façon do
 Le code se trouve dans `packages/rules/src/dice/`. Ce sont des fonctions pures, sans aléatoire ni
 accès réseau, utilisées par le serveur, le web et le mobile.
 
-État actuel : **analyse de la notation** (parseur), **évaluation des jets** et modificateurs
-**garder** (`kh`, `kl`) et **relancer une fois** (`ro`). Le calcul des probabilités viendra
-ensuite.
+État actuel : **analyse de la notation** (parseur), **évaluation des jets**, modificateurs
+**garder** (`kh`, `kl`) et **relancer une fois** (`ro`), et **probabilités** de toutes les
+expressions.
 
 ## Notation acceptée
 
@@ -224,12 +224,98 @@ Une erreur pendant le jet est une `DiceEvaluationError`, avec les mêmes champs 
 
 Exemple de message : « Division par zéro : le diviseur « 0 » vaut 0 (position 5). »
 
+## Probabilités
+
+`diceProbabilities(arbre)` calcule, sans lancer de dés, ce qu'une expression peut donner. Le
+web et le mobile peuvent l'appeler directement, sans passer par le serveur, par exemple pour
+afficher le graphique des résultats possibles avant le jet.
+
+| Champ                | Contenu                                                                                                              |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `min`, `max`         | Plus petit et plus grand résultat possible                                                                           |
+| `mean`               | Moyenne des jets qui réussissent                                                                                     |
+| `distribution`       | Chaque résultat possible, du plus petit au plus grand, avec sa probabilité parmi les jets qui réussissent (de 0 à 1) |
+| `failureProbability` | Probabilité que le jet échoue par division par zéro (0 le plus souvent)                                              |
+| `exact`              | `true` si le calcul est exact, `false` s'il vient d'une simulation                                                   |
+
+### Calcul exact
+
+- **Sommes** : la distribution d'un groupe de dés est obtenue par produit de convolution (en
+  doublant le nombre de dés à chaque étape), et celles de deux sous-expressions reliées par `+` ou
+  `-` sont combinées de la même façon.
+- **Relance** (`ro`) : une face inférieure ou égale au seuil n'apparaît qu'après une relance
+  (probabilité seuil / faces × 1 / faces) ; une face au-dessus apparaît du premier coup ou après
+  une relance. Le reste du calcul est inchangé.
+- **Dés gardés** (`kh`, `kl`) : programmation dynamique sur les faces, de la meilleure à la moins
+  bonne. Pour chaque face, on compte combien des dés restants tombent dessus (coefficient
+  binomial) ; les premiers dés rencontrés sont ceux qui sont gardés. Dès que le nombre de dés à
+  garder est atteint, la somme gardée est connue.
+- **Multiplication et division** : chaque paire de valeurs possibles est combinée, avec
+  l'arrondi à l'entier inférieur pour la division.
+- **Division par zéro** : les paires dont le diviseur vaut 0 sont retirées et comptent dans
+  `failureProbability` (25 % pour `10 / (1d4 - 1)`). La distribution et la moyenne portent sur les
+  jets qui réussissent. Si un diviseur vaut **toujours** 0 (`1d6 / 0`), aucun jet ne peut réussir :
+  la fonction lève `DIVISION_BY_ZERO`, comme le jet lui-même.
+
+Les tests comparent ces calculs à une énumération de tous les jets possibles, faite par
+l'évaluateur lui-même, sur de petites expressions avec modificateurs, multiplications, divisions et
+divisions par zéro.
+
+### Garde-fou et simulation
+
+Le coût de chaque étape est estimé **avant** de la calculer. Au-delà de 50 millions d'opérations
+(`DEFAULT_MAX_OPERATIONS`, environ 200 ms), ou si une distribution s'étale sur plus d'un million de
+valeurs, le calcul exact s'arrête et une **simulation** prend le relais :
+
+- de 10 000 à 100 000 jets, pour au plus un million de dés lancés au total ;
+- avec une graine fixe : une même expression donne toujours le même résultat ;
+- `exact` vaut alors `false` : l'interface peut afficher « environ ». `min` et `max` sont les
+  valeurs observées, pas forcément les extrêmes possibles.
+
+Temps mesurés :
+
+| Expression                                         | Méthode    | Temps         |
+| -------------------------------------------------- | ---------- | ------------- |
+| `2d6 + 5`, `4d6kh3`, `2d20ro1kh1`, `1d100 * 1d100` | exacte     | moins de 3 ms |
+| `100d6`, `100d6kh50`, `50d20kh25`                  | exacte     | de 4 à 65 ms  |
+| `100d100`                                          | exacte     | 145 ms        |
+| `100d20kh50`, `50d100kh25`, `100d100kh50`          | simulation | 185 à 190 ms  |
+| `100d100 + 100d100`, `(100d100) * (100d100)`       | simulation | 210 à 240 ms  |
+
+L'écart entre simulation et calcul exact est faible : 772,09 contre 772,11 de moyenne pour
+`100d20kh50`.
+
+### Atteindre une valeur
+
+`probabilityAtLeast(probabilités, valeur)` donne la probabilité qu'un jet atteigne une valeur ou
+plus : chance de toucher une classe d'armure, de réussir un jet de sauvegarde contre un DD.
+
+| Jet                     | Valeur | Probabilité |
+| ----------------------- | ------ | ----------- |
+| `1d20`                  | 11     | 50 %        |
+| `1d20 + 5`              | 15     | 55 %        |
+| `2d20kh1` (avantage)    | 11     | 75 %        |
+| `2d20kl1` (désavantage) | 11     | 25 %        |
+
+Un jet qui échoue par division par zéro n'atteint jamais la valeur : le résultat porte sur
+l'ensemble des jets (50 % pour faire 5 ou plus sur `10 / (1d4 - 1)`). Si les probabilités viennent
+d'une simulation (`exact: false`), le résultat est une estimation.
+
+### Limite de précision
+
+Une probabilité inférieure à 10⁻³⁰⁸ ne peut pas être représentée en JavaScript : le résultat
+correspondant n'apparaît pas dans `distribution`. Pour un calcul exact, `min` et `max` restent
+exacts, car ils viennent des bornes de la distribution (300 est possible sur
+`100d20 + 100d20 + 100d20`, avec une probabilité d'environ 10⁻³⁹⁰), et les produits combinent
+toujours les valeurs extrêmes.
+
 ## Tests
 
 ```bash
-pnpm --filter @epiquest/rules test                                  # tous les tests du paquet
+pnpm --filter @epiquest/rules test                                      # tous les tests du paquet
 pnpm --filter @epiquest/rules exec vitest run src/dice/parser.test.ts   # un seul fichier
 ```
 
-Les tests couvrent chaque règle de la grammaire, chaque code d'erreur avec sa position, et des
-allers-retours entre `parseDiceExpression` et `formatDiceExpression`.
+Les tests couvrent chaque règle de la grammaire, chaque code d'erreur avec sa position, des
+allers-retours entre `parseDiceExpression` et `formatDiceExpression`, et des comparaisons entre le
+calcul des probabilités et une énumération de tous les jets possibles.
