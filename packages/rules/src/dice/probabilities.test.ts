@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
+import { DiceEvaluationError } from "./errors.js";
 import { parseDiceExpression } from "./parser.js";
 import { diceProbabilities, type DiceProbabilities } from "./probabilities.js";
 import { exhaustiveDistribution } from "./test-helpers.js";
 
-const probabilities = (input: string): DiceProbabilities =>
-  diceProbabilities(parseDiceExpression(input));
+const probabilities = (input: string, maxOperations?: number): DiceProbabilities =>
+  diceProbabilities(
+    parseDiceExpression(input),
+    maxOperations === undefined ? {} : { maxOperations },
+  );
 
 /** Probabilité d'une valeur précise (0 si elle est impossible). */
 const chanceOf = (result: DiceProbabilities, value: number): number =>
@@ -13,15 +17,22 @@ const chanceOf = (result: DiceProbabilities, value: number): number =>
 const totalProbability = (result: DiceProbabilities): number =>
   result.distribution.reduce((sum, entry) => sum + entry.probability, 0);
 
-/** Compare le calcul exact à l'énumération de toutes les suites de dés possibles. */
+/**
+ * Compare le calcul exact à l'énumération de toutes les suites de dés possibles. L'énumération
+ * donne des probabilités sur tous les jets ; le calcul, parmi les jets qui réussissent.
+ */
 function expectSameAsExhaustive(input: string): void {
   const computed = probabilities(input);
   const reference = exhaustiveDistribution(parseDiceExpression(input));
+  const success = 1 - reference.failureProbability;
+  expect(computed.exact).toBe(true);
+  expect(computed.failureProbability).toBeCloseTo(reference.failureProbability, 12);
   expect(computed.distribution.map((entry) => entry.value)).toEqual(
     reference.distribution.map((entry) => entry.value),
   );
   computed.distribution.forEach((entry, index) => {
-    expect(entry.probability).toBeCloseTo(reference.distribution[index]?.probability ?? -1, 12);
+    const expected = (reference.distribution[index]?.probability ?? -1) / success;
+    expect(entry.probability).toBeCloseTo(expected, 12);
   });
 }
 
@@ -33,6 +44,8 @@ describe("diceProbabilities", () => {
         max: 5,
         mean: 5,
         distribution: [{ value: 5, probability: 1 }],
+        failureProbability: 0,
+        exact: true,
       });
     });
 
@@ -78,7 +91,7 @@ describe("diceProbabilities", () => {
   });
 
   describe("propriétés", () => {
-    it.each(["1d20", "2d6+3", "4d8-1d4", "-(2d6+1)", "100d100"])(
+    it.each(["1d20", "2d6+3", "4d8-1d4", "-(2d6+1)", "20d100"])(
       "donne une distribution de somme 1 pour « %s »",
       (input) => {
         expect(totalProbability(probabilities(input))).toBeCloseTo(1, 10);
@@ -87,6 +100,7 @@ describe("diceProbabilities", () => {
 
     it("calcule 100d100 sans approximation", () => {
       const result = probabilities("100d100");
+      expect(result.exact).toBe(true);
       expect([result.min, result.max]).toEqual([100, 10_000]);
       expect(result.mean).toBeCloseTo(5050, 6);
       expect(chanceOf(result, 100)).toBeCloseTo(100 ** -100, 200);
@@ -186,9 +200,118 @@ describe("diceProbabilities", () => {
     });
   });
 
-  describe("pas encore pris en charge (sous-issue 4.3)", () => {
-    it.each(["2d6*2", "1d6/2"])("refuse « %s » pour l'instant", (input) => {
-      expect(() => probabilities(input)).toThrow(/pas encore calculées/);
+  describe("multiplication et division", () => {
+    it("multiplie chaque résultat", () => {
+      const result = probabilities("2d6*2");
+      expect([result.min, result.max]).toEqual([4, 24]);
+      expect(result.mean).toBeCloseTo(14, 12);
+      expect(chanceOf(result, 14)).toBeCloseTo(6 / 36, 15);
+      expect(chanceOf(result, 13)).toBe(0);
+    });
+
+    it("arrondit la division à l'entier inférieur", () => {
+      // 1 → 0 ; 2, 3 → 1 ; 4, 5 → 2 ; 6 → 3
+      const result = probabilities("1d6/2");
+      expect(result.distribution).toEqual([
+        { value: 0, probability: expect.closeTo(1 / 6, 15) as number },
+        { value: 1, probability: expect.closeTo(2 / 6, 15) as number },
+        { value: 2, probability: expect.closeTo(2 / 6, 15) as number },
+        { value: 3, probability: expect.closeTo(1 / 6, 15) as number },
+      ]);
+    });
+
+    it("arrondit aussi vers le bas les résultats négatifs", () => {
+      // -4/2 = -2 ; -3/2 → -2 ; -2/2 = -1 ; -1/2 → -1
+      const result = probabilities("(1d4-5)/2");
+      expect(result.distribution.map((entry) => entry.value)).toEqual([-2, -1]);
+      expect(chanceOf(result, -2)).toBeCloseTo(0.5, 15);
+    });
+
+    it("garde le vrai minimum et le vrai maximum d'un produit", () => {
+      expect([probabilities("(1d6-3)*(1d6-3)").min, probabilities("(1d6-3)*(1d6-3)").max]).toEqual([
+        -6, 9,
+      ]);
+    });
+  });
+
+  describe("division par zéro possible", () => {
+    it("donne la probabilité d'échec à part, et la distribution des jets qui réussissent", () => {
+      // 1d4 - 1 vaut 0 une fois sur 4 ; sinon 10 / 1, 10 / 2 ou 10 / 3
+      const result = probabilities("10/(1d4-1)");
+      expect(result.failureProbability).toBeCloseTo(0.25, 15);
+      expect(result.distribution.map((entry) => entry.value)).toEqual([3, 5, 10]);
+      result.distribution.forEach((entry) => expect(entry.probability).toBeCloseTo(1 / 3, 15));
+      expect(result.mean).toBeCloseTo(6, 12);
+      expect(totalProbability(result)).toBeCloseTo(1, 12);
+    });
+
+    it("cumule les échecs de plusieurs divisions", () => {
+      // chaque diviseur vaut 0 une fois sur 4 : le jet réussit (3/4)² = 9/16 fois
+      expect(probabilities("6/(1d4-1) + 6/(1d4-1)").failureProbability).toBeCloseTo(7 / 16, 15);
+    });
+
+    it.each([
+      ["1d6/0", { start: 4, end: 5 }],
+      ["1d6/(1-1)", { start: 4, end: 9 }],
+    ])("lève DIVISION_BY_ZERO quand « %s » échoue toujours", (input, span) => {
+      let caught: unknown;
+      try {
+        probabilities(input);
+      } catch (error) {
+        caught = error;
+      }
+      expect(caught).toBeInstanceOf(DiceEvaluationError);
+      expect((caught as DiceEvaluationError).code).toBe("DIVISION_BY_ZERO");
+      expect((caught as DiceEvaluationError).span).toEqual(span);
+    });
+  });
+
+  describe("comparaison avec l'énumération, multiplication et division comprises", () => {
+    it.each([
+      "1d6*1d6",
+      "1d4*1d4-1d6",
+      "(1d6+1)/1d4",
+      "1d6/(1d4-2)",
+      "(1d6-3)*(1d6-3)",
+      "-(1d8)/3",
+      "2d4kh1*(1d4-2)",
+      "12/(1d4ro1-2)",
+    ])("« %s » donne la même distribution et la même probabilité d'échec", (input) => {
+      expectSameAsExhaustive(input);
+    });
+  });
+
+  describe("garde-fou de temps de calcul", () => {
+    it("calcule exactement les jets courants", () => {
+      for (const input of ["1d20+5", "2d20kh1", "4d6kh3", "2d6ro2+3", "1d100*1d100"]) {
+        expect(probabilities(input).exact).toBe(true);
+      }
+    });
+
+    // Chaque cas dépasse le budget dès l'estimation du coût, sans calcul exact préalable.
+    it.each(["100d100kh50", "(10d100)*(10d100)*(10d100)", "20d100*1000"])(
+      "passe à une simulation pour « %s »",
+      (input) => {
+        expect(probabilities(input).exact).toBe(false);
+      },
+    );
+
+    it("donne une simulation proche du calcul exact", () => {
+      const exact = probabilities("3d6");
+      const simulated = probabilities("3d6", 0);
+      expect(simulated.exact).toBe(false);
+      expect(simulated.mean).toBeCloseTo(exact.mean, 1);
+      expect(chanceOf(simulated, 10)).toBeCloseTo(chanceOf(exact, 10), 2);
+    });
+
+    it("donne toujours la même simulation pour la même expression", () => {
+      expect(probabilities("4d6kh3", 0)).toEqual(probabilities("4d6kh3", 0));
+    });
+
+    it("estime aussi la probabilité d'échec", () => {
+      const simulated = probabilities("10/(1d4-1)", 0);
+      expect(simulated.exact).toBe(false);
+      expect(simulated.failureProbability).toBeCloseTo(0.25, 2);
     });
   });
 });

@@ -138,7 +138,8 @@ function keptDice(rolls: number[], node: DiceNode): boolean[] {
   return rolls.map((_, index) => keptIndexes.has(index));
 }
 
-function divisionByZero(divisor: DiceExpression): DiceEvaluationError {
+/** Erreur levée quand un diviseur vaut 0 (utilisée aussi par le calcul des probabilités). */
+export function divisionByZero(divisor: DiceExpression): DiceEvaluationError {
   const text = formatDiceExpression(divisor);
   const position = divisor.span.start + 1;
   return new DiceEvaluationError(

@@ -32,5 +32,9 @@ export type { RollDie } from "./random.js";
 export { toRollResult } from "./roll-result.js";
 export { rollDice } from "./roll.js";
 export type { DiceRoll } from "./roll.js";
-export { diceProbabilities } from "./probabilities.js";
-export type { DiceProbabilities, ValueProbability } from "./probabilities.js";
+export { DEFAULT_MAX_OPERATIONS, diceProbabilities } from "./probabilities.js";
+export type {
+  DiceProbabilities,
+  DiceProbabilitiesOptions,
+  ValueProbability,
+} from "./probabilities.js";
