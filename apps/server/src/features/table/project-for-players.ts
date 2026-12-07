@@ -84,6 +84,7 @@ function projectRoll(roll: TableRoll): PlayerRoll {
       span: { ...group.span },
     })),
     detail: roll.detail,
+    author: { id: roll.author.id, name: roll.author.name },
     rolledAt: roll.rolledAt,
   };
 }

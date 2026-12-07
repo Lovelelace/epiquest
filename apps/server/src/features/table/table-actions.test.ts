@@ -37,6 +37,7 @@ const roll = (index: number): TableRoll => ({
   ],
   detail: "1d20 [10] = 10",
   visibility: "public",
+  author: { id: "demo-gm", name: "MJ" },
   rolledAt: "2026-11-24T12:00:00.000Z",
 });
 

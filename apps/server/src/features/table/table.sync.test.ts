@@ -217,3 +217,96 @@ describe("TableGateway : synchronisation des actions du MJ", () => {
 function revisionOf(payload: unknown): number {
   return playerTableViewSchema.parse(payload).revision;
 }
+
+describe("TableGateway : jets des joueurs", () => {
+  let table: TableTestApp;
+  let gm: Socket;
+  let player: Socket;
+
+  beforeEach(async () => {
+    table = await startTableTestApp();
+    gm = await table.connect(DEMO_USERS.gameMaster);
+    player = await table.connect(DEMO_USERS.firstPlayer);
+    const gmJoined = nextGmState(gm);
+    const playerJoined = nextPlayerView(player);
+    await emitWithAck(gm, TABLE_EVENTS.join, { campaignId, audience: "gm" });
+    await emitWithAck(player, TABLE_EVENTS.join, { campaignId, audience: "players" });
+    await Promise.all([gmJoined, playerJoined]);
+  });
+
+  afterEach(async () => {
+    await table.close();
+  });
+
+  it("tire le jet d'un joueur, le rend dans l'accusé et le diffuse à tous avec son auteur", async () => {
+    const gmUpdate = nextGmState(gm);
+    const playerUpdate = nextPlayerView(player);
+    const ack = await emitWithAck(player, TABLE_EVENTS.playerRoll, {
+      campaignId,
+      label: "Attaque",
+      expression: "2d20kh1 + 5",
+    });
+    expect(ack).toMatchObject({
+      ok: true,
+      roll: {
+        label: "Attaque",
+        expression: "2d20kh1 + 5",
+        visibility: "public",
+        author: { id: DEMO_USERS.firstPlayer, name: "Joueur 1" },
+      },
+    });
+    const sent = (ack as { roll: TableRoll }).roll;
+    expect((await gmUpdate).rolls).toEqual([sent]);
+    expect((await playerUpdate).rolls).toEqual([
+      {
+        id: sent.id,
+        label: sent.label,
+        expression: sent.expression,
+        total: sent.total,
+        groups: sent.groups,
+        detail: sent.detail,
+        author: sent.author,
+        rolledAt: sent.rolledAt,
+      },
+    ]);
+  });
+
+  it("refuse à un joueur le jet du MJ (secret possible)", async () => {
+    const ack = await emitWithAck(player, TABLE_EVENTS.roll, {
+      campaignId,
+      label: "Triche",
+      expression: "1d20",
+      visibility: "gm",
+    });
+    expect(ack).toMatchObject({ ok: false, error: { code: "FORBIDDEN" } });
+  });
+
+  it("refuse le jet d'un joueur qui n'a pas rejoint la table", async () => {
+    const other = await table.connect(DEMO_USERS.secondPlayer);
+    const ack = await emitWithAck(other, TABLE_EVENTS.playerRoll, {
+      campaignId,
+      label: "Jet",
+      expression: "1d20",
+    });
+    expect(ack).toMatchObject({ ok: false, error: { code: "NOT_JOINED" } });
+  });
+
+  it("refuse une expression invalide avec le message du moteur", async () => {
+    const ack = await emitWithAck(player, TABLE_EVENTS.playerRoll, {
+      campaignId,
+      label: "Jet",
+      expression: "1d6 / 0",
+    });
+    expect(ack).toMatchObject({ ok: false, error: { code: "INVALID_DICE_NOTATION" } });
+  });
+
+  it("refuse un message de joueur qui choisit sa visibilité", async () => {
+    const ack = await emitWithAck(player, TABLE_EVENTS.playerRoll, {
+      campaignId,
+      label: "Jet",
+      expression: "1d20",
+      visibility: "gm",
+    });
+    expect(ack).toMatchObject({ ok: false, error: { code: "INVALID_MESSAGE" } });
+  });
+});

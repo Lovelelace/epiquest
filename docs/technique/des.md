@@ -328,7 +328,7 @@ identifiant est refusé (`INVALID_INPUT`), un curseur inconnu aussi (`UNKNOWN_CU
 
 ### Table de jeu
 
-Les jets de la table (`table:roll`, réservé au MJ pour l'instant) passent aussi par le moteur,
+Les jets de la table (`table:roll` pour le MJ, `table:player-roll` pour les joueurs) passent aussi par le moteur,
 avec le même tirage sûr côté serveur. Ils gardent la même forme que les jets libres (expression
 canonique, groupes de dés, détail), plus leur visibilité : `public`, ou `gm` pour un jet secret
 qui n'est jamais envoyé aux joueurs. Ils restent dans l'historique de la table (50 derniers jets),
@@ -340,6 +340,14 @@ palette et le même plateau que `/des`, plus le choix public ou secret. Sa fonct
 (`rollAtTable`) envoie `table:roll` par la socket de la table au lieu de `POST /dice/rolls` ;
 l'accusé de réception porte le jet tiré, que le plateau montre ensuite. Un refus du serveur est
 affiché avec son message (`RollRefusedError`).
+
+Les joueurs lancent aussi, depuis la vue joueurs (`PlayerDiceRoller`, `rollAsPlayer`), avec
+`table:player-roll` : `{ campaignId, label, expression }`, sans visibilité, car un jet de joueur
+est toujours public. Le joueur voit ses dés rouler sur son plateau ; le MJ et les autres joueurs
+reçoivent le résultat dans le journal des jets, et une annonce pour les lecteurs d'écran. Chaque
+jet de la table porte son auteur (`author : { id, name }`), affiché dans le journal (« Joueur 1 ·
+Initiative (1d20) : 14 »). Le nom vient de l'annuaire de la campagne (`nameOf`) ; en attendant
+les comptes (#50), l'annuaire de démonstration donne « MJ », « Joueur 1 » et « Joueur 2 ».
 
 ## Web
 

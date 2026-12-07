@@ -8,6 +8,8 @@ Toutes les évolutions notables sont consignées ici. Le format suit
 
 ### Ajouté
 
+- Jets des joueurs depuis la vue joueurs (`table:player-roll`) : lanceur de dés 3D, jets toujours publics, résultat diffusé en direct au MJ et aux autres joueurs, avec une annonce pour les lecteurs d'écran.
+- Auteur de chaque jet de la table, affiché dans le journal des jets (« Joueur 1 · Initiative (1d20) : 14 »).
 - Probabilités du jet composé sur la page `/des` : barres ou courbe selon la taille du jet, chance d'atteindre une valeur (CA, DD) avec la zone colorée, info-bulle au survol et tableau des valeurs ; calcul dans un Web Worker.
 - Historique des jets sur la page `/des` : tiroir « Historique » par-dessus le plateau, 20 jets puis « Voir plus », détail dé par dé et bouton « Relancer ce jet » qui remet le jet dans la palette.
 - Historique des jets de dés page par page (`GET /dice/rolls?limit=20&before=<curseur>`, réponse `{ rolls, nextCursor }`), sans saut ni doublon même pour des jets au même instant.

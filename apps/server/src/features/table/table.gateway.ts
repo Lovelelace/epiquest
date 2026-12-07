@@ -1,6 +1,7 @@
 import {
   joinTableMessageSchema,
   moveTokenMessageSchema,
+  playerRollMessageSchema,
   rollMessageSchema,
   setFogMessageSchema,
   setHitPointsMessageSchema,
@@ -12,6 +13,7 @@ import {
   type TableAck,
   type TableAudience,
   type TableRoll,
+  type TableRollVisibility,
   type TableState,
 } from "@epiquest/schemas";
 import { Inject, Logger } from "@nestjs/common";
@@ -45,6 +47,9 @@ export interface TableSocketData {
   userId?: string;
   table?: { campaignId: CampaignId; audience: TableAudience };
 }
+
+/** Qui peut faire une action : le MJ seulement, ou tout membre de la campagne. */
+type Allowed = "gm" | "member";
 
 /** Ce dont la passerelle a besoin d'un schéma zod, sans dépendre de zod directement. */
 interface MessageSchema<Message> {
@@ -137,14 +142,33 @@ export class TableGateway implements OnGatewayConnection<TableSocket> {
   }
 
   /**
-   * Le jet est tiré ici, côté serveur, par le moteur de dés (SEC-02) ; le client n'a envoyé qu'une
-   * intention. Une expression invalide est refusée avec le message du moteur. L'accusé de
-   * réception porte le jet tiré, pour que le lanceur montre ses dés.
+   * Jet du MJ, public ou secret. Le jet est tiré ici, côté serveur, par le moteur de dés
+   * (SEC-02) ; le client n'a envoyé qu'une intention. L'accusé de réception porte le jet tiré,
+   * pour que le lanceur montre ses dés.
    */
   @SubscribeMessage(TABLE_EVENTS.roll)
   roll(@ConnectedSocket() client: TableSocket, @MessageBody() body: unknown): TableAck {
+    return this.rollFor(client, body, rollMessageSchema, "gm", (message) => message.visibility);
+  }
+
+  /**
+   * Jet d'un joueur (ou du MJ depuis la vue joueurs) : toujours public, diffusé au MJ et aux
+   * joueurs avec le nom de son auteur.
+   */
+  @SubscribeMessage(TABLE_EVENTS.playerRoll)
+  playerRoll(@ConnectedSocket() client: TableSocket, @MessageBody() body: unknown): TableAck {
+    return this.rollFor(client, body, playerRollMessageSchema, "member", () => "public");
+  }
+
+  private rollFor<Message extends { campaignId: CampaignId; label: string; expression: string }>(
+    client: TableSocket,
+    body: unknown,
+    schema: MessageSchema<Message>,
+    allowed: Allowed,
+    visibilityOf: (message: Message) => TableRollVisibility,
+  ): TableAck {
     let rolled: TableRoll | undefined;
-    const ack = this.runGmAction(client, body, rollMessageSchema, (state, message) => {
+    const ack = this.runAction(client, body, schema, allowed, (state, message, userId) => {
       const result = this.diceRoller.roll(message.expression);
       if (!result.ok) {
         return { ok: false, code: "INVALID_DICE_NOTATION", message: result.message };
@@ -152,7 +176,8 @@ export class TableGateway implements OnGatewayConnection<TableSocket> {
       rolled = {
         id: randomUUID(),
         label: message.label,
-        visibility: message.visibility,
+        visibility: visibilityOf(message),
+        author: { id: userId, name: this.membership.nameOf(userId, message.campaignId) ?? userId },
         rolledAt: new Date().toISOString(),
         ...result.outcome,
       };
@@ -161,16 +186,26 @@ export class TableGateway implements OnGatewayConnection<TableSocket> {
     return ack.ok && rolled !== undefined ? { ok: true, roll: rolled } : ack;
   }
 
-  /**
-   * Chemin commun des actions du MJ : valider le message (DATA-05), vérifier que la connexion
-   * est dans la salle du MJ de cette campagne et que l'utilisateur y est toujours MJ (SEC-07),
-   * appliquer l'action pure, enregistrer, puis diffuser.
-   */
   private runGmAction<Message extends { campaignId: CampaignId }>(
     client: TableSocket,
     body: unknown,
     schema: MessageSchema<Message>,
     apply: (state: TableState, message: Message) => ActionResult,
+  ): TableAck {
+    return this.runAction(client, body, schema, "gm", apply);
+  }
+
+  /**
+   * Chemin commun des actions : valider le message (DATA-05), vérifier que la connexion a rejoint
+   * la table de cette campagne et que l'utilisateur en fait toujours partie, dans la salle du MJ
+   * pour une action du MJ (SEC-07), appliquer l'action pure, enregistrer, puis diffuser.
+   */
+  private runAction<Message extends { campaignId: CampaignId }>(
+    client: TableSocket,
+    body: unknown,
+    schema: MessageSchema<Message>,
+    allowed: Allowed,
+    apply: (state: TableState, message: Message, userId: string) => ActionResult,
   ): TableAck {
     const parsed = schema.safeParse(body);
     if (!parsed.success) return tableError("INVALID_MESSAGE");
@@ -179,13 +214,15 @@ export class TableGateway implements OnGatewayConnection<TableSocket> {
     if (table === undefined || userId === undefined || table.campaignId !== message.campaignId) {
       return tableError("NOT_JOINED");
     }
-    if (table.audience !== "gm" || this.membership.roleOf(userId, message.campaignId) !== "gm") {
+    const role = this.membership.roleOf(userId, message.campaignId);
+    if (role === null) return tableError("NOT_A_MEMBER");
+    if (allowed === "gm" && (table.audience !== "gm" || role !== "gm")) {
       return tableError("FORBIDDEN");
     }
     const state = this.store.get(message.campaignId);
     if (state === undefined) return tableError("NOT_JOINED");
 
-    const result = apply(state, message);
+    const result = apply(state, message, userId);
     if (!result.ok) return tableError(result.code, result.message);
     this.store.save(result.state);
     this.broadcast(state, result.state);

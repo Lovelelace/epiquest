@@ -73,6 +73,12 @@ export const tableTokenSchema = z.strictObject({
 /** `public` : visible de tous ; `gm` : jet secret du MJ, jamais envoyé aux joueurs. */
 export const tableRollVisibilitySchema = z.enum(["public", "gm"]);
 
+/** Qui a lancé un jet : identifiant et nom affiché (« MJ », « Joueur 1 »…). */
+export const tableRollAuthorSchema = z.strictObject({
+  id: z.string().min(1).max(NAME_MAX_LENGTH),
+  name: z.string().min(1).max(NAME_MAX_LENGTH),
+});
+
 /**
  * Résultat d'un jet, toujours tiré par le serveur avec le moteur de dés (SEC-02). Mêmes champs
  * que les jets de `POST /dice/rolls` : expression canonique, groupes de dés, détail lisible.
@@ -88,6 +94,7 @@ export const tableRollSchema = z.strictObject({
   /** Détail lisible : `2d20kh1 [15, (9)] + 5 = 20`. */
   detail: z.string(),
   visibility: tableRollVisibilitySchema,
+  author: tableRollAuthorSchema,
   rolledAt: z.iso.datetime(),
 });
 
@@ -147,6 +154,7 @@ export const TABLE_EVENTS = {
   setTokenVisibility: "table:set-token-visibility",
   setHitPoints: "table:set-hit-points",
   roll: "table:roll",
+  playerRoll: "table:player-roll",
   gmState: "table:state",
   playerView: "table:player-view",
 } as const;
@@ -194,6 +202,16 @@ export const rollMessageSchema = z.strictObject({
   visibility: tableRollVisibilitySchema,
 });
 
+/**
+ * Client (joueur) → serveur : demander un jet. Toujours public : tout le monde voit le résultat.
+ * Le client envoie une intention, pas un résultat (SEC-03).
+ */
+export const playerRollMessageSchema = z.strictObject({
+  campaignId: campaignIdSchema,
+  label: z.string().trim().min(1).max(NAME_MAX_LENGTH),
+  expression: z.string().trim().min(1).max(MAX_EXPRESSION_LENGTH),
+});
+
 /** Codes d'erreur stables renvoyés par les événements de la table (CODE-16). */
 export const tableErrorCodeSchema = z.enum([
   "INVALID_MESSAGE",
@@ -232,6 +250,7 @@ export type HitPoints = z.infer<typeof hitPointsSchema>;
 export type TableToken = z.infer<typeof tableTokenSchema>;
 export type TableRollVisibility = z.infer<typeof tableRollVisibilitySchema>;
 export type TableRoll = z.infer<typeof tableRollSchema>;
+export type TableRollAuthor = z.infer<typeof tableRollAuthorSchema>;
 export type TableState = z.infer<typeof tableStateSchema>;
 export type HealthStatus = z.infer<typeof healthStatusSchema>;
 export type PlayerTokenHealth = z.infer<typeof playerTokenHealthSchema>;
@@ -245,6 +264,7 @@ export type SetFogMessage = z.infer<typeof setFogMessageSchema>;
 export type SetTokenVisibilityMessage = z.infer<typeof setTokenVisibilityMessageSchema>;
 export type SetHitPointsMessage = z.infer<typeof setHitPointsMessageSchema>;
 export type RollMessage = z.infer<typeof rollMessageSchema>;
+export type PlayerRollMessage = z.infer<typeof playerRollMessageSchema>;
 export type TableErrorCode = z.infer<typeof tableErrorCodeSchema>;
 export type TableError = z.infer<typeof tableErrorSchema>;
 export type TableAck = z.infer<typeof tableAckSchema>;

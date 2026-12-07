@@ -10,6 +10,8 @@ export type CampaignRole = "gm" | "player";
 export interface CampaignMembership {
   /** Rôle de l'utilisateur dans la campagne, ou `null` s'il n'en fait pas partie. */
   roleOf(userId: string, campaignId: CampaignId): CampaignRole | null;
+  /** Nom affiché de l'utilisateur dans la campagne (journal des jets), ou `null`. */
+  nameOf(userId: string, campaignId: CampaignId): string | null;
 }
 
 export const CAMPAIGN_MEMBERSHIP = Symbol("CAMPAIGN_MEMBERSHIP");
@@ -29,14 +31,21 @@ export const DEMO_USERS = {
  * TODO(#50): remplacer par le service de la feature comptes et campagnes quand elle existera.
  */
 export class DemoCampaignMembership implements CampaignMembership {
-  private readonly roles = new Map<string, CampaignRole>([
-    [membershipKey(DEMO_USERS.gameMaster, DEMO_CAMPAIGN_ID), "gm"],
-    [membershipKey(DEMO_USERS.firstPlayer, DEMO_CAMPAIGN_ID), "player"],
-    [membershipKey(DEMO_USERS.secondPlayer, DEMO_CAMPAIGN_ID), "player"],
+  private readonly members = new Map<string, { role: CampaignRole; name: string }>([
+    [membershipKey(DEMO_USERS.gameMaster, DEMO_CAMPAIGN_ID), { role: "gm", name: "MJ" }],
+    [membershipKey(DEMO_USERS.firstPlayer, DEMO_CAMPAIGN_ID), { role: "player", name: "Joueur 1" }],
+    [
+      membershipKey(DEMO_USERS.secondPlayer, DEMO_CAMPAIGN_ID),
+      { role: "player", name: "Joueur 2" },
+    ],
   ]);
 
   roleOf(userId: string, campaignId: CampaignId): CampaignRole | null {
-    return this.roles.get(membershipKey(userId, campaignId)) ?? null;
+    return this.members.get(membershipKey(userId, campaignId))?.role ?? null;
+  }
+
+  nameOf(userId: string, campaignId: CampaignId): string | null {
+    return this.members.get(membershipKey(userId, campaignId))?.name ?? null;
   }
 }
 

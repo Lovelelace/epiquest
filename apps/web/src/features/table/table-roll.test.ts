@@ -2,7 +2,7 @@ import { TABLE_EVENTS, type TableAck } from "@epiquest/schemas";
 import { describe, expect, it, vi } from "vitest";
 import { RollRefusedError } from "@/features/dice";
 import { gmState } from "./test-fixtures";
-import { DEFAULT_ROLL_LABEL, rollAtTable } from "./table-roll";
+import { DEFAULT_ROLL_LABEL, rollAsPlayer, rollAtTable } from "./table-roll";
 
 const secret = gmState.rolls[1]!;
 
@@ -46,5 +46,29 @@ describe("rollAtTable", () => {
     await expect(roll({ expression: "1d20" })).rejects.toEqual(
       new RollRefusedError("Cette action est réservée au MJ."),
     );
+  });
+});
+
+describe("rollAsPlayer", () => {
+  it("envoie un jet de joueur, sans visibilité : il est toujours public", async () => {
+    const roll = { ...gmState.rolls[0]! };
+    const send = vi.fn().mockResolvedValue({ ok: true, roll } satisfies TableAck);
+    const result = await rollAsPlayer(send, gmState.campaignId)({ expression: "1d20 + 5" });
+    expect(send).toHaveBeenCalledWith(TABLE_EVENTS.playerRoll, {
+      campaignId: gmState.campaignId,
+      label: DEFAULT_ROLL_LABEL,
+      expression: "1d20 + 5",
+    });
+    expect(result.total).toBe(roll.total);
+  });
+
+  it("transmet le refus du serveur", async () => {
+    const send = vi.fn().mockResolvedValue({
+      ok: false,
+      error: { code: "NOT_JOINED", message: "Rejoignez d'abord la table de cette campagne." },
+    } satisfies TableAck);
+    await expect(
+      rollAsPlayer(send, gmState.campaignId)({ expression: "1d20" }),
+    ).rejects.toBeInstanceOf(RollRefusedError);
   });
 });

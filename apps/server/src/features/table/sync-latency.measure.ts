@@ -80,6 +80,7 @@ function largeTableState(): TableState {
       ],
       detail: "1d20 [10] + 5 = 15",
       visibility: index % 2 === 0 ? ("public" as const) : ("gm" as const),
+      author: { id: "demo-gm", name: "MJ" },
       rolledAt: "2026-11-24T12:00:00.000Z",
     })),
   };
