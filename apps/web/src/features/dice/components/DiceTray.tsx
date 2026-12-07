@@ -53,6 +53,7 @@ export function DiceTray({ kinds, ref, sound = true, className = "", children }:
       .then(({ DiceScene }) => {
         if (cancelled) return;
         const sounds = (soundsRef.current ??= new DiceSounds(soundRef.current));
+        void sounds.preload();
         sceneRef.current = new DiceScene(host, prefersReducedMotion(), (impact) =>
           sounds.impact(impact.surface, impact.speed, impact.frame),
         );

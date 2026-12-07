@@ -20,6 +20,6 @@ of the Coast. Aucun contenu issu des livres payants n'est utilisé.
 Les visuels (cartes, pions, icônes) sont créés par le groupe ou proviennent de sources sous
 licence libre. Chaque ressource tierce est listée ici avec sa source et sa licence.
 
-| Ressource                 | Source | Licence |
-| ------------------------- | ------ | ------- |
-| _(aucune pour l'instant)_ |        |         |
+| Ressource                                               | Source                                                                                                                             | Licence     |
+| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ----------- |
+| Bruitage des dés (`apps/web/public/sons/des-chocs.wav`) | Fichier `u_qpfzpydtro-dice-142528.mp3` fourni par l'équipe, probablement Pixabay (son n° 142528, à confirmer), découpé en 12 chocs | À confirmer |

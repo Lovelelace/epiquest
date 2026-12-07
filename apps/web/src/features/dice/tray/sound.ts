@@ -1,14 +1,93 @@
 import type { Surface } from "./simulate";
 
 /**
- * Bruitage des dés, synthétisé avec la Web Audio API : pas de fichier son à charger ni de licence.
+ * Bruitage des dés.
  *
- * Chaque choc est un bruit filtré (le frottement) plus une ou deux notes qui s'éteignent vite (la
- * résonance du matériau) :
- * - tapis : un coup sourd et grave, étouffé par le velours ;
- * - bois : un toc sec, avec la résonance du bord ;
- * - dé contre dé : un clic aigu et bref.
+ * Les chocs viennent d'un enregistrement de vrais dés, découpé en 12 chocs isolés et rangés bout à
+ * bout dans `public/sons/des-chocs.wav`, un tous les `SLOT_SECONDS`. Chaque choc de la simulation
+ * joue l'un d'eux, choisi selon la surface heurtée, puis filtré :
+ * - tapis : les chocs les plus sourds, étouffés (passe-bas) comme par le velours ;
+ * - bois : les chocs moyens, tels quels ;
+ * - dé contre dé : les plus clairs, encore éclaircis (passe-haut) et un peu plus aigus.
+ *
+ * Tant que le fichier n'est pas chargé (ou s'il ne se charge pas), des chocs synthétisés le
+ * remplacent : un bruit filtré plus une ou deux notes amorties.
  */
+
+/** Vitesse de choc qui donne le volume maximal. */
+const LOUD_SPEED = 9;
+
+/** Fichier des chocs enregistrés. */
+export const SAMPLE_URL = "/sons/des-chocs.wav";
+/** Place réservée à chaque choc dans le fichier. */
+export const SLOT_SECONDS = 0.125;
+/** Chocs du fichier pour chaque surface, du plus sourd au plus clair. */
+export const SAMPLE_SLOTS: Record<Surface, number[]> = {
+  felt: [3, 6, 9, 11],
+  wood: [1, 2, 4, 10],
+  dice: [0, 5, 7, 8],
+};
+
+export interface SampleVoice {
+  slot: number;
+  /** Vitesse de lecture : au-dessus de 1, plus aigu et plus court. */
+  rate: number;
+  gain: number;
+  filter: { type: BiquadFilterType; frequency: number } | null;
+}
+
+/** Choc enregistré à jouer pour un choc de la simulation. */
+export function sampleVoice(surface: Surface, speed: number, random: () => number): SampleVoice {
+  const strength = Math.min(1, Math.max(0, speed / LOUD_SPEED));
+  const gain = 0.08 + 0.92 * strength ** 1.3;
+  const slots = SAMPLE_SLOTS[surface];
+  const slot = slots[Math.min(slots.length - 1, Math.floor(random() * slots.length))]!;
+  const vary = (value: number, spread: number) => value * (1 + (random() * 2 - 1) * spread);
+  switch (surface) {
+    case "felt":
+      return {
+        slot,
+        rate: vary(0.9, 0.05),
+        gain: gain * 0.7,
+        filter: { type: "lowpass", frequency: 1400 },
+      };
+    case "wood":
+      return { slot, rate: vary(1, 0.05), gain: gain * 0.9, filter: null };
+    case "dice":
+      return {
+        slot,
+        rate: vary(1.12, 0.06),
+        gain: gain * 0.6,
+        filter: { type: "highpass", frequency: 1200 },
+      };
+  }
+}
+
+/** Joue un choc enregistré à l'instant `time` sur `destination`. */
+export function scheduleSample(
+  context: BaseAudioContext,
+  destination: AudioNode,
+  sample: AudioBuffer,
+  voice: SampleVoice,
+  time: number,
+): void {
+  const source = context.createBufferSource();
+  source.buffer = sample;
+  source.playbackRate.value = voice.rate;
+  const gain = context.createGain();
+  gain.gain.value = voice.gain;
+  let last: AudioNode = source;
+  if (voice.filter) {
+    const filter = context.createBiquadFilter();
+    filter.type = voice.filter.type;
+    filter.frequency.value = voice.filter.frequency;
+    source.connect(filter);
+    last = filter;
+  }
+  last.connect(gain);
+  gain.connect(destination);
+  source.start(time, voice.slot * SLOT_SECONDS, SLOT_SECONDS);
+}
 
 /** Une note amortie : fréquence en Hz, volume relatif, durée d'extinction en secondes. */
 export interface Tone {
@@ -23,9 +102,6 @@ export interface Voice {
   noise: { type: BiquadFilterType; frequency: number; q: number; decay: number; gain: number };
   tones: Tone[];
 }
-
-/** Vitesse de choc qui donne le volume maximal. */
-const LOUD_SPEED = 9;
 
 /**
  * Réglages d'un choc. `random` (de 0 à 1) varie un peu la hauteur, pour que deux chocs ne sonnent
@@ -126,10 +202,15 @@ export class DiceSounds {
   private context: AudioContext | null = null;
   private output: AudioNode | null = null;
   private noise: AudioBuffer | null = null;
+  private sample: AudioBuffer | null = null;
+  private loading: Promise<void> | null = null;
   private playedThisFrame = 0;
   private lastFrame = -1;
 
-  constructor(public enabled: boolean) {}
+  constructor(
+    public enabled: boolean,
+    private readonly sampleUrl: string = SAMPLE_URL,
+  ) {}
 
   /**
    * Prépare le son. À appeler au moment d'un clic : les navigateurs ne jouent du son qu'après une
@@ -141,8 +222,28 @@ export class DiceSounds {
       this.context = new AudioContext();
       this.output = createOutput(this.context);
       this.noise = createNoise(this.context);
+      void this.preload();
     }
     if (this.context.state === "suspended") void this.context.resume();
+  }
+
+  /**
+   * Charge les chocs enregistrés. Possible avant tout clic : le décodage passe par un contexte
+   * hors ligne, et le son décodé sert ensuite à n'importe quel contexte.
+   */
+  preload(): Promise<void> {
+    this.loading ??= (async () => {
+      if (typeof OfflineAudioContext === "undefined") return;
+      try {
+        const response = await fetch(this.sampleUrl);
+        if (!response.ok) return;
+        const decoder = new OfflineAudioContext(1, 1, 44_100);
+        this.sample = await decoder.decodeAudioData(await response.arrayBuffer());
+      } catch {
+        // Fichier absent ou illisible : les chocs synthétisés restent.
+      }
+    })();
+    return this.loading;
   }
 
   /** Joue un choc maintenant. `frame` sert à limiter le nombre de chocs simultanés. */
@@ -157,13 +258,12 @@ export class DiceSounds {
     }
     if (this.playedThisFrame >= MAX_VOICES_PER_FRAME) return;
     this.playedThisFrame += 1;
-    scheduleVoice(
-      context,
-      output,
-      noise,
-      impactVoice(surface, speed, Math.random),
-      context.currentTime,
-    );
+    const time = context.currentTime;
+    if (this.sample) {
+      scheduleSample(context, output, this.sample, sampleVoice(surface, speed, Math.random), time);
+    } else {
+      scheduleVoice(context, output, noise, impactVoice(surface, speed, Math.random), time);
+    }
   }
 
   dispose(): void {
