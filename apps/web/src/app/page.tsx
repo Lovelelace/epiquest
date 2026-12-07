@@ -15,6 +15,11 @@ export default function HomePage() {
           </Link>
         </li>
         <li>
+          <Link href="/des" className="text-blue-800 underline">
+            Lancer des dés
+          </Link>
+        </li>
+        <li>
           <Link href={`/campagnes/${DEMO_CAMPAIGN_ID}/mj`} className="text-blue-800 underline">
             Ouvrir la table de démonstration (vue MJ)
           </Link>

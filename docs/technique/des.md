@@ -319,6 +319,14 @@ récent au plus ancien. L'historique n'est pas encore rattaché à une campagne 
 renvoyée en `400`, avec son code, son message et sa position (`details.span`). La route est
 décrite dans le README du serveur.
 
+## Web
+
+La page `/des` (`apps/web/src/features/dice/`) analyse l'expression dans le navigateur pendant la
+saisie, avec `parseDiceExpression` : l'erreur s'affiche aussitôt, avec la partie fautive
+surlignée grâce à son `span`. Le jet est lancé par le serveur ; une erreur renvoyée par le serveur
+(division par zéro) est surlignée de la même façon. Le composant `DiceRoller` reçoit la fonction
+de lancer en propriété, pour être réutilisé dans d'autres vues.
+
 ## Tests
 
 ```bash

@@ -27,6 +27,24 @@ src/
 
 Variables d'environnement : `NEXT_PUBLIC_API_URL` (voir `.env.example`).
 
+## Lanceur de dés
+
+La page `/des` lance des jets avec le moteur de dés : le navigateur analyse l'expression pendant
+la saisie (même parseur que le serveur, `@epiquest/rules`) et le serveur tire les dés
+(`POST /dice/rolls`).
+
+Le composant `DiceRoller` (`src/features/dice/`) est conçu pour être réutilisé ailleurs, par
+exemple dans la vue MJ : il reçoit en propriété la fonction qui lance le jet (`roll`), sans savoir
+comment elle le fait. La page `/des` lui passe l'appel HTTP `postDiceRoll`.
+
+```tsx
+<DiceRoller roll={postDiceRoll} onRolled={(roll) => console.log(roll.total)} />
+```
+
+Accessibilité : l'erreur est reliée au champ (`aria-describedby`, `aria-invalid`), le résultat est
+annoncé dans une zone `role="status"`, et les dés relancés ou écartés sont décrits en toutes
+lettres pour les lecteurs d'écran.
+
 ## Table de jeu (vue MJ et vue joueurs)
 
 - `/campagnes/<id>/mj` : vue MJ (état complet). Le lien « Ouvrir la vue joueurs » ouvre
