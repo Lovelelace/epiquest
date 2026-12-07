@@ -1,11 +1,20 @@
 import type { Span } from "./errors.js";
 import type { DieSize } from "./limits.js";
 
-/** Groupe de dés identiques : `2d6`, ou `d20` (compris comme `1d20`). */
+/** Modificateur « garder » : `kh3` garde les 3 dés les plus hauts, `kl1` le plus bas. */
+export interface KeepModifier {
+  mode: "highest" | "lowest";
+  count: number;
+  span: Span;
+}
+
+/** Groupe de dés identiques : `2d6`, `d20` (compris comme `1d20`), `4d6kh3`. */
 export interface DiceNode {
   type: "dice";
   count: number;
   sides: DieSize;
+  /** Absent quand tous les dés comptent. */
+  keep?: KeepModifier;
   span: Span;
 }
 

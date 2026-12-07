@@ -13,7 +13,8 @@ function isSimpleRoll(node: DiceExpression, positive = true): boolean {
     case "number":
       return true;
     case "dice":
-      return positive;
+      // Un dé écarté (kh, kl) n'a pas sa place dans « dés + modificateur » : il serait perdu.
+      return positive && !node.keep;
     case "negate":
       return node.operand.type === "number";
     case "binary":
@@ -32,7 +33,8 @@ function isSimpleRoll(node: DiceExpression, positive = true): boolean {
  * personnage et enregistré en base.
  *
  * @returns `null` si l'expression n'est pas une simple somme de dés et de constantes
- * (`2d6 * 2`, `1d6 / 2`, `10 - 1d4`…) : son résultat ne se résume pas à « dés + modificateur ».
+ * (`2d6 * 2`, `1d6 / 2`, `10 - 1d4`…), ou si elle écarte des dés (`2d20kh1`) : son résultat ne
+ * se résume pas à « dés + modificateur ».
  */
 export function toRollResult(
   expression: DiceExpression,

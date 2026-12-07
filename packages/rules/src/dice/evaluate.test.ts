@@ -94,8 +94,22 @@ describe("evaluateDiceExpression", () => {
   describe("détail des groupes", () => {
     it("donne les dés, le sous-total et la position de chaque groupe", () => {
       expect(roll("2d6 + 1d20", 3, 5, 17).groups).toEqual([
-        { count: 2, sides: 6, rolls: [3, 5], subtotal: 8, span: { start: 0, end: 3 } },
-        { count: 1, sides: 20, rolls: [17], subtotal: 17, span: { start: 6, end: 10 } },
+        {
+          count: 2,
+          sides: 6,
+          rolls: [3, 5],
+          kept: [true, true],
+          subtotal: 8,
+          span: { start: 0, end: 3 },
+        },
+        {
+          count: 1,
+          sides: 20,
+          rolls: [17],
+          kept: [true],
+          subtotal: 17,
+          span: { start: 6, end: 10 },
+        },
       ]);
     });
 
@@ -132,6 +146,34 @@ describe("evaluateDiceExpression", () => {
     it.each([0, 7, 2.5])("refuse un tirage impossible (%s sur un d6)", (value) => {
       const tree = parseDiceExpression("1d6");
       expect(() => evaluateDiceExpression(tree, () => value)).toThrow(RangeError);
+    });
+  });
+  describe("garder les dés (kh, kl)", () => {
+    it.each([
+      ["4d6kh3", [6, 1, 5, 4], 15, [true, false, true, true]],
+      ["2d20kh1", [7, 18], 18, [false, true]],
+      ["2d20kl1", [7, 18], 7, [true, false]],
+      ["2d20kh", [12, 3], 12, [true, false]],
+      ["3d6kl2", [6, 2, 4], 6, [false, true, true]],
+      ["2d6kh2", [3, 5], 8, [true, true]],
+    ])("« %s » avec les dés %j vaut %i", (input, values, expected, kept) => {
+      const { total: value, groups } = roll(input, ...values);
+      expect(value).toBe(expected);
+      expect(groups[0]?.kept).toEqual(kept);
+    });
+
+    it("garde en premier le dé tiré en premier, à valeur égale", () => {
+      expect(roll("3d6kh1", 5, 5, 2).groups[0]?.kept).toEqual([true, false, false]);
+      expect(roll("3d6kl2", 4, 1, 4).groups[0]?.kept).toEqual([true, true, false]);
+    });
+
+    it("garde les dés tirés dans l'ordre du tirage", () => {
+      expect(roll("4d6kh3", 6, 1, 5, 4).groups[0]?.rolls).toEqual([6, 1, 5, 4]);
+    });
+
+    it("compte le sous-total du groupe dans le reste de l'expression", () => {
+      expect(total("1d20kh1 + 5", 12)).toBe(17);
+      expect(total("2d20kh1 + 5", 3, 14)).toBe(19);
     });
   });
 });

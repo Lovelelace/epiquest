@@ -3,10 +3,14 @@ import { MAX_EXPRESSION_LENGTH } from "./limits.js";
 
 export type SymbolKind = "d" | "+" | "-" | "*" | "/" | "(" | ")";
 
+/** Modificateurs « garder » : `kh` (les plus hauts) et `kl` (les plus bas). */
+export type KeepKind = "kh" | "kl";
+
 /** Unité de la notation, avec sa position dans le texte saisi. */
 export type Token =
   | { kind: "number"; value: number; span: Span }
   | { kind: SymbolKind; span: Span }
+  | { kind: KeepKind; span: Span }
   | { kind: "end"; span: Span };
 
 const SYMBOLS: Readonly<Record<string, SymbolKind>> = {
@@ -24,7 +28,8 @@ const isDigit = (char: string): boolean => char >= "0" && char <= "9";
 const isWhitespace = (char: string): boolean => /\s/u.test(char);
 
 /**
- * Découpe une expression de dés en tokens. Les espaces sont ignorés et `D` vaut `d`.
+ * Découpe une expression de dés en tokens. Les espaces sont ignorés, et les majuscules valent
+ * les minuscules pour `d`, `kh` et `kl`.
  * La liste se termine toujours par un token `end`. L'ordre des tokens n'est pas vérifié ici :
  * c'est le rôle du parseur.
  *
@@ -69,6 +74,21 @@ export function tokenize(input: string): Token[] {
         span: { start, end: index },
       });
       continue;
+    }
+
+    if (char === "k" || char === "K") {
+      const next = input.charAt(index + 1).toLowerCase();
+      if (next === "h" || next === "l") {
+        tokens.push({ kind: next === "h" ? "kh" : "kl", span: { start: index, end: index + 2 } });
+        index += 2;
+        continue;
+      }
+      throw new DiceSyntaxError(
+        "INVALID_MODIFIER",
+        `Modificateur « ${char} » incomplet en position ${index + 1} : utilisez « kh » pour garder les dés les plus hauts ou « kl » pour les plus bas (par exemple 4d6kh3).`,
+        { start: index, end: index + 1 },
+        { modifier: char, position: index + 1 },
+      );
     }
 
     const symbol = SYMBOLS[char];

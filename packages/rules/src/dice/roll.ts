@@ -1,6 +1,6 @@
 import type { RollResult } from "../character/checks.js";
 import { evaluateDiceExpression, type DiceGroupRoll } from "./evaluate.js";
-import { formatDiceExpression, formatWith } from "./format.js";
+import { diceNotation, formatDiceExpression, formatWith } from "./format.js";
 import { parseDiceExpression } from "./parser.js";
 import type { RollDie } from "./random.js";
 import { toRollResult } from "./roll-result.js";
@@ -12,7 +12,7 @@ export interface DiceRoll {
   total: number;
   /** Un élément par groupe de dés, dans l'ordre du texte. */
   groups: DiceGroupRoll[];
-  /** Détail lisible du jet : `2d6 [3, 5] + 3 = 11`. */
+  /** Détail lisible du jet : `2d6 [3, 5] + 3 = 11`, `4d6kh3 [6, (1), 5, 4] = 15`. */
   detail: string;
   /** Le jet au format `RollResult`, ou `null` si ce n'est pas une somme de dés et de constantes. */
   rollResult: RollResult | null;
@@ -32,8 +32,14 @@ export function rollDice(input: string, rollDie: RollDie): DiceRoll {
   const pending = [...evaluation.groups];
   const withRolls = formatWith(tree, (node) => {
     const group = pending.shift();
-    const rolls = group ? ` [${group.rolls.join(", ")}]` : "";
-    return `${node.count}d${node.sides}${rolls}`;
+    if (!group) {
+      return diceNotation(node);
+    }
+    // Les dés écartés (kh, kl) sont écrits entre parenthèses : [6, (1), 5, 4].
+    const rolls = group.rolls.map((value, index) =>
+      group.kept[index] ? `${value}` : `(${value})`,
+    );
+    return `${diceNotation(node)} [${rolls.join(", ")}]`;
   });
 
   return {

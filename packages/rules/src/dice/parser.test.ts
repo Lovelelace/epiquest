@@ -8,7 +8,9 @@ import { parseDiceExpression } from "./parser.js";
 function shape(node: DiceExpression): unknown {
   switch (node.type) {
     case "dice":
-      return `${node.count}d${node.sides}`;
+      return node.keep
+        ? `${node.count}d${node.sides}${node.keep.mode === "highest" ? "kh" : "kl"}${node.keep.count}`
+        : `${node.count}d${node.sides}`;
     case "number":
       return node.value;
     case "binary":
@@ -277,6 +279,59 @@ describe("parseDiceExpression", () => {
   describe("fin d'expression", () => {
     it.each(["1d6*", "2/", "(", "-"])("signale une expression incomplète « %s »", (input) => {
       expect(errorOf(input).code).toBe("UNEXPECTED_END");
+    });
+  });
+  describe("garder les dés (kh, kl)", () => {
+    it.each([
+      ["4d6kh3", "4d6kh3"],
+      ["2d20kh1", "2d20kh1"],
+      ["2d20kl1", "2d20kl1"],
+      ["2d20kh", "2d20kh1"],
+      ["2D20KL", "2d20kl1"],
+      ["2d6kh2", "2d6kh2"],
+      ["d20kh1", "1d20kh1"],
+    ])("lit « %s » comme « %s »", (input, expected) => {
+      expect(parse(input)).toBe(expected);
+    });
+
+    it("s'utilise dans une expression", () => {
+      expect(parse("2d20kh1+5")).toEqual(["+", "2d20kh1", 5]);
+      expect(parse("4d6kh3*2")).toEqual(["*", "4d6kh3", 2]);
+    });
+
+    it("étend la position du groupe jusqu'au modificateur", () => {
+      expect(parseDiceExpression("4d6kh3 + 1")).toMatchObject({
+        left: {
+          span: { start: 0, end: 6 },
+          keep: { mode: "highest", count: 3, span: { start: 3, end: 6 } },
+        },
+      });
+      expect(parseDiceExpression("2d20kh").span).toEqual({ start: 0, end: 6 });
+    });
+
+    it("n'ajoute pas de modificateur à un groupe qui n'en a pas", () => {
+      expect(parseDiceExpression("2d6")).not.toHaveProperty("keep");
+    });
+
+    it("refuse de garder zéro dé", () => {
+      const error = errorOf("4d6kh0");
+      expect(error.code).toBe("INVALID_KEEP_COUNT");
+      expect(error.span).toEqual({ start: 3, end: 6 });
+      expect(error.message).toBe("Il faut garder au moins 1 dé (position 6).");
+    });
+
+    it("refuse de garder plus de dés qu'on n'en lance", () => {
+      const error = errorOf("2d6kh3");
+      expect(error.code).toBe("INVALID_KEEP_COUNT");
+      expect(error.details).toEqual({ keep: 3, dice: 2, position: 6 });
+      expect(error.message).toBe("Impossible de garder 3 dés sur 2 lancés (position 6).");
+      expect(errorOf("d20kh2").message).toBe(
+        "Impossible de garder 2 dés sur 1 lancé (position 6).",
+      );
+    });
+
+    it.each(["3kh1", "(2d20)kh1", "4d6kh3kl1", "kh1"])("refuse « %s »", (input) => {
+      expect(errorOf(input).code).toBe("UNEXPECTED_TOKEN");
     });
   });
 });

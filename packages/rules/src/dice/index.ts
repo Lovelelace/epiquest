@@ -3,6 +3,7 @@ export type {
   BinaryOperator,
   DiceExpression,
   DiceNode,
+  KeepModifier,
   NegateNode,
   NumberNode,
 } from "./ast.js";

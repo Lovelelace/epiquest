@@ -9,7 +9,12 @@ const canonical = (input: string): string => formatDiceExpression(parseDiceExpre
 function withoutSpans(node: DiceExpression): unknown {
   switch (node.type) {
     case "dice":
-      return { type: node.type, count: node.count, sides: node.sides };
+      return {
+        type: node.type,
+        count: node.count,
+        sides: node.sides,
+        keep: node.keep ? { mode: node.keep.mode, count: node.keep.count } : null,
+      };
     case "number":
       return { type: node.type, value: node.value };
     case "negate":
@@ -38,6 +43,9 @@ describe("formatDiceExpression", () => {
     ["(8/2)/2", "8 / 2 / 2"],
     ["8/(2/2)", "8 / (2 / 2)"],
     ["4d6*100", "4d6 * 100"],
+    ["4D6KH3", "4d6kh3"],
+    ["2d20kh+5", "2d20kh1 + 5"],
+    ["2d20kl", "2d20kl1"],
   ])("écrit « %s » sous la forme « %s »", (input, expected) => {
     expect(canonical(input)).toBe(expected);
   });
@@ -79,6 +87,9 @@ describe("formatDiceExpression", () => {
       "-(-3)",
       "((1+2)*(3-1))/(2*2)",
       "100d100*1000",
+      "4d6kh3",
+      "2d20kh+5",
+      "(2d20kl1+3)*2",
     ];
 
     it.each(samples)("relire la forme canonique de « %s » redonne le même arbre", (input) => {

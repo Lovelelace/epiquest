@@ -20,7 +20,9 @@ export type DiceSyntaxErrorCode =
   | "INVALID_DIE_SIZE"
   | "INVALID_DICE_COUNT"
   | "TOO_MANY_DICE"
-  | "NUMBER_TOO_LARGE";
+  | "NUMBER_TOO_LARGE"
+  | "INVALID_MODIFIER"
+  | "INVALID_KEEP_COUNT";
 
 export type DiceSyntaxErrorDetails = Readonly<Record<string, string | number>>;
 

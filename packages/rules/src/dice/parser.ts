@@ -1,4 +1,4 @@
-import type { BinaryOperator, DiceExpression, DiceNode } from "./ast.js";
+import type { BinaryOperator, DiceExpression, DiceNode, KeepModifier } from "./ast.js";
 import { DiceSyntaxError } from "./errors.js";
 import { DIE_SIZES, isDieSize, MAX_CONSTANT, MAX_DICE_PER_GROUP } from "./limits.js";
 import { tokenize, type Token } from "./tokenizer.js";
@@ -20,7 +20,8 @@ const EXPECTED_OPERAND_NOT_NEGATION = `${EXPECTED_OPERAND} (pour une valeur nég
  * signed     = [ "-" ] primary         le moins unaire n'est permis qu'en tête d'expression
  *                                      ou juste après « ( » : `-1d4`, `2 * (-1)`
  * primary    = dice | number | "(" expression ")"
- * dice       = [ number ] "d" number
+ * dice       = [ number ] "d" number [ keep ]
+ * keep       = ("kh" | "kl") [ number ]   garder les plus hauts / les plus bas (1 par défaut)
  * ```
  *
  * Les opérations d'une même priorité se lisent de gauche à droite : `10 - 2 - 3` vaut
@@ -223,7 +224,50 @@ class Parser {
       );
     }
 
-    return { type: "dice", count, sides, span: { start, end: sidesToken.span.end } };
+    const keep = this.parseKeep(count);
+    return {
+      type: "dice",
+      count,
+      sides,
+      ...(keep ? { keep } : {}),
+      span: { start, end: keep ? keep.span.end : sidesToken.span.end },
+    };
+  }
+
+  /** keep = ("kh" | "kl") [ number ] ; sans nombre, un seul dé est gardé. */
+  private parseKeep(diceCount: number): KeepModifier | undefined {
+    const token = this.peek();
+    if (token.kind !== "kh" && token.kind !== "kl") {
+      return undefined;
+    }
+    this.advance();
+    const mode = token.kind === "kh" ? "highest" : "lowest";
+
+    const countToken = this.peek();
+    if (countToken.kind !== "number") {
+      return { mode, count: 1, span: token.span };
+    }
+    this.advance();
+
+    const keep = countToken.value;
+    const span = { start: token.span.start, end: countToken.span.end };
+    if (keep < 1) {
+      throw new DiceSyntaxError(
+        "INVALID_KEEP_COUNT",
+        `Il faut garder au moins 1 dé (position ${countToken.span.start + 1}).`,
+        span,
+        { keep, dice: diceCount, position: countToken.span.start + 1 },
+      );
+    }
+    if (keep > diceCount) {
+      throw new DiceSyntaxError(
+        "INVALID_KEEP_COUNT",
+        `Impossible de garder ${keep} dés sur ${diceCount} lancé${diceCount > 1 ? "s" : ""} (position ${countToken.span.start + 1}).`,
+        span,
+        { keep, dice: diceCount, position: countToken.span.start + 1 },
+      );
+    }
+    return { mode, count: keep, span };
   }
 
   private unexpected(token: Token, expected: string): DiceSyntaxError {

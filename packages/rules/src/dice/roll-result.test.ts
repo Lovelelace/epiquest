@@ -51,6 +51,8 @@ describe("toRollResult", () => {
     ["-1d4", [2]],
     ["5 - (2 + 1d4)", [1]],
     ["(1d6 + 1) * 1", [3]],
+    ["2d20kh1 + 5", [7, 18]],
+    ["4d6kh3", [6, 1, 5, 4]],
   ])(
     "renvoie null pour « %s », qui n'est pas une somme de dés et de constantes",
     (input, values) => {
