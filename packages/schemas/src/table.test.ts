@@ -4,6 +4,7 @@ import {
   playerTableViewSchema,
   rollMessageSchema,
   setFogMessageSchema,
+  setWallsMessageSchema,
   tableAckSchema,
   tableStateSchema,
   tableTokenSchema,
@@ -25,7 +26,7 @@ const goblin = {
 const state = {
   campaignId: CAMPAIGN_ID,
   revision: 0,
-  map: { name: "Clairière", columns: 10, rows: 8 },
+  map: { name: "Clairière", columns: 10, rows: 8, walls: [] },
   tokens: [goblin],
   revealedCells: [{ column: 2, row: 3 }],
   rolls: [],
@@ -47,6 +48,19 @@ describe("tableTokenSchema", () => {
 describe("tableStateSchema", () => {
   it("accepte un état complet valide", () => {
     expect(tableStateSchema.parse(state)).toEqual(state);
+  });
+
+  it("donne une liste de murs vide à un état enregistré avant les murs", () => {
+    const withoutWalls = { ...state, map: { name: "Clairière", columns: 10, rows: 8 } };
+    expect(tableStateSchema.parse(withoutWalls).map.walls).toEqual([]);
+  });
+
+  it("refuse un mur qui porte un champ inconnu", () => {
+    const result = tableStateSchema.safeParse({
+      ...state,
+      map: { ...state.map, walls: [{ orientation: "vertical", column: 1, row: 1, height: 3 }] },
+    });
+    expect(result.success).toBe(false);
   });
 
   it("refuse une case hors des limites de la grille", () => {
@@ -121,6 +135,26 @@ describe("messages client → serveur", () => {
       campaignId: CAMPAIGN_ID,
       cells: [],
       isRevealed: true,
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("accepte une pose de murs et refuse une orientation inconnue", () => {
+    const message = {
+      campaignId: CAMPAIGN_ID,
+      walls: [{ orientation: "horizontal", column: 2, row: 3 }],
+      isPresent: true,
+    };
+    expect(setWallsMessageSchema.parse(message)).toEqual(message);
+    const diagonal = { ...message, walls: [{ orientation: "diagonal", column: 2, row: 3 }] };
+    expect(setWallsMessageSchema.safeParse(diagonal).success).toBe(false);
+  });
+
+  it("refuse une action de murs sans mur", () => {
+    const result = setWallsMessageSchema.safeParse({
+      campaignId: CAMPAIGN_ID,
+      walls: [],
+      isPresent: true,
     });
     expect(result.success).toBe(false);
   });

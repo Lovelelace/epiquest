@@ -1,3 +1,4 @@
+import { cellsAlongWall } from "@epiquest/rules";
 import type {
   GridPosition,
   HealthStatus,
@@ -9,6 +10,7 @@ import type {
   TableRoll,
   TableState,
   TableToken,
+  Wall,
 } from "@epiquest/schemas";
 
 /** Une créature est « en sang » à la moitié de ses PV maximum ou moins (convention 5e). */
@@ -23,14 +25,21 @@ const BLOODIED_RATIO = 0.5;
  * - les créatures et objets placés dans une case non révélée (les personnages joueurs restent
  *   visibles : le groupe sait où il se trouve) ;
  * - les notes du MJ, les PV exacts des créatures (remplacés par un état approximatif) ;
- * - les jets secrets du MJ.
+ * - les jets secrets du MJ ;
+ * - les murs dont aucune des deux cases n'est révélée : le plan d'une zone dans le brouillard ne
+ *   fuit pas (ADR 0004).
  */
 export function projectForPlayers(state: TableState): PlayerTableView {
   const revealed = new Set(state.revealedCells.map(cellKey));
   return {
     campaignId: state.campaignId,
     revision: state.revision,
-    map: { name: state.map.name, columns: state.map.columns, rows: state.map.rows },
+    map: {
+      name: state.map.name,
+      columns: state.map.columns,
+      rows: state.map.rows,
+      walls: state.map.walls.filter((wall) => isWallSeen(wall, revealed)).map(copyWall),
+    },
     tokens: state.tokens
       .filter((token) => isTokenVisibleToPlayers(token, revealed))
       .map(projectToken),
@@ -50,6 +59,14 @@ export function healthStatusOf(hitPoints: HitPoints): HealthStatus {
 function isTokenVisibleToPlayers(token: TableToken, revealed: ReadonlySet<string>): boolean {
   if (!token.isVisibleToPlayers) return false;
   return token.kind === "character" || revealed.has(cellKey(token.position));
+}
+
+function isWallSeen(wall: Wall, revealed: ReadonlySet<string>): boolean {
+  return cellsAlongWall(wall).some((cell) => revealed.has(cellKey(cell)));
+}
+
+function copyWall(wall: Wall): Wall {
+  return { orientation: wall.orientation, column: wall.column, row: wall.row };
 }
 
 function projectToken(token: TableToken): PlayerToken {

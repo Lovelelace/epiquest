@@ -50,7 +50,7 @@ function largeTableState(): TableState {
   const template = demo.tokens[2]!;
   return {
     ...demo,
-    map: { name: "Grande carte", columns: LARGE_MAP_SIZE, rows: LARGE_MAP_SIZE },
+    map: { name: "Grande carte", columns: LARGE_MAP_SIZE, rows: LARGE_MAP_SIZE, walls: [] },
     tokens: Array.from({ length: LARGE_TOKEN_COUNT }, (_, index) => ({
       ...template,
       id: `00000000-0000-4000-8000-${String(index).padStart(12, "0")}`,

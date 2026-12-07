@@ -1,3 +1,4 @@
+import { isInteriorWall, isMoveBlocked, wallKey } from "@epiquest/rules";
 import {
   MAX_ROLL_HISTORY,
   type GridPosition,
@@ -5,6 +6,7 @@ import {
   type TableRoll,
   type TableState,
   type TableToken,
+  type Wall,
 } from "@epiquest/schemas";
 
 /** Résultat d'une action : le nouvel état, ou un code d'erreur stable (CODE-16). */
@@ -23,7 +25,12 @@ export function moveToken(
   position: GridPosition,
 ): ActionResult {
   if (!isInsideMap(state, position)) return { ok: false, code: "OUT_OF_MAP" };
-  return updateToken(state, tokenId, (token) => ({ ok: true, token: { ...token, position } }));
+  return updateToken(state, tokenId, (token) => {
+    if (isMoveBlocked(state.map.walls, state.map, token.position, position)) {
+      return { ok: false, code: "BLOCKED_BY_WALL" };
+    }
+    return { ok: true, token: { ...token, position } };
+  });
 }
 
 export function setTokenVisibility(
@@ -56,6 +63,24 @@ export function setFog(
   const kept = state.revealedCells.filter((cell) => !changed.has(cellKey(cell)));
   const revealedCells = isRevealed ? [...kept, ...uniqueCells(cells)] : kept;
   return { ok: true, state: nextRevision(state, { revealedCells }) };
+}
+
+/**
+ * Pose (`isPresent`) ou retire des murs (ADR 0004). Les doublons sont ignorés ; un mur sur le
+ * pourtour ou hors de la carte fait refuser toute l'action.
+ */
+export function setWalls(
+  state: TableState,
+  walls: readonly Wall[],
+  isPresent: boolean,
+): ActionResult {
+  if (!walls.every((wall) => isInteriorWall(wall, state.map))) {
+    return { ok: false, code: "WALL_ON_MAP_EDGE" };
+  }
+  const changed = new Set(walls.map(wallKey));
+  const kept = state.map.walls.filter((wall) => !changed.has(wallKey(wall)));
+  const next = isPresent ? [...kept, ...uniqueWalls(walls)] : kept;
+  return { ok: true, state: nextRevision(state, { map: { ...state.map, walls: next } }) };
 }
 
 /** Ajoute un jet à l'historique, en ne gardant que les `MAX_ROLL_HISTORY` plus récents. */
@@ -91,6 +116,11 @@ function isInsideMap(state: TableState, position: GridPosition): boolean {
 
 function uniqueCells(cells: readonly GridPosition[]): GridPosition[] {
   const seen = new Map(cells.map((cell) => [cellKey(cell), cell]));
+  return [...seen.values()];
+}
+
+function uniqueWalls(walls: readonly Wall[]): Wall[] {
+  const seen = new Map(walls.map((wall) => [wallKey(wall), { ...wall }]));
   return [...seen.values()];
 }
 

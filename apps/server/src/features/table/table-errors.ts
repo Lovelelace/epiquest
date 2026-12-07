@@ -9,6 +9,8 @@ const MESSAGES: Record<TableErrorCode, string> = {
   NOT_JOINED: "Rejoignez d'abord la table de cette campagne.",
   TOKEN_NOT_FOUND: "Ce jeton n'existe pas sur la table.",
   OUT_OF_MAP: "Cette case est en dehors de la carte.",
+  BLOCKED_BY_WALL: "Un mur bloque ce déplacement.",
+  WALL_ON_MAP_EDGE: "Un mur doit séparer deux cases de la carte : son pourtour est déjà fermé.",
   NO_HIT_POINTS: "Ce jeton n'a pas de points de vie.",
   HIT_POINTS_ABOVE_MAXIMUM: "Les points de vie ne peuvent pas dépasser le maximum du jeton.",
   INVALID_DICE_NOTATION: "Cette expression de dés n'est pas valide.",

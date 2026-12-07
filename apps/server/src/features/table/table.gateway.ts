@@ -6,6 +6,7 @@ import {
   setFogMessageSchema,
   setHitPointsMessageSchema,
   setTokenVisibilityMessageSchema,
+  setWallsMessageSchema,
   TABLE_EVENTS,
   tableHandshakeSchema,
   type CampaignId,
@@ -36,6 +37,7 @@ import {
   setFog,
   setHitPoints,
   setTokenVisibility,
+  setWalls,
   type ActionResult,
 } from "./table-actions.js";
 import { TABLE_OK, tableError } from "./table-errors.js";
@@ -121,6 +123,13 @@ export class TableGateway implements OnGatewayConnection<TableSocket> {
   setFog(@ConnectedSocket() client: TableSocket, @MessageBody() body: unknown): TableAck {
     return this.runGmAction(client, body, setFogMessageSchema, (state, message) =>
       setFog(state, message.cells, message.isRevealed),
+    );
+  }
+
+  @SubscribeMessage(TABLE_EVENTS.setWalls)
+  setWalls(@ConnectedSocket() client: TableSocket, @MessageBody() body: unknown): TableAck {
+    return this.runGmAction(client, body, setWallsMessageSchema, (state, message) =>
+      setWalls(state, message.walls, message.isPresent),
     );
   }
 

@@ -32,6 +32,19 @@ describe("projectForPlayers", () => {
     expect(tokenIdsSent()).toContain("a1a1a1a1-0000-4000-8000-000000000002");
   });
 
+  it("envoie les murs qui bordent au moins une case révélée", () => {
+    expect(projectForPlayers(state).map.walls).toEqual([
+      { orientation: "vertical", column: 3, row: 0 },
+      { orientation: "horizontal", column: 1, row: 3 },
+    ]);
+  });
+
+  it("n'envoie pas les murs entièrement dans le brouillard : le plan ne fuit pas", () => {
+    const sent = projectForPlayers(state).map.walls;
+    expect(sent).not.toContainEqual({ orientation: "vertical", column: 7, row: 6 });
+    expect(sent).not.toContainEqual({ orientation: "horizontal", column: 8, row: 5 });
+  });
+
   it("n'envoie aucune note du MJ", () => {
     expect(sentJson).not.toContain("gmNotes");
     expect(sentJson).not.toContain("NOTE-SECRETE");

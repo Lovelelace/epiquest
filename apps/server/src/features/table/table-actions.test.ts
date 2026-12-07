@@ -7,6 +7,7 @@ import {
   setFog,
   setHitPoints,
   setTokenVisibility,
+  setWalls,
 } from "./table-actions.js";
 
 const state = createDemoTableState();
@@ -70,6 +71,74 @@ describe("moveToken", () => {
     expect(moveToken(state, MISSING_ID, { column: 0, row: 0 })).toEqual({
       ok: false,
       code: "TOKEN_NOT_FOUND",
+    });
+  });
+});
+
+describe("moveToken et les murs", () => {
+  const bare = { ...state, map: { ...state.map, walls: [] } };
+  const walled = successState(
+    setWalls(bare, [{ orientation: "vertical", column: 5, row: 2 }], true),
+  );
+
+  it("accepte un pas sans mur", () => {
+    expect(moveToken(bare, goblin.id, { column: 5, row: 2 }).ok).toBe(true);
+  });
+
+  it("refuse le même pas à travers un mur", () => {
+    expect(moveToken(walled, goblin.id, { column: 5, row: 2 })).toEqual({
+      ok: false,
+      code: "BLOCKED_BY_WALL",
+    });
+  });
+
+  it("bloque les pas à travers les murs des ruines de la démo, pas le passage par l'entrée", () => {
+    // Le chef gobelin est en (9, 6), dans les ruines fermées sauf à l'ouest de la case (8, 6).
+    const chief = state.tokens.find((token) => token.name === "Chef gobelin")!;
+    expect(moveToken(state, chief.id, { column: 11, row: 6 })).toEqual(
+      expect.objectContaining({ ok: true }),
+    );
+    const inside = successState(moveToken(state, chief.id, { column: 10, row: 6 }));
+    expect(moveToken(inside, chief.id, { column: 11, row: 6 })).toEqual({
+      ok: false,
+      code: "BLOCKED_BY_WALL",
+    });
+    expect(moveToken(state, chief.id, { column: 9, row: 4 }).ok).toBe(true);
+  });
+});
+
+describe("setWalls", () => {
+  const wall = { orientation: "horizontal", column: 2, row: 4 } as const;
+
+  it("pose un mur et augmente la révision", () => {
+    const next = successState(setWalls(state, [wall], true));
+    expect(next.map.walls).toContainEqual(wall);
+    expect(next.revision).toBe(state.revision + 1);
+  });
+
+  it("ne pose pas deux fois le même mur", () => {
+    const once = successState(setWalls(state, [wall, wall], true));
+    const twice = successState(setWalls(once, [wall], true));
+    expect(twice.map.walls.filter((candidate) => candidate.row === 4)).toHaveLength(1);
+    expect(twice.map.walls).toHaveLength(state.map.walls.length + 1);
+  });
+
+  it("retire un mur", () => {
+    const placed = successState(setWalls(state, [wall], true));
+    expect(successState(setWalls(placed, [wall], false)).map.walls).not.toContainEqual(wall);
+  });
+
+  it("ne modifie pas l'état reçu", () => {
+    const before = state.map.walls.length;
+    setWalls(state, [wall], true);
+    expect(state.map.walls).toHaveLength(before);
+  });
+
+  it("refuse un mur sur le pourtour de la carte, et toute l'action avec lui", () => {
+    const edge = { orientation: "vertical", column: 0, row: 1 } as const;
+    expect(setWalls(state, [wall, edge], true)).toEqual({
+      ok: false,
+      code: "WALL_ON_MAP_EDGE",
     });
   });
 });
