@@ -44,7 +44,8 @@ const fireball: ActionEffectsInput = {
 | `apply_condition` | Applique un état du SRD, avec durée et sauvegarde répétée               |
 | `modifier`        | Bonus ou malus (CA, attaque, dégâts, sauvegarde, test, vitesse)         |
 
-Les dés sont écrits en notation standard (`diceNotationSchema` : `2d6 + 3`).
+Les dés sont écrits dans la notation du moteur de dés (`diceNotationSchema` : `2d6 + 3`,
+`2d20kh1`…), validée par l'analyseur du moteur lui-même (`parseDiceExpression`).
 
 ## Commandes
 

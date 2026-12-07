@@ -6,8 +6,8 @@ import { randomInt } from "node:crypto";
 export const ROLL_DIE = Symbol("ROLL_DIE");
 
 /**
- * Tirage d'un dé côté serveur avec un générateur cryptographiquement sûr (SEC-02).
- * TODO(#26): passer par l'évaluation du moteur de dés quand elle sera disponible.
+ * Tirage d'un dé côté serveur avec un générateur cryptographiquement sûr (SEC-02). Le moteur de
+ * dés (`rollDice`) l'utilise pour chaque dé : jets libres, jets de la table, jets de personnage.
  */
 export const cryptoRollDie: RollDie = (sides) => randomInt(1, sides + 1);
 

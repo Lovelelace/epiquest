@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { DiceRoller, postDiceRoll } from "@/features/dice";
+import { DiceRoller, getDiceRolls, postDiceRoll } from "@/features/dice";
 
 /** Lanceur de dés en plein écran. Les jets sont tirés par le serveur. */
 export default function DicePage() {
@@ -14,7 +14,7 @@ export default function DicePage() {
         <h1 className="font-serif text-xl font-semibold">Lancer des dés</h1>
       </header>
       <div className="min-h-0 flex-1">
-        <DiceRoller roll={postDiceRoll} />
+        <DiceRoller roll={postDiceRoll} history={getDiceRolls} />
       </div>
     </main>
   );

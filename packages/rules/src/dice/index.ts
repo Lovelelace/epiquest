@@ -29,7 +29,6 @@ export { formatDiceExpression } from "./format.js";
 export { parseDiceExpression } from "./parser.js";
 export { createSeededRandom, createSequenceRandom } from "./random.js";
 export type { RollDie } from "./random.js";
-export { toRollResult } from "./roll-result.js";
 export { rollDice } from "./roll.js";
 export type { DiceRoll } from "./roll.js";
 export { DEFAULT_MAX_OPERATIONS, diceProbabilities, probabilityAtLeast } from "./probabilities.js";

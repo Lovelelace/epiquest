@@ -1,0 +1,82 @@
+import { parseDiceExpression, type DiceExpression } from "@epiquest/rules";
+import {
+  EMPTY_POOL,
+  MAX_BONUS,
+  MAX_TRAY_DICE,
+  PALETTE_DICE,
+  physicalKinds,
+  plannedGroups,
+  type DicePool,
+  type PaletteDie,
+  type RollMode,
+} from "./palette";
+
+/** Réglages de la palette qui recomposent un jet : ses dés, son bonus, son avantage. */
+export interface PaletteSetup {
+  pool: DicePool;
+  bonus: number;
+  mode: RollMode;
+}
+
+const isPaletteDie = (sides: number): sides is PaletteDie =>
+  (PALETTE_DICE as readonly number[]).includes(sides);
+
+/**
+ * Recompose dans la palette le jet décrit par `expression` (`2d20kh1 + 1d6 + 3`), pour le relancer.
+ *
+ * La palette sait faire une somme de groupes de dés et de constantes, plus l'avantage ou le
+ * désavantage sur un d20 seul (`2d20kh1`, `2d20kl1`). Elle ne sait pas faire le reste : relances
+ * (`ro`), autres « garder » (`4d6kh3`), dés soustraits, multiplication, division, bonus au-delà de
+ * ±30 ou plus de 24 dés. Pour ces jets, la fonction renvoie `null`.
+ */
+export function paletteSetupFor(expression: string): PaletteSetup | null {
+  let tree: DiceExpression;
+  try {
+    tree = parseDiceExpression(expression);
+  } catch {
+    return null;
+  }
+
+  const pool: DicePool = { ...EMPTY_POOL };
+  let bonus = 0;
+  let mode: RollMode = "normal";
+  let advantageGroups = 0;
+
+  // Parcourt la somme ; `sign` vaut -1 sous une soustraction ou un « moins ».
+  const visit = (node: DiceExpression, sign: 1 | -1): boolean => {
+    switch (node.type) {
+      case "number":
+        bonus += sign * node.value;
+        return true;
+      case "negate":
+        return visit(node.operand, sign === 1 ? -1 : 1);
+      case "binary":
+        if (node.operator === "+") return visit(node.left, sign) && visit(node.right, sign);
+        if (node.operator === "-") {
+          return visit(node.left, sign) && visit(node.right, sign === 1 ? -1 : 1);
+        }
+        return false;
+      case "dice": {
+        if (sign === -1 || node.reroll || !isPaletteDie(node.sides)) return false;
+        if (node.keep) {
+          const advantage = node.sides === 20 && node.count === 2 && node.keep.count === 1;
+          if (!advantage) return false;
+          mode = node.keep.mode === "highest" ? "advantage" : "disadvantage";
+          advantageGroups += 1;
+          pool[20] += 1;
+          return true;
+        }
+        pool[node.sides] += node.count;
+        return true;
+      }
+    }
+  };
+
+  if (!visit(tree, 1)) return null;
+  // L'avantage de la palette porte sur un d20 seul : pas d'autre d20 à côté.
+  if (advantageGroups > 1 || (advantageGroups === 1 && pool[20] !== 1)) return null;
+  if (Math.abs(bonus) > MAX_BONUS) return null;
+  if (PALETTE_DICE.every((die) => pool[die] === 0)) return null;
+  if (physicalKinds(plannedGroups(pool, mode)).length > MAX_TRAY_DICE) return null;
+  return { pool, bonus, mode };
+}

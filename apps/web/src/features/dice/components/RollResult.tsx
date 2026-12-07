@@ -1,4 +1,5 @@
 import type { DiceGroupRoll, DiceRoll } from "@epiquest/schemas";
+import { useId } from "react";
 
 /** Un dé : sa valeur, s'il a été relancé, s'il est écarté. Le sens est dit en toutes lettres. */
 function Die({ value, from, kept }: { value: number; from: number | null; kept: boolean }) {
@@ -49,14 +50,19 @@ function Group({ group }: { group: DiceGroupRoll }) {
   );
 }
 
-/** Résultat détaillé d'un jet : total, dés de chaque groupe, détail lisible. */
-export function RollResult({ roll }: { roll: DiceRoll }) {
+/**
+ * Résultat détaillé d'un jet : total, dés de chaque groupe, détail lisible. `heading` donne le
+ * niveau du titre, pour s'insérer dans la page qui l'accueille (`h3` dans l'historique).
+ */
+export function RollResult({ roll, heading = "h2" }: { roll: DiceRoll; heading?: "h2" | "h3" }) {
+  const id = useId();
+  const Heading = heading;
   return (
-    <section aria-labelledby="resultat-titre" className="rounded border border-slate-300 p-4">
-      <h2 id="resultat-titre" className="text-xl font-semibold">
+    <section aria-labelledby={`${id}-titre`} className="rounded border border-slate-300 p-4">
+      <Heading id={`${id}-titre`} className="text-xl font-semibold">
         {roll.label ? `${roll.label} : ` : ""}
         <span className="font-mono">{roll.expression}</span>
-      </h2>
+      </Heading>
       <p className="mt-2 text-3xl font-bold">Total : {roll.total}</p>
       {roll.groups.length > 0 ? (
         <ul className="mt-3 space-y-2">

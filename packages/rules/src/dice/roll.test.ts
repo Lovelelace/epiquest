@@ -22,15 +22,6 @@ describe("rollDice", () => {
         },
       ],
       detail: "2d6 [3, 5] + 3 = 11",
-      rollResult: {
-        expression: "2d6 + 3",
-        dice: [
-          { sides: 6, value: 3 },
-          { sides: 6, value: 5 },
-        ],
-        modifier: 3,
-        total: 11,
-      },
     });
   });
 
@@ -59,12 +50,6 @@ describe("rollDice", () => {
     it("place chaque résultat sous son groupe, même quand la priorité change l'ordre de calcul", () => {
       expect(roll("1d4 + 1d6 * 2", 2, 6).detail).toBe("1d4 [2] + 1d6 [6] * 2 = 14");
     });
-  });
-
-  it("renvoie un rollResult à null quand le jet n'est pas une somme simple", () => {
-    const result = roll("2d6*2", 3, 4);
-    expect(result.total).toBe(14);
-    expect(result.rollResult).toBeNull();
   });
 
   it("donne le même jet avec la même graine", () => {

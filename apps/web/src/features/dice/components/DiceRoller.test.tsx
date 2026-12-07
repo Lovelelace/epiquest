@@ -122,6 +122,37 @@ describe("DiceRoller", () => {
     );
   });
 
+  it("n'a pas d'historique si la vue n'en donne pas", () => {
+    render(<DiceRoller roll={vi.fn()} />);
+    expect(screen.queryByRole("button", { name: "Historique" })).toBeNull();
+  });
+
+  it("ouvre l'historique, relance un jet dans la palette et rend le focus", async () => {
+    const history = vi.fn().mockResolvedValue({ rolls: [ADVANTAGE_ROLL], nextCursor: null });
+    render(<DiceRoller roll={vi.fn()} history={history} initialPool={{ ...EMPTY_POOL, 6: 2 }} />);
+    const open = screen.getByRole("button", { name: "Historique" });
+    fireEvent.click(open);
+    expect(open.getAttribute("aria-expanded")).toBe("true");
+    const drawer = screen.getByRole("dialog", { name: "Historique des jets" });
+    fireEvent.click(
+      await within(drawer).findByRole("button", { expanded: false, name: /Attaque/ }),
+    );
+    fireEvent.click(within(drawer).getByRole("button", { name: "Relancer ce jet" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByText("Jet : 2d20kh1 + 5")).toBeDefined();
+    expect(document.activeElement).toBe(open);
+  });
+
+  it("ajoute le jet qu'on vient de lancer en haut de l'historique ouvert", async () => {
+    const history = vi.fn().mockResolvedValue({ rolls: [], nextCursor: null });
+    render(<DiceRoller roll={vi.fn().mockResolvedValue(ADVANTAGE_ROLL)} history={history} />);
+    fireEvent.click(screen.getByRole("button", { name: "Historique" }));
+    const drawer = screen.getByRole("dialog");
+    await within(drawer).findByText("Aucun jet pour l'instant.");
+    fireEvent.click(rollButton());
+    expect(await within(drawer).findByRole("button", { name: /Attaque/ })).toBeDefined();
+  });
+
   it("dit quand le plateau 3D n'est pas disponible", () => {
     render(<DiceRoller roll={vi.fn()} />);
     expect(screen.getByText(/Le plateau 3D n'est pas disponible/)).toBeDefined();

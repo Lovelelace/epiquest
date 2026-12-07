@@ -1,5 +1,6 @@
 import { SKILLS } from "@epiquest/rules";
 import { z } from "zod";
+import { diceGroupRollSchema } from "./dice-rolls.js";
 import { abilitySchema } from "./effects.js";
 
 // Contrats du personnage : création (brouillon), fiche, jets, vie du personnage et montée de niveau.
@@ -245,23 +246,30 @@ export const creationPreviewSchema = z.object({
 
 export const rollVisibilitySchema = z.enum(["public", "private", "hidden"]);
 
+/** Jet de d20 normal, avec avantage (le meilleur de 2d20) ou avec désavantage (le pire). */
+export const d20ModeSchema = z.enum(["normal", "advantage", "disadvantage"]);
+
 export const characterRollRequestSchema = z.object({
   kind: z.enum(["ability", "save", "skill", "initiative", "attack", "damage"]),
   /** Caractéristique, compétence ou slug d'arme, selon le type de jet. */
   key: slug.optional(),
   visibility: rollVisibilitySchema.default("public"),
+  /** Avantage ou désavantage, pour les jets de d20 seulement (pas pour les dégâts). */
+  mode: d20ModeSchema.default("normal"),
 });
 
 /**
- * Jet tel qu'un destinataire le voit. Pour un jet caché, le joueur sait qu'un jet a eu lieu mais
- * ne reçoit ni les dés ni le total (SEC-08) : `dice` est vide et `total` vaut `null`.
+ * Jet tel qu'un destinataire le voit, au format du moteur de dés : expression, groupes de dés,
+ * détail lisible (`2d20kh1 [15, (9)] + 5 = 20`). Pour un jet caché, le joueur sait qu'un jet a eu
+ * lieu mais ne reçoit ni les dés ni le total (SEC-08) : `groups` est vide, `total` et `detail`
+ * valent `null`.
  */
 export const characterRollSchema = z.object({
   id: z.uuid(),
   label: z.string(),
   expression: z.string(),
-  dice: z.array(z.object({ sides: z.number().int(), value: z.number().int() })),
-  modifier: z.number().int(),
+  groups: z.array(diceGroupRollSchema),
+  detail: z.string().nullable(),
   total: z.number().int().nullable(),
   visibility: rollVisibilitySchema,
   rolledAt: isoDate,
@@ -346,6 +354,7 @@ export type CharacterState = z.infer<typeof characterStateSchema>;
 export type Attack = z.infer<typeof attackSchema>;
 export type Character = z.infer<typeof characterSchema>;
 export type RollVisibility = z.infer<typeof rollVisibilitySchema>;
+export type D20Mode = z.infer<typeof d20ModeSchema>;
 export type CharacterRollRequest = z.infer<typeof characterRollRequestSchema>;
 export type CharacterRoll = z.infer<typeof characterRollSchema>;
 export type CharacterAction = z.infer<typeof characterActionSchema>;

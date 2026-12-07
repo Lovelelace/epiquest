@@ -37,7 +37,8 @@ Option 1, décrite en zod dans `@epiquest/schemas` (`src/effects.ts`) :
   en dés, durée).
 - Les dés sont écrits dans la notation du moteur de dés (`2d6 + 3`), en chaîne : le moteur les
   analyse au moment du jet. En attendant l'analyseur (#18), une expression régulière valide le
-  sous-ensemble utilisé par le SRD (`NdX`, constantes, `+` et `-`).
+  sous-ensemble utilisé par le SRD (`NdX`, constantes, `+` et `-`). _Mise à jour : l'analyseur
+  existe ; `diceNotationSchema` valide désormais avec lui, donc avec toute la notation du moteur._
 - Un bonus ou un DD absent signifie « celui de l'auteur » : la même annotation sert pour tous les
   personnages, quel que soit leur niveau.
 

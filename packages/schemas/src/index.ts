@@ -4,11 +4,18 @@ export {
   diceGroupRollSchema,
   diceRollRequestSchema,
   diceRollSchema,
+  diceRollsPageSchema,
   diceRollsQuerySchema,
   MAX_DICE_ROLLS_PAGE,
   MAX_ROLL_LABEL_LENGTH,
 } from "./dice-rolls.js";
-export type { DiceGroupRoll, DiceRoll, DiceRollRequest, DiceRollsQuery } from "./dice-rolls.js";
+export type {
+  DiceGroupRoll,
+  DiceRoll,
+  DiceRollRequest,
+  DiceRollsPage,
+  DiceRollsQuery,
+} from "./dice-rolls.js";
 export {
   abilitySchema,
   actionEffectsSchema,
@@ -80,6 +87,7 @@ export {
   coinsSchema,
   creationOptionsSchema,
   creationPreviewSchema,
+  d20ModeSchema,
   derivedStatisticsSchema,
   draftChoicesSchema,
   EMPTY_DRAFT_CHOICES,
@@ -107,6 +115,7 @@ export type {
   Coins,
   CreationOptions,
   CreationPreview,
+  D20Mode,
   DerivedStatisticsContract,
   DraftChoices,
   InventoryItem,

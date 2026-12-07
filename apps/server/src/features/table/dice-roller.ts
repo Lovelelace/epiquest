@@ -1,50 +1,44 @@
-import { randomInt } from "node:crypto";
+import { DiceEvaluationError, DiceSyntaxError, rollDice, type RollDie } from "@epiquest/rules";
+import type { DiceGroupRoll } from "@epiquest/schemas";
 
 /** Résultat d'un jet, avant d'être daté et rangé dans l'historique de la table. */
 export interface DiceOutcome {
-  dice: number[];
-  modifier: number;
+  /** Forme canonique de l'expression : `2D20KH1+5` devient `2d20kh1 + 5`. */
+  expression: string;
   total: number;
+  /** Chaque groupe de dés : valeurs, relances, dés gardés, sous-total. */
+  groups: DiceGroupRoll[];
+  /** Détail lisible : `2d20kh1 [15, (9)] + 5 = 20`. */
+  detail: string;
 }
 
-/**
- * Interface du moteur de dés (ARCH-14). La table ne connaît que cette fonction ; le moteur
- * complet d'Aurélien (#26) la remplacera.
- */
+export type DiceRollResult = { ok: true; outcome: DiceOutcome } | { ok: false; message: string };
+
+/** Interface du moteur de dés vue par la table (ARCH-14). */
 export interface DiceRoller {
-  /** Lance la notation, ou renvoie `null` si elle n'est pas reconnue. */
-  roll(notation: string): DiceOutcome | null;
+  /** Lance l'expression, ou explique pourquoi elle n'est pas valide. */
+  roll(expression: string): DiceRollResult;
 }
 
 export const DICE_ROLLER = Symbol("DICE_ROLLER");
 
-/** Tire un entier dans [min, max[ ; injecté pour fixer l'aléatoire dans les tests (ARCH-10). */
-export type RandomInt = (min: number, maxExclusive: number) => number;
-
-const MAX_DICE_COUNT = 20;
-const MAX_MODIFIER = 100;
-const ALLOWED_FACES = new Set([4, 6, 8, 10, 12, 20, 100]);
-const SIMPLE_NOTATION = /^(\d{1,2})?d(\d{1,3})(?:\s*([+-])\s*(\d{1,3}))?$/i;
-
 /**
- * Implémentation minimale : `NdM`, `NdM+K`, `NdM-K`, tirée avec `crypto.randomInt` (SEC-02).
- * TODO(#26): remplacer par l'évaluation du moteur de dés.
+ * Lance les jets de la table avec le moteur de dés de `@epiquest/rules`, comme `POST /dice/rolls` :
+ * toute la notation (`2d20kh1 + 5`, `4d6kh3`, `2d6ro2`…), dés tirés par le serveur (SEC-02).
  */
-export class SimpleDiceRoller implements DiceRoller {
-  constructor(private readonly random: RandomInt = randomInt) {}
+export class EngineDiceRoller implements DiceRoller {
+  constructor(private readonly rollDie: RollDie) {}
 
-  roll(notation: string): DiceOutcome | null {
-    const match = SIMPLE_NOTATION.exec(notation.trim());
-    if (match === null) return null;
-    const [, countText, facesText, sign, modifierText] = match;
-    const count = countText === undefined ? 1 : Number(countText);
-    const faces = Number(facesText);
-    const modifier =
-      modifierText === undefined ? 0 : Number(modifierText) * (sign === "-" ? -1 : 1);
-    if (count < 1 || count > MAX_DICE_COUNT || !ALLOWED_FACES.has(faces)) return null;
-    if (Math.abs(modifier) > MAX_MODIFIER) return null;
-
-    const dice = Array.from({ length: count }, () => this.random(1, faces + 1));
-    return { dice, modifier, total: dice.reduce((sum, value) => sum + value, modifier) };
+  roll(expression: string): DiceRollResult {
+    try {
+      const { expression: canonical, total, groups, detail } = rollDice(expression, this.rollDie);
+      return { ok: true, outcome: { expression: canonical, total, groups, detail } };
+    } catch (error) {
+      // Le message du moteur dit ce qui ne va pas (« Le dé d7 n'existe pas… »).
+      if (error instanceof DiceSyntaxError || error instanceof DiceEvaluationError) {
+        return { ok: false, message: error.message };
+      }
+      throw error;
+    }
   }
 }

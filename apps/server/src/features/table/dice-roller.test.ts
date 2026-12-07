@@ -1,50 +1,58 @@
+import { createSequenceRandom } from "@epiquest/rules";
 import { describe, expect, it } from "vitest";
-import { SimpleDiceRoller, type RandomInt } from "./dice-roller.js";
+import { EngineDiceRoller } from "./dice-roller.js";
 
-/** Source d'aléatoire fixée : renvoie les valeurs données dans l'ordre. */
-function sequence(...values: number[]): RandomInt {
-  let index = 0;
-  return () => values[index++] ?? 1;
-}
-
-describe("SimpleDiceRoller", () => {
-  it("additionne les dés et le modificateur", () => {
-    const roller = new SimpleDiceRoller(sequence(3, 5));
-    expect(roller.roll("2d6+4")).toEqual({ dice: [3, 5], modifier: 4, total: 12 });
-  });
-
-  it("accepte un modificateur négatif et un nombre de dés implicite", () => {
-    const roller = new SimpleDiceRoller(sequence(2));
-    expect(roller.roll("d20 - 1")).toEqual({ dice: [2], modifier: -1, total: 1 });
-  });
-
-  it("tire chaque dé entre 1 et son nombre de faces", () => {
-    const bounds: Array<[number, number]> = [];
-    const roller = new SimpleDiceRoller((min, max) => {
-      bounds.push([min, max]);
-      return min;
+describe("EngineDiceRoller", () => {
+  it("lance l'expression avec le moteur et renvoie son détail", () => {
+    const roller = new EngineDiceRoller(createSequenceRandom([3, 5]));
+    expect(roller.roll("2D6+4")).toEqual({
+      ok: true,
+      outcome: {
+        expression: "2d6 + 4",
+        total: 12,
+        detail: "2d6 [3, 5] + 4 = 12",
+        groups: [
+          {
+            count: 2,
+            sides: 6,
+            rolls: [3, 5],
+            rerolledFrom: [null, null],
+            kept: [true, true],
+            subtotal: 8,
+            span: { start: 0, end: 3 },
+          },
+        ],
+      },
     });
-    roller.roll("1d8");
-    expect(bounds).toEqual([[1, 9]]);
   });
 
-  it.each(["", "2d7", "0d6", "21d6", "1d6+101", "1d6*2", "attaque"])(
-    "refuse la notation « %s »",
-    (notation) => {
-      expect(new SimpleDiceRoller(sequence()).roll(notation)).toBeNull();
-    },
-  );
+  it("comprend toute la notation : avantage, relances, opérations", () => {
+    const roller = new EngineDiceRoller(createSequenceRandom([1, 15, 9]));
+    const result = roller.roll("2d20ro1kh1 + 5");
+    expect(result).toMatchObject({
+      ok: true,
+      outcome: { total: 20, detail: "2d20ro1kh1 [1→15, (9)] + 5 = 20" },
+    });
+  });
 
-  it("répartit les résultats d'un d6 uniformément sur un grand nombre de tirages", () => {
-    const roller = new SimpleDiceRoller();
-    const counts = new Map<number, number>();
-    const rolls = 6000;
-    for (let index = 0; index < rolls; index++) {
-      const value = roller.roll("1d6")?.total ?? 0;
-      counts.set(value, (counts.get(value) ?? 0) + 1);
-    }
-    expect([...counts.keys()].sort()).toEqual([1, 2, 3, 4, 5, 6]);
-    // Attendu : 1000 par face, écart type ≈ 29 ; ±200 laisse une marge de près de 7 écarts types.
-    for (const count of counts.values()) expect(Math.abs(count - rolls / 6)).toBeLessThan(200);
+  it("tire chaque dé avec le tirage injecté", () => {
+    const asked: number[] = [];
+    const roller = new EngineDiceRoller((sides) => {
+      asked.push(sides);
+      return 1;
+    });
+    roller.roll("1d8 + 1d20");
+    expect(asked).toEqual([8, 20]);
+  });
+
+  it.each([
+    ["2d7", "INVALID_DIE_SIZE"],
+    ["", "EMPTY_EXPRESSION"],
+    ["attaque", "UNEXPECTED_CHARACTER"],
+    ["1d6 / 0", "DIVISION_BY_ZERO"],
+  ])("refuse « %s » avec le message du moteur", (expression) => {
+    const result = new EngineDiceRoller(() => 1).roll(expression);
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.message.length).toBeGreaterThan(0);
   });
 });

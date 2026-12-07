@@ -9,9 +9,9 @@ import { PlayerTable } from "./PlayerTable";
 /** Nombre d'annonces gardées dans la zone `aria-live`. */
 const MAX_ANNOUNCEMENTS = 5;
 
-/** Vue joueurs branchée sur le serveur : salle `players` de la campagne. */
+/** Vue joueurs branchée sur le serveur : salle `players` de la campagne, et ses jets de dés. */
 export function PlayerTableScreen({ campaignId, userId }: { campaignId: string; userId: string }) {
-  const { status, refusal, snapshot } = useTableConnection({
+  const { status, refusal, snapshot, send } = useTableConnection({
     campaignId,
     userId,
     audience: "players",
@@ -28,6 +28,12 @@ export function PlayerTableScreen({ campaignId, userId }: { campaignId: string; 
   }, [snapshot]);
 
   return (
-    <PlayerTable view={snapshot} status={status} refusal={refusal} announcements={announcements} />
+    <PlayerTable
+      view={snapshot}
+      status={status}
+      refusal={refusal}
+      announcements={announcements}
+      send={send}
+    />
   );
 }
