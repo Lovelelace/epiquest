@@ -309,6 +309,14 @@ exacts, car ils viennent des bornes de la distribution (300 est possible sur
 `100d20 + 100d20 + 100d20`, avec une probabilité d'environ 10⁻³⁹⁰), et les produits combinent
 toujours les valeurs extrêmes.
 
+## Serveur
+
+Le serveur lance les jets avec `POST /dice/rolls` (module `apps/server/src/features/dice/`). Il
+tire les dés lui-même avec `crypto.randomInt` et renvoie le résultat de `rollDice` : expression
+canonique, total, groupes et détail, plus le libellé et la date du jet. Une erreur du moteur est
+renvoyée en `400`, avec son code, son message et sa position (`details.span`). La route est
+décrite dans le README du serveur.
+
 ## Tests
 
 ```bash

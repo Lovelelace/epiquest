@@ -1,6 +1,13 @@
 export { diceNotationSchema } from "./dice.js";
 export type { DiceNotation } from "./dice.js";
 export {
+  diceGroupRollSchema,
+  diceRollRequestSchema,
+  diceRollSchema,
+  MAX_ROLL_LABEL_LENGTH,
+} from "./dice-rolls.js";
+export type { DiceGroupRoll, DiceRoll, DiceRollRequest } from "./dice-rolls.js";
+export {
   abilitySchema,
   actionEffectsSchema,
   applyConditionEffectSchema,

@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 import { CharactersModule } from "./features/characters/characters.module.js";
+import { DiceModule } from "./features/dice/dice.module.js";
 import { SrdModule } from "./features/srd/srd.module.js";
 import { TableModule } from "./features/table/table.module.js";
 import { ConfigModule } from "./shared/config/config.module.js";
@@ -19,6 +20,7 @@ import { RealtimeModule } from "./shared/realtime/realtime.module.js";
     SrdModule,
     CharactersModule,
     TableModule,
+    DiceModule,
   ],
 })
 export class AppModule {}
