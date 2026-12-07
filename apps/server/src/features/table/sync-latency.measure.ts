@@ -65,10 +65,20 @@ function largeTableState(): TableState {
     rolls: Array.from({ length: 50 }, (_, index) => ({
       id: `11111111-0000-4000-8000-${String(index).padStart(12, "0")}`,
       label: `Jet ${index}`,
-      notation: "1d20+5",
-      dice: [10],
-      modifier: 5,
+      expression: "1d20 + 5",
       total: 15,
+      groups: [
+        {
+          count: 1,
+          sides: 20,
+          rolls: [10],
+          rerolledFrom: [null],
+          kept: [true],
+          subtotal: 10,
+          span: { start: 0, end: 4 },
+        },
+      ],
+      detail: "1d20 [10] + 5 = 15",
       visibility: index % 2 === 0 ? ("public" as const) : ("gm" as const),
       rolledAt: "2026-11-24T12:00:00.000Z",
     })),

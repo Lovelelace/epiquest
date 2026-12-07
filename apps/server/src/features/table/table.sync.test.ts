@@ -83,13 +83,29 @@ describe("TableGateway : synchronisation des actions du MJ", () => {
     const ack = await emitWithAck(gm, TABLE_EVENTS.roll, {
       campaignId,
       label: "Initiative",
-      notation: "1d20+2",
+      expression: "1d20+2",
       visibility: "public",
     });
     expect(ack).toEqual({ ok: true });
     const [roll] = (await playerUpdate).rolls;
     expect(roll?.label).toBe("Initiative");
-    expect(roll?.total).toBe((roll?.dice[0] ?? 0) + 2);
+    expect(roll?.expression).toBe("1d20 + 2");
+    const die = roll?.groups[0]?.rolls[0] ?? 0;
+    expect(roll?.total).toBe(die + 2);
+    expect(roll?.detail).toBe(`1d20 [${die}] + 2 = ${die + 2}`);
+  });
+
+  it("lance toute la notation du moteur : avantage, dés gardés", async () => {
+    const playerUpdate = nextPlayerView(player);
+    await emitWithAck(gm, TABLE_EVENTS.roll, {
+      campaignId,
+      label: "Attaque",
+      expression: "2d20kh1 + 5",
+      visibility: "public",
+    });
+    const [roll] = (await playerUpdate).rolls;
+    expect(roll?.groups[0]).toMatchObject({ count: 2, sides: 20 });
+    expect(roll?.groups[0]?.kept.filter(Boolean)).toHaveLength(1);
   });
 
   it("n'envoie jamais un jet secret aux joueurs, ni même un signal", async () => {
@@ -98,7 +114,7 @@ describe("TableGateway : synchronisation des actions du MJ", () => {
     await emitWithAck(gm, TABLE_EVENTS.roll, {
       campaignId,
       label: "JET-SECRET Discrétion",
-      notation: "1d20+6",
+      expression: "1d20+6",
       visibility: "gm",
     });
     expect((await gmSecret).rolls.map((roll) => roll.label)).toEqual(["JET-SECRET Discrétion"]);
@@ -173,14 +189,17 @@ describe("TableGateway : synchronisation des actions du MJ", () => {
     expect(ack).toMatchObject({ ok: false, error: { code: "INVALID_MESSAGE" } });
   });
 
-  it("refuse une notation de dés inconnue", async () => {
+  it("refuse une expression invalide avec le message du moteur", async () => {
     const ack = await emitWithAck(gm, TABLE_EVENTS.roll, {
       campaignId,
       label: "Jet",
-      notation: "3d7",
+      expression: "3d7",
       visibility: "public",
     });
     expect(ack).toMatchObject({ ok: false, error: { code: "INVALID_DICE_NOTATION" } });
+    expect(ack).not.toMatchObject({
+      error: { message: "Cette expression de dés n'est pas valide." },
+    });
   });
 
   it("renvoie l'erreur métier de l'action refusée", async () => {

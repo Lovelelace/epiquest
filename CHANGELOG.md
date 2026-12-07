@@ -43,3 +43,7 @@ Toutes les évolutions notables sont consignées ici. Le format suit
 - Docker : `Dockerfile` multi-étapes (dev, build) et `compose.yaml` (PostgreSQL 16 + conteneur de dev), build de l'image vérifié en CI.
 - Mode watch : `docker compose watch` (sources synchronisées, rebuild et tests relancés à chaque modification) et `pnpm dev` en local.
 - Fichiers de projet : README, CONTRIBUTING, code de conduite, licence, mentions SRD, modèles.
+
+### Modifié
+
+- Jets de la table (MJ) lancés par le moteur de dés : toute la notation (`2d20kh1 + 5`, `4d6kh3`, `2d6ro2`…), détail de chaque dé dans le journal des jets, message précis pour une expression invalide. Le message `table:roll` envoie `expression` au lieu de `notation`.

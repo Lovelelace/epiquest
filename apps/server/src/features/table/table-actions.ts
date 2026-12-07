@@ -8,7 +8,9 @@ import {
 } from "@epiquest/schemas";
 
 /** Résultat d'une action : le nouvel état, ou un code d'erreur stable (CODE-16). */
-export type ActionResult = { ok: true; state: TableState } | { ok: false; code: TableErrorCode };
+/** `message` remplace le message par défaut du code, quand l'action sait dire mieux. */
+export type ActionResult =
+  { ok: true; state: TableState } | { ok: false; code: TableErrorCode; message?: string };
 
 /*
  * Actions du MJ sur la table, en fonctions pures (ARCH-08) : elles ne modifient jamais l'état

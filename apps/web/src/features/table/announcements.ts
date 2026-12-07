@@ -44,7 +44,7 @@ function describeNewRolls(previous: PlayerTableView, next: PlayerTableView): str
   const known = new Set(previous.rolls.map((roll) => roll.id));
   return next.rolls
     .filter((roll) => !known.has(roll.id))
-    .map((roll) => `Jet « ${roll.label} » (${roll.notation}) : ${roll.total}.`);
+    .map((roll) => `Jet « ${roll.label} » (${roll.expression}) : ${roll.total}.`);
 }
 
 function describeFog(previous: PlayerTableView, next: PlayerTableView): string[] {

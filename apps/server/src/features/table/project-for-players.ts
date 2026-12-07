@@ -74,10 +74,16 @@ function projectRoll(roll: TableRoll): PlayerRoll {
   return {
     id: roll.id,
     label: roll.label,
-    notation: roll.notation,
-    dice: [...roll.dice],
-    modifier: roll.modifier,
+    expression: roll.expression,
     total: roll.total,
+    groups: roll.groups.map((group) => ({
+      ...group,
+      rolls: [...group.rolls],
+      rerolledFrom: [...group.rerolledFrom],
+      kept: [...group.kept],
+      span: { ...group.span },
+    })),
+    detail: roll.detail,
     rolledAt: roll.rolledAt,
   };
 }

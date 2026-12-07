@@ -37,7 +37,7 @@ describe("describeChanges", () => {
   it("annonce un nouveau jet public", () => {
     const roll = { ...playerView.rolls[0]!, id: "d4d4d4d4-0000-4000-8000-000000000009", total: 7 };
     const next = { ...playerView, rolls: [...playerView.rolls, roll] };
-    expect(describeChanges(playerView, next)).toEqual(["Jet « Attaque de Lyra » (1d20+5) : 7."]);
+    expect(describeChanges(playerView, next)).toEqual(["Jet « Attaque de Lyra » (1d20 + 5) : 7."]);
   });
 
   it("annonce un changement d'état de santé", () => {

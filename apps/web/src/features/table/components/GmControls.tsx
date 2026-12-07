@@ -92,7 +92,7 @@ export function GmControls({ state, send }: { state: TableState; send: SendActio
     const visibility: TableRollVisibility = data.get("visibility") === "gm" ? "gm" : "public";
     void run(
       TABLE_EVENTS.roll,
-      { label: String(data.get("label")), notation: String(data.get("notation")), visibility },
+      { label: String(data.get("label")), expression: String(data.get("expression")), visibility },
       "Jet lancé.",
     );
   }
@@ -233,8 +233,8 @@ export function GmControls({ state, send }: { state: TableState; send: SendActio
             <input name="label" required defaultValue="Initiative" className={FIELD} />
           </label>
           <label className="flex flex-col gap-1">
-            Dés (par exemple 1d20+2)
-            <input name="notation" required defaultValue="1d20" className={FIELD} />
+            Dés (par exemple 1d20 + 2 ou 2d20kh1 + 5)
+            <input name="expression" required defaultValue="1d20" className={FIELD} />
           </label>
           <label className="flex flex-col gap-1">
             Visibilité

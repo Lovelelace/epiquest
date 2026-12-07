@@ -326,6 +326,15 @@ les deux en base : deux jets tombés au même instant ne sont ni sautés ni rép
 microseconde près (une date JavaScript s'arrête à la milliseconde). Un curseur qui n'est pas un
 identifiant est refusé (`INVALID_INPUT`), un curseur inconnu aussi (`UNKNOWN_CURSOR`).
 
+### Table de jeu
+
+Les jets de la table (`table:roll`, réservé au MJ pour l'instant) passent aussi par le moteur,
+avec le même tirage sûr côté serveur. Ils gardent la même forme que les jets libres (expression
+canonique, groupes de dés, détail), plus leur visibilité : `public`, ou `gm` pour un jet secret
+qui n'est jamais envoyé aux joueurs. Ils restent dans l'historique de la table (50 derniers jets),
+pas dans `dice_rolls` : cette table n'a pas encore de campagne ni de visibilité (#50), et un jet
+secret n'y serait pas protégé.
+
 ## Web
 
 La page `/des` (`apps/web/src/features/dice/`) est un plateau de jeu en 3D. On choisit ses dés dans

@@ -31,7 +31,7 @@ describe("GmControls", () => {
 
   it("envoie une intention de jet, jamais un résultat", async () => {
     const { send } = renderControls();
-    fireEvent.change(screen.getByLabelText("Dés (par exemple 1d20+2)"), {
+    fireEvent.change(screen.getByLabelText("Dés (par exemple 1d20 + 2 ou 2d20kh1 + 5)"), {
       target: { value: "2d6+1" },
     });
     fireEvent.change(screen.getByLabelText("Visibilité"), { target: { value: "gm" } });
@@ -40,7 +40,7 @@ describe("GmControls", () => {
     expect(send).toHaveBeenCalledWith(TABLE_EVENTS.roll, {
       campaignId: gmState.campaignId,
       label: "Initiative",
-      notation: "2d6+1",
+      expression: "2d6+1",
       visibility: "gm",
     });
   });

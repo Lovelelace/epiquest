@@ -135,19 +135,23 @@ export class TableGateway implements OnGatewayConnection<TableSocket> {
     );
   }
 
-  /** Le jet est tiré ici, côté serveur (SEC-02) ; le client n'a envoyé qu'une intention. */
+  /**
+   * Le jet est tiré ici, côté serveur, par le moteur de dés (SEC-02) ; le client n'a envoyé qu'une
+   * intention. Une expression invalide est refusée avec le message du moteur.
+   */
   @SubscribeMessage(TABLE_EVENTS.roll)
   roll(@ConnectedSocket() client: TableSocket, @MessageBody() body: unknown): TableAck {
     return this.runGmAction(client, body, rollMessageSchema, (state, message) => {
-      const outcome = this.diceRoller.roll(message.notation);
-      if (outcome === null) return { ok: false, code: "INVALID_DICE_NOTATION" };
+      const result = this.diceRoller.roll(message.expression);
+      if (!result.ok) {
+        return { ok: false, code: "INVALID_DICE_NOTATION", message: result.message };
+      }
       return appendRoll(state, {
         id: randomUUID(),
         label: message.label,
-        notation: message.notation,
         visibility: message.visibility,
         rolledAt: new Date().toISOString(),
-        ...outcome,
+        ...result.outcome,
       });
     });
   }
@@ -177,7 +181,7 @@ export class TableGateway implements OnGatewayConnection<TableSocket> {
     if (state === undefined) return tableError("NOT_JOINED");
 
     const result = apply(state, message);
-    if (!result.ok) return tableError(result.code);
+    if (!result.ok) return tableError(result.code, result.message);
     this.store.save(result.state);
     this.broadcast(state, result.state);
     return TABLE_OK;

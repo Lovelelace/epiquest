@@ -1,4 +1,6 @@
+import { MAX_EXPRESSION_LENGTH } from "@epiquest/rules";
 import { z } from "zod";
+import { diceGroupRollSchema } from "./dice-rolls.js";
 
 /**
  * Contrats temps réel de la table de jeu (synchronisation MJ / joueurs).
@@ -19,7 +21,6 @@ export const MAX_FOG_CELLS_PER_ACTION = MAX_GRID_SIZE * MAX_GRID_SIZE;
 
 const NAME_MAX_LENGTH = 120;
 const NOTES_MAX_LENGTH = 2000;
-const NOTATION_MAX_LENGTH = 60;
 
 export const campaignIdSchema = z.uuid();
 export const tokenIdSchema = z.uuid();
@@ -72,14 +73,20 @@ export const tableTokenSchema = z.strictObject({
 /** `public` : visible de tous ; `gm` : jet secret du MJ, jamais envoyé aux joueurs. */
 export const tableRollVisibilitySchema = z.enum(["public", "gm"]);
 
-/** Résultat d'un jet, toujours tiré par le serveur (SEC-02). */
+/**
+ * Résultat d'un jet, toujours tiré par le serveur avec le moteur de dés (SEC-02). Mêmes champs
+ * que les jets de `POST /dice/rolls` : expression canonique, groupes de dés, détail lisible.
+ */
 export const tableRollSchema = z.strictObject({
   id: z.uuid(),
   label: z.string().trim().min(1).max(NAME_MAX_LENGTH),
-  notation: z.string().trim().min(1).max(NOTATION_MAX_LENGTH),
-  dice: z.array(z.int().min(1)),
-  modifier: z.int(),
+  /** Forme canonique : `2D20KH1+5` devient `2d20kh1 + 5`. */
+  expression: z.string().min(1).max(MAX_EXPRESSION_LENGTH),
   total: z.int(),
+  // Strict, comme le reste de la vue des joueurs : un champ en trop fait échouer la validation.
+  groups: z.array(diceGroupRollSchema.strict()),
+  /** Détail lisible : `2d20kh1 [15, (9)] + 5 = 20`. */
+  detail: z.string(),
   visibility: tableRollVisibilitySchema,
   rolledAt: z.iso.datetime(),
 });
@@ -182,7 +189,8 @@ export const setHitPointsMessageSchema = z.strictObject({
 export const rollMessageSchema = z.strictObject({
   campaignId: campaignIdSchema,
   label: z.string().trim().min(1).max(NAME_MAX_LENGTH),
-  notation: z.string().trim().min(1).max(NOTATION_MAX_LENGTH),
+  /** Expression du moteur de dés : `1d20 + 5`, `2d20kh1 + 5`, `4d6kh3`… */
+  expression: z.string().trim().min(1).max(MAX_EXPRESSION_LENGTH),
   visibility: tableRollVisibilitySchema,
 });
 

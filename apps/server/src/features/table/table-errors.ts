@@ -11,11 +11,12 @@ const MESSAGES: Record<TableErrorCode, string> = {
   OUT_OF_MAP: "Cette case est en dehors de la carte.",
   NO_HIT_POINTS: "Ce jeton n'a pas de points de vie.",
   HIT_POINTS_ABOVE_MAXIMUM: "Les points de vie ne peuvent pas dépasser le maximum du jeton.",
-  INVALID_DICE_NOTATION: "Cette notation de dés n'est pas reconnue.",
+  INVALID_DICE_NOTATION: "Cette expression de dés n'est pas valide.",
 };
 
-export function tableError(code: TableErrorCode): TableAck {
-  return { ok: false, error: { code, message: MESSAGES[code] } };
+/** Erreur au format uniforme ; `message` précise le message par défaut du code. */
+export function tableError(code: TableErrorCode, message?: string): TableAck {
+  return { ok: false, error: { code, message: message ?? MESSAGES[code] } };
 }
 
 export const TABLE_OK: TableAck = { ok: true };

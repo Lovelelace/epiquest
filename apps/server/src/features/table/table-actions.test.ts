@@ -22,10 +22,20 @@ function successState(result: ReturnType<typeof moveToken>) {
 const roll = (index: number): TableRoll => ({
   id: `00000000-0000-4000-8000-${String(index).padStart(12, "0")}`,
   label: `Jet ${index}`,
-  notation: "1d20",
-  dice: [10],
-  modifier: 0,
+  expression: "1d20",
   total: 10,
+  groups: [
+    {
+      count: 1,
+      sides: 20,
+      rolls: [10],
+      rerolledFrom: [null],
+      kept: [true],
+      subtotal: 10,
+      span: { start: 0, end: 4 },
+    },
+  ],
+  detail: "1d20 [10] = 10",
   visibility: "public",
   rolledAt: "2026-11-24T12:00:00.000Z",
 });
