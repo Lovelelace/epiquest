@@ -7,3 +7,4 @@
  */
 export * from "./srd/index.js";
 export * from "./characters.js";
+export * from "./dice.js";

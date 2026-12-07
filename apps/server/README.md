@@ -9,6 +9,7 @@ permissions sont calculés et vérifiés ici (règles SEC-01 à SEC-03).
 ```text
 src/
 ├── features/          un dossier par feature (voir features/README.md)
+│   ├── dice/          jets de dés libres, lancés par le serveur, et leur historique (/dice/rolls)
 │   ├── srd/           consultation des données du SRD (GET /srd/...)
 │   └── table/         synchronisation MJ / joueurs : salles Socket.IO, projection pour les joueurs
 ├── shared/
@@ -74,6 +75,36 @@ Exemple : `GET /srd/spells?class=wizard&level=3&q=fire`.
 Codes d'erreur : `INVALID_QUERY` (400, paramètre invalide, détail par champ dans `details`),
 `SRD_ENTITY_NOT_FOUND` (404, entité inconnue), `SRD_ENTRY_NOT_FOUND` (404, slug inconnu),
 `SRD_NOT_IMPORTED` (404, version demandée avant tout import).
+
+### Jets de dés
+
+| Route                      | Rôle                                                                             |
+| -------------------------- | -------------------------------------------------------------------------------- |
+| `POST /dice/rolls`         | Lance un jet et l'enregistre dans l'historique                                   |
+| `GET /dice/rolls?limit=20` | Derniers jets, du plus récent au plus ancien (`limit` de 1 à 100, 20 par défaut) |
+
+`POST /dice/rolls` lance un jet avec le moteur de dés de `@epiquest/rules`. Le serveur tire les
+dés lui-même avec `crypto.randomInt` (SEC-01, SEC-02) : le client n'envoie que l'expression.
+
+```json
+{ "expression": "2d20kh1 + 5", "label": "Attaque à l'épée" }
+```
+
+Réponse `201` : `{ id, expression, label, total, groups, detail, rolledAt }`, par exemple
+`"detail": "2d20kh1 [(5), 7] + 5 = 12"`. Le libellé est facultatif (100 caractères au plus) et
+renvoyé tel quel : l'interface doit l'échapper à l'affichage. Contrats : `diceRollRequestSchema`
+et `diceRollSchema` dans `@epiquest/schemas`. La notation et le détail des champs sont décrits
+dans [docs/technique/des.md](../../docs/technique/des.md).
+
+Erreurs (400) : `INVALID_INPUT` si la demande ne respecte pas le contrat, sinon le code du moteur
+(`INVALID_DIE_SIZE`, `DIVISION_BY_ZERO`…), avec la position en cause dans `details.span` pour la
+surligner dans la saisie.
+
+L'historique (table `dice_rolls`) n'est pas encore rattaché à une campagne ni à un joueur : ces
+notions n'existent pas encore en base. Les jets refusés ne sont pas enregistrés.
+
+Les probabilités n'ont pas de route : le web et le mobile les calculent eux-mêmes avec
+`diceProbabilities` de `@epiquest/rules`.
 
 ## Table en temps réel
 
