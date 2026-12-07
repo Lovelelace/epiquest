@@ -1,4 +1,4 @@
-import type { RollDie } from "./ability-rolls.js";
+import type { RollDie } from "../dice/random.js";
 
 /** Erreur de règle sur l'état du personnage, avec un code stable (CODE-16). */
 export class LifeRuleError extends Error {
