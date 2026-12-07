@@ -1,0 +1,331 @@
+# Moteur de dés — notation
+
+Cette page décrit la notation des dés acceptée par le produit et la façon dont elle est analysée.
+Le code se trouve dans `packages/rules/src/dice/`. Ce sont des fonctions pures, sans aléatoire ni
+accès réseau, utilisées par le serveur, le web et le mobile.
+
+État actuel : **analyse de la notation** (parseur), **évaluation des jets**, modificateurs
+**garder** (`kh`, `kl`) et **relancer une fois** (`ro`), et **probabilités** de toutes les
+expressions.
+
+## Notation acceptée
+
+| Exemple         | Signification                                                     |
+| --------------- | ----------------------------------------------------------------- |
+| `2d6`           | 2 dés à 6 faces                                                   |
+| `d20`           | 1 dé à 20 faces (le nombre de dés vaut 1)                         |
+| `1d20 + 5`      | 1 dé à 20 faces, plus 5                                           |
+| `1d8 + 1d6 - 2` | plusieurs groupes de dés dans une même expression                 |
+| `4d6 * 100`     | multiplication                                                    |
+| `1d6 / 2`       | division                                                          |
+| `(1d6 + 2) * 2` | parenthèses                                                       |
+| `-1d4`          | moins unaire                                                      |
+| `2d20kh1`       | lancer 2d20, garder le plus haut (avantage)                       |
+| `2d20kl1`       | lancer 2d20, garder le plus bas (désavantage)                     |
+| `4d6kh3`        | lancer 4d6, garder les 3 plus hauts (caractéristiques)            |
+| `2d20kh`        | sans nombre, un seul dé est gardé : `2d20kh1`                     |
+| `2d6ro2`        | relancer une fois chaque dé qui fait 1 ou 2 (arme à deux mains)   |
+| `1d20ro1`       | relancer une fois un 1 (trait Chanceux) ; `1d20ro` vaut `1d20ro1` |
+| `2d20ro1kh1`    | relancer les 1, puis garder le plus haut (avantage avec Chanceux) |
+
+Tolérance de saisie : les espaces (y compris tabulations et espaces insécables) sont ignorés, et
+les majuscules valent les minuscules (`D`, `KH`, `KL`, `RO`).
+
+Il n'existe pas de modificateur « écarter » (`dh`, `dl`) : `4d6kh3` s'écrit d'une seule façon.
+Le raccourci `k` seul n'est pas accepté, pour toujours dire s'il s'agit des plus hauts ou des plus
+bas. L'avantage et le désavantage n'ont pas de mot-clé dans la notation : l'interface propose un
+bouton qui transforme `1d20` en `2d20kh1` ou `2d20kl1`.
+
+Il n'existe ni dés explosifs ni relance à répétition : aucune règle de la 5e édition ne s'en sert.
+`ro` relance **une seule fois**, et la nouvelle valeur est gardée même si elle est aussi faible.
+
+## Grammaire
+
+De la priorité la plus faible à la plus forte :
+
+```text
+expression = term { ("+" | "-") term }
+term       = signed { ("*" | "/") signed }
+signed     = [ "-" ] primary
+primary    = dice | number | "(" expression ")"
+dice       = [ number ] "d" number [ reroll ] [ keep ]
+reroll     = "ro" [ number ]
+keep       = ("kh" | "kl") [ number ]
+number     = chiffre { chiffre }
+```
+
+- `*` et `/` passent avant `+` et `-` : `1 + 2 * 3` vaut `1 + (2 * 3)`.
+- Les opérations d'une même priorité se lisent de gauche à droite : `10 - 2 - 3` vaut
+  `(10 - 2) - 3`.
+- Le moins unaire n'est accepté **qu'en tête d'expression ou juste après `(`**. `1d6--2` et
+  `2*-1` sont refusés, pour éviter qu'une faute de frappe change le résultat en silence. Pour une
+  valeur négative ailleurs, on écrit `2 * (-1)`.
+- Il n'y a pas de plus unaire : `+3` est refusé.
+- `kh` et `kl` ne s'appliquent qu'à un groupe de dés, juste après lui : `(2d20)kh1` et `3kh1` sont
+  refusés. On garde au moins 1 dé, et au plus autant qu'on en lance.
+- `ro` s'écrit avant `kh` ou `kl`, dans l'ordre où les choses se passent : on relance, puis on
+  garde (`2d20ro1kh1`). La valeur de relance va de 1 au nombre de faces moins 1 : `1d6ro6`
+  relancerait tous les dés.
+
+## Limites
+
+Définies dans `packages/rules/src/dice/limits.ts`. Elles protègent le serveur, qui lance les dés
+pour toutes les parties, contre des jets démesurés.
+
+| Constante               | Valeur                   | Rôle                                       |
+| ----------------------- | ------------------------ | ------------------------------------------ |
+| `DIE_SIZES`             | 4, 6, 8, 10, 12, 20, 100 | Dés autorisés : uniquement ceux du jeu     |
+| `MAX_DICE_PER_GROUP`    | 100                      | Nombre de dés maximal dans un groupe       |
+| `MAX_CONSTANT`          | 1 000                    | Plus grande constante (couvre `4d6 * 100`) |
+| `MAX_EXPRESSION_LENGTH` | 200                      | Longueur maximale de la saisie             |
+
+## Fonctionnement
+
+L'analyse se fait en deux étapes :
+
+1. **Tokenizer** (`tokenizer.ts`, interne au paquet) : découpe le texte en tokens (nombre, `d`,
+   opérateurs, parenthèses), chacun avec sa position. Il refuse les caractères inconnus.
+2. **Parseur** (`parser.ts`) : un parseur à descente récursive écrit à la main, avec une méthode
+   par règle de la grammaire. Il construit l'arbre syntaxique (AST) et vérifie les limites.
+
+### Arbre syntaxique
+
+| Nœud     | Champs                                                                                                                                                                      | Exemple      |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| `dice`   | `count`, `sides`, `reroll` (absent sans relance ; sinon `threshold` et `span`), `keep` (absent sans modificateur ; sinon `mode` « highest » ou « lowest », `count`, `span`) | `2d20ro1kh1` |
+| `number` | `value`                                                                                                                                                                     | `3`          |
+| `binary` | `operator` (+ - \* /), `left`, `right`                                                                                                                                      | `1d6 + 3`    |
+| `negate` | `operand`                                                                                                                                                                   | `-1d4`       |
+
+Chaque nœud porte un `span` : sa position dans le texte saisi, sous la forme
+`{ start, end }` (début inclus, fin exclue, à partir de 0). La position d'une sous-expression
+entre parenthèses inclut ses parenthèses.
+
+### Fonctions publiques
+
+Exportées par `@epiquest/rules` :
+
+- `parseDiceExpression(texte)` : renvoie l'arbre, ou lève une `DiceSyntaxError`.
+- `rollDice(texte, rollDie)` : analyse, lance et met en forme un jet en une fois.
+- `evaluateDiceExpression(arbre, rollDie)` et `toRollResult(arbre, évaluation)` : voir la section « Évaluation ».
+- `formatDiceExpression(arbre)` : renvoie la forme canonique de l'expression, celle qui est
+  enregistrée et affichée. `2D6+3` devient `2d6 + 3`, `d20` devient `1d20`, et seules les
+  parenthèses nécessaires sont gardées. Relire la forme canonique redonne le même arbre.
+
+## Erreurs
+
+Toute erreur de saisie est une `DiceSyntaxError` avec :
+
+- `code` : un code stable, que l'interface utilise pour traduire le message ;
+- `message` : un message en français, utilisé par défaut et dans les logs ;
+- `span` : la partie du texte en cause (positions à partir de 0), pour la surligner ;
+- `details` : les valeurs utiles au message. Les positions qui y figurent commencent à 1, comme
+  dans les messages.
+
+| Code                            | Cas                                                | Exemple          | `details`                              |
+| ------------------------------- | -------------------------------------------------- | ---------------- | -------------------------------------- |
+| `EMPTY_EXPRESSION`              | Saisie vide ou faite d'espaces                     | `""`             | —                                      |
+| `EXPRESSION_TOO_LONG`           | Plus de 200 caractères                             | —                | `length`, `max`                        |
+| `UNEXPECTED_CHARACTER`          | Caractère inconnu                                  | `1d6#`           | `character`, `position`                |
+| `UNEXPECTED_TOKEN`              | Élément mal placé (deux valeurs, deux opérateurs…) | `1d6 3`          | `token`, `position`                    |
+| `UNEXPECTED_END`                | Expression incomplète                              | `1d6+`           | `after`                                |
+| `MISSING_CLOSING_PARENTHESIS`   | Parenthèse ouverte jamais fermée                   | `(1d6`           | `position` (de la parenthèse ouvrante) |
+| `UNMATCHED_CLOSING_PARENTHESIS` | Parenthèse fermante en trop                        | `1d6)`           | `position`                             |
+| `MISSING_DIE_SIZE`              | `d` sans nombre de faces                           | `3d`             | `position`                             |
+| `INVALID_DIE_SIZE`              | Dé qui n'existe pas dans le jeu                    | `2d7`            | `sides`, `allowed`, `position`         |
+| `INVALID_DICE_COUNT`            | Zéro dé                                            | `0d6`            | `count`, `position`                    |
+| `TOO_MANY_DICE`                 | Plus de 100 dés dans un groupe                     | `101d6`          | `count`, `max`                         |
+| `NUMBER_TOO_LARGE`              | Constante supérieure à 1 000                       | `1d6+1001`       | `value`, `max`                         |
+| `INVALID_MODIFIER`              | `k` sans `h` ni `l`, ou `r` sans `o`               | `4d6k3`, `2d6r2` | `modifier`, `position`                 |
+| `INVALID_KEEP_COUNT`            | Garder 0 dé, ou plus de dés qu'on n'en lance       | `2d6kh3`         | `keep`, `dice`, `position`             |
+| `INVALID_REROLL_THRESHOLD`      | Valeur de relance hors de 1 à faces moins 1        | `1d6ro6`         | `threshold`, `sides`, `position`       |
+
+Exemple de message : pour `2d7`, « Le dé à 7 faces n'existe pas (position 3). Dés autorisés :
+d4, d6, d8, d10, d12, d20, d100. »
+
+La division par zéro n'est pas une erreur de syntaxe : elle est traitée à l'évaluation (voir plus bas).
+
+## Évaluation
+
+`evaluateDiceExpression(arbre, rollDie)` lance les dés d'un arbre déjà analysé et calcule le
+total.
+
+- **Tirage injecté** : `rollDie` est une fonction `(faces) => valeur` (type `RollDie`). Le
+  serveur fournit un tirage sûr (`crypto.randomInt`, règle SEC-02) ; les tests utilisent
+  `createSequenceRandom([3, 5])` (valeurs scriptées) ou `createSeededRandom(graine)` (suite
+  prévisible). Une valeur impossible pour le dé (un 7 sur un d6) lève une `RangeError`.
+- **Ordre des dés** : les dés sont lancés dans l'ordre du texte, de gauche à droite, même quand
+  la priorité des opérations est différente (dans `1d4 + 1d6 * 2`, le d4 est lancé en premier).
+- **Relancer une fois** (`ro`) : un dé dont la valeur est inférieure ou égale au seuil est
+  relancé aussitôt, une seule fois. La nouvelle valeur remplace l'ancienne, même si elle est aussi
+  faible.
+- **Garder des dés** (`kh`, `kl`) : après les relances, tous les dés sont lancés, mais seuls les N plus hauts ou
+  plus bas comptent dans le sous-total du groupe. À valeur égale, le dé tiré en premier est gardé
+  en premier.
+- **Division** : arrondie à l'entier inférieur, comme dans le jeu. `7 / 2` vaut 3, `-7 / 2`
+  vaut -4.
+- **Division par zéro** : erreur `DIVISION_BY_ZERO` au moment du jet, que le diviseur soit une
+  constante (`1d6 / 0`) ou qu'il dépende des dés (`10 / (1d4 - 1)` quand le d4 fait 1).
+
+Le résultat (`DiceEvaluation`) contient :
+
+| Champ    | Contenu                                                                                                                                                                                                                                                                                                                                |
+| -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `total`  | Résultat du jet                                                                                                                                                                                                                                                                                                                        |
+| `groups` | Un élément par groupe de dés, dans l'ordre du texte : `count`, `sides`, `rolls` (valeur finale de chaque dé, dans l'ordre du tirage), `rerolledFrom` (pour chaque dé, sa première valeur s'il a été relancé, sinon `null`), `kept` (pour chaque dé, s'il compte), `subtotal` (somme des dés gardés) et `span` (position dans le texte) |
+
+### Jet complet
+
+`rollDice(texte, rollDie)` enchaîne l'analyse, l'évaluation et la mise en forme. C'est la
+fonction à utiliser pour lancer un jet saisi par un joueur ou par le MJ. Elle renvoie :
+
+| Champ        | Contenu                                                     |
+| ------------ | ----------------------------------------------------------- |
+| `expression` | Forme canonique de l'expression : `2D6+3` devient `2d6 + 3` |
+| `total`      | Résultat du jet                                             |
+| `groups`     | Détail de chaque groupe de dés (voir plus haut)             |
+| `detail`     | Texte lisible pour l'historique : `2d6 [3, 5] + 3 = 11`     |
+| `rollResult` | Le jet au format `RollResult`, ou `null` (voir ci-dessous)  |
+
+Dans le texte de détail, les valeurs de chaque groupe sont écrites entre crochets juste après
+lui, avec les mêmes parenthèses que la forme canonique : `(1d6 [5] + 2) * 2 = 14`. Les dés
+écartés par `kh` ou `kl` sont écrits entre parenthèses, dans l'ordre du tirage :
+`4d6kh3 [6, (1), 5, 4] = 15`. Un dé relancé est écrit avec sa première valeur, une flèche et sa
+valeur finale : `2d6ro2 [1→5, 4] = 9`, ou `2d20ro1kh1 [12, (1→3)] = 12` quand il est aussi écarté. L'interface peut aussi les signaler à partir de `groups[].kept`,
+par exemple en les barrant, avec un libellé « écarté » pour les lecteurs d'écran.
+
+Elle lève une `DiceSyntaxError` si la saisie est invalide, et une `DiceEvaluationError` si le
+jet est impossible.
+
+### Conversion vers `RollResult`
+
+Les jets de personnage, enregistrés en base, utilisent le format `RollResult` : l'expression,
+la liste des dés, un modificateur et le total. `toRollResult(arbre, évaluation)` fait la
+conversion quand l'expression est une **somme de dés et de constantes**, où chaque dé compte
+positivement (`1d20 + 5`, `2d6 + 1d4 - 1`). Le total vaut alors toujours la somme des dés plus le
+modificateur.
+
+Pour les autres expressions (`2d6 * 2`, `1d6 / 2`, `10 - 1d4`), et pour celles qui écartent des
+dés (`2d20kh1`, dont le dé écarté serait perdu), la fonction renvoie `null` : leur résultat ne se
+résume pas à « dés + modificateur ». Le format enregistré en base devra évoluer pour les accepter.
+
+Les relances (`ro`) sont acceptées : seule la valeur finale de chaque dé est conservée, et le total
+vaut toujours la somme des dés plus le modificateur. L'information « ce dé a été relancé » n'est
+pas enregistrée.
+
+### Erreur d'évaluation
+
+Une erreur pendant le jet est une `DiceEvaluationError`, avec les mêmes champs qu'une
+`DiceSyntaxError` (`code`, `message`, `span`, `details`).
+
+| Code               | Cas                       | Exemple   | `details`             |
+| ------------------ | ------------------------- | --------- | --------------------- |
+| `DIVISION_BY_ZERO` | Un diviseur vaut 0 au jet | `1d6 / 0` | `divisor`, `position` |
+
+Exemple de message : « Division par zéro : le diviseur « 0 » vaut 0 (position 5). »
+
+## Probabilités
+
+`diceProbabilities(arbre)` calcule, sans lancer de dés, ce qu'une expression peut donner. Le
+web et le mobile peuvent l'appeler directement, sans passer par le serveur, par exemple pour
+afficher le graphique des résultats possibles avant le jet.
+
+| Champ                | Contenu                                                                                                              |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `min`, `max`         | Plus petit et plus grand résultat possible                                                                           |
+| `mean`               | Moyenne des jets qui réussissent                                                                                     |
+| `distribution`       | Chaque résultat possible, du plus petit au plus grand, avec sa probabilité parmi les jets qui réussissent (de 0 à 1) |
+| `failureProbability` | Probabilité que le jet échoue par division par zéro (0 le plus souvent)                                              |
+| `exact`              | `true` si le calcul est exact, `false` s'il vient d'une simulation                                                   |
+
+### Calcul exact
+
+- **Sommes** : la distribution d'un groupe de dés est obtenue par produit de convolution (en
+  doublant le nombre de dés à chaque étape), et celles de deux sous-expressions reliées par `+` ou
+  `-` sont combinées de la même façon.
+- **Relance** (`ro`) : une face inférieure ou égale au seuil n'apparaît qu'après une relance
+  (probabilité seuil / faces × 1 / faces) ; une face au-dessus apparaît du premier coup ou après
+  une relance. Le reste du calcul est inchangé.
+- **Dés gardés** (`kh`, `kl`) : programmation dynamique sur les faces, de la meilleure à la moins
+  bonne. Pour chaque face, on compte combien des dés restants tombent dessus (coefficient
+  binomial) ; les premiers dés rencontrés sont ceux qui sont gardés. Dès que le nombre de dés à
+  garder est atteint, la somme gardée est connue.
+- **Multiplication et division** : chaque paire de valeurs possibles est combinée, avec
+  l'arrondi à l'entier inférieur pour la division.
+- **Division par zéro** : les paires dont le diviseur vaut 0 sont retirées et comptent dans
+  `failureProbability` (25 % pour `10 / (1d4 - 1)`). La distribution et la moyenne portent sur les
+  jets qui réussissent. Si un diviseur vaut **toujours** 0 (`1d6 / 0`), aucun jet ne peut réussir :
+  la fonction lève `DIVISION_BY_ZERO`, comme le jet lui-même.
+
+Les tests comparent ces calculs à une énumération de tous les jets possibles, faite par
+l'évaluateur lui-même, sur de petites expressions avec modificateurs, multiplications, divisions et
+divisions par zéro.
+
+### Garde-fou et simulation
+
+Le coût de chaque étape est estimé **avant** de la calculer. Au-delà de 50 millions d'opérations
+(`DEFAULT_MAX_OPERATIONS`, environ 200 ms), ou si une distribution s'étale sur plus d'un million de
+valeurs, le calcul exact s'arrête et une **simulation** prend le relais :
+
+- de 10 000 à 100 000 jets, pour au plus un million de dés lancés au total ;
+- avec une graine fixe : une même expression donne toujours le même résultat ;
+- `exact` vaut alors `false` : l'interface peut afficher « environ ». `min` et `max` sont les
+  valeurs observées, pas forcément les extrêmes possibles.
+
+Temps mesurés :
+
+| Expression                                         | Méthode    | Temps         |
+| -------------------------------------------------- | ---------- | ------------- |
+| `2d6 + 5`, `4d6kh3`, `2d20ro1kh1`, `1d100 * 1d100` | exacte     | moins de 3 ms |
+| `100d6`, `100d6kh50`, `50d20kh25`                  | exacte     | de 4 à 65 ms  |
+| `100d100`                                          | exacte     | 145 ms        |
+| `100d20kh50`, `50d100kh25`, `100d100kh50`          | simulation | 185 à 190 ms  |
+| `100d100 + 100d100`, `(100d100) * (100d100)`       | simulation | 210 à 240 ms  |
+
+L'écart entre simulation et calcul exact est faible : 772,09 contre 772,11 de moyenne pour
+`100d20kh50`.
+
+### Atteindre une valeur
+
+`probabilityAtLeast(probabilités, valeur)` donne la probabilité qu'un jet atteigne une valeur ou
+plus : chance de toucher une classe d'armure, de réussir un jet de sauvegarde contre un DD.
+
+| Jet                     | Valeur | Probabilité |
+| ----------------------- | ------ | ----------- |
+| `1d20`                  | 11     | 50 %        |
+| `1d20 + 5`              | 15     | 55 %        |
+| `2d20kh1` (avantage)    | 11     | 75 %        |
+| `2d20kl1` (désavantage) | 11     | 25 %        |
+
+Un jet qui échoue par division par zéro n'atteint jamais la valeur : le résultat porte sur
+l'ensemble des jets (50 % pour faire 5 ou plus sur `10 / (1d4 - 1)`). Si les probabilités viennent
+d'une simulation (`exact: false`), le résultat est une estimation.
+
+### Limite de précision
+
+Une probabilité inférieure à 10⁻³⁰⁸ ne peut pas être représentée en JavaScript : le résultat
+correspondant n'apparaît pas dans `distribution`. Pour un calcul exact, `min` et `max` restent
+exacts, car ils viennent des bornes de la distribution (300 est possible sur
+`100d20 + 100d20 + 100d20`, avec une probabilité d'environ 10⁻³⁹⁰), et les produits combinent
+toujours les valeurs extrêmes.
+
+## Serveur
+
+Le serveur lance les jets avec `POST /dice/rolls` (module `apps/server/src/features/dice/`). Il
+tire les dés lui-même avec `crypto.randomInt` et renvoie le résultat de `rollDice` : expression
+canonique, total, groupes et détail, plus l'identifiant, le libellé et la date du jet. Chaque jet
+est enregistré dans la table `dice_rolls`, et `GET /dice/rolls` renvoie les derniers, du plus
+récent au plus ancien. L'historique n'est pas encore rattaché à une campagne ni à un joueur. Une erreur du moteur est
+renvoyée en `400`, avec son code, son message et sa position (`details.span`). La route est
+décrite dans le README du serveur.
+
+## Tests
+
+```bash
+pnpm --filter @epiquest/rules test                                      # tous les tests du paquet
+pnpm --filter @epiquest/rules exec vitest run src/dice/parser.test.ts   # un seul fichier
+```
+
+Les tests couvrent chaque règle de la grammaire, chaque code d'erreur avec sa position, des
+allers-retours entre `parseDiceExpression` et `formatDiceExpression`, et des comparaisons entre le
+calcul des probabilités et une énumération de tous les jets possibles.

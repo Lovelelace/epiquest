@@ -78,7 +78,7 @@ export {
   rollAbilityScore,
   rollAbilityScores,
 } from "./ability-rolls.js";
-export type { AbilityScoreRoll, RollDie } from "./ability-rolls.js";
+export type { AbilityScoreRoll } from "./ability-rolls.js";
 export { D20_SIDES, rollCheck, rollDamage } from "./checks.js";
 export type { RolledDie, RollResult } from "./checks.js";
 export {
