@@ -47,3 +47,4 @@ Toutes les évolutions notables sont consignées ici. Le format suit
 ### Modifié
 
 - Jets de la table (MJ) lancés par le moteur de dés : toute la notation (`2d20kh1 + 5`, `4d6kh3`, `2d6ro2`…), détail de chaque dé dans le journal des jets, message précis pour une expression invalide. Le message `table:roll` envoie `expression` au lieu de `notation`.
+- Vue MJ : le formulaire de jet est remplacé par le lanceur de dés 3D (palette, plateau, probabilités), avec le choix entre jet public et jet secret.

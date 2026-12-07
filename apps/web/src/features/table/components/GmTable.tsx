@@ -2,6 +2,7 @@ import { TABLE_EVENTS, type TableState } from "@epiquest/schemas";
 import type { ConnectionStatus } from "../use-table-connection";
 import { ConnectionStatusBadge } from "./ConnectionStatusBadge";
 import { GmControls, type SendAction } from "./GmControls";
+import { GmDiceRoller } from "./GmDiceRoller";
 import { GmTokenTable } from "./GmTokenTable";
 import { RollLog } from "./RollLog";
 import { TableMap } from "./TableMap";
@@ -71,6 +72,7 @@ export function GmTable({
             <GmTokenTable tokens={state.tokens} />
           </section>
           <GmControls state={state} send={send} />
+          <GmDiceRoller campaignId={state.campaignId} send={send} />
           <section aria-labelledby="gm-rolls-title" className="space-y-3">
             <h2 id="gm-rolls-title" className="text-xl font-semibold">
               Jets

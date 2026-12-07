@@ -11,6 +11,7 @@ import {
   type PlayerTableView,
   type TableAck,
   type TableAudience,
+  type TableRoll,
   type TableState,
 } from "@epiquest/schemas";
 import { Inject, Logger } from "@nestjs/common";
@@ -137,23 +138,27 @@ export class TableGateway implements OnGatewayConnection<TableSocket> {
 
   /**
    * Le jet est tiré ici, côté serveur, par le moteur de dés (SEC-02) ; le client n'a envoyé qu'une
-   * intention. Une expression invalide est refusée avec le message du moteur.
+   * intention. Une expression invalide est refusée avec le message du moteur. L'accusé de
+   * réception porte le jet tiré, pour que le lanceur montre ses dés.
    */
   @SubscribeMessage(TABLE_EVENTS.roll)
   roll(@ConnectedSocket() client: TableSocket, @MessageBody() body: unknown): TableAck {
-    return this.runGmAction(client, body, rollMessageSchema, (state, message) => {
+    let rolled: TableRoll | undefined;
+    const ack = this.runGmAction(client, body, rollMessageSchema, (state, message) => {
       const result = this.diceRoller.roll(message.expression);
       if (!result.ok) {
         return { ok: false, code: "INVALID_DICE_NOTATION", message: result.message };
       }
-      return appendRoll(state, {
+      rolled = {
         id: randomUUID(),
         label: message.label,
         visibility: message.visibility,
         rolledAt: new Date().toISOString(),
         ...result.outcome,
-      });
+      };
+      return appendRoll(state, rolled);
     });
+    return ack.ok && rolled !== undefined ? { ok: true, roll: rolled } : ack;
   }
 
   /**

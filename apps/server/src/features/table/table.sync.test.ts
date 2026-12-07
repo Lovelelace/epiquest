@@ -1,4 +1,4 @@
-import { playerTableViewSchema, TABLE_EVENTS } from "@epiquest/schemas";
+import { playerTableViewSchema, TABLE_EVENTS, type TableRoll } from "@epiquest/schemas";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Socket } from "socket.io-client";
 import { DEMO_CAMPAIGN_ID, DEMO_USERS } from "./campaign-membership.js";
@@ -86,9 +86,11 @@ describe("TableGateway : synchronisation des actions du MJ", () => {
       expression: "1d20+2",
       visibility: "public",
     });
-    expect(ack).toEqual({ ok: true });
+    expect(ack).toMatchObject({ ok: true, roll: { label: "Initiative", visibility: "public" } });
     const [roll] = (await playerUpdate).rolls;
     expect(roll?.label).toBe("Initiative");
+    // L'accusé porte le jet tel qu'il est rangé dans l'historique.
+    expect({ ...roll, visibility: "public" }).toEqual((ack as { roll: TableRoll }).roll);
     expect(roll?.expression).toBe("1d20 + 2");
     const die = roll?.groups[0]?.rolls[0] ?? 0;
     expect(roll?.total).toBe(die + 2);

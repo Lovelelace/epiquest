@@ -213,9 +213,12 @@ export const tableErrorSchema = z.strictObject({
   message: z.string().min(1),
 });
 
-/** Accusé de réception de chaque message client → serveur. */
+/**
+ * Accusé de réception de chaque message client → serveur. Pour un jet, il porte le jet tiré :
+ * celui qui lance le reçoit directement, sans le chercher dans l'état diffusé.
+ */
 export const tableAckSchema = z.discriminatedUnion("ok", [
-  z.strictObject({ ok: z.literal(true) }),
+  z.strictObject({ ok: z.literal(true), roll: tableRollSchema.optional() }),
   z.strictObject({ ok: z.literal(false), error: tableErrorSchema }),
 ]);
 

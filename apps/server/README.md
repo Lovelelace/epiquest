@@ -129,7 +129,8 @@ secret ou un jeton caché déplacé ne leur envoie rien). Les jets sont tirés p
 moteur de dés (`EngineDiceRoller`, interface `DiceRoller`), comme `POST /dice/rolls` : toute la
 notation est acceptée (`2d20kh1 + 5`, `4d6kh3`, `2d6ro2`…). Le jet rangé dans l'historique de la
 table a les mêmes champs (`expression`, `groups`, `detail`), plus sa visibilité. Une expression
-invalide est refusée (`INVALID_DICE_NOTATION`) avec le message du moteur.
+invalide est refusée (`INVALID_DICE_NOTATION`) avec le message du moteur. L'accusé de
+réception d'un jet accepté porte le jet tiré : `{ ok: true, roll }`.
 
 Provisoire, en attendant les features comptes et campagnes, puis cartes et brouillard :
 

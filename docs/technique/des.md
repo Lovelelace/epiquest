@@ -335,6 +335,12 @@ qui n'est jamais envoyé aux joueurs. Ils restent dans l'historique de la table 
 pas dans `dice_rolls` : cette table n'a pas encore de campagne ni de visibilité (#50), et un jet
 secret n'y serait pas protégé.
 
+Dans la vue MJ, le formulaire de jet est remplacé par le lanceur 3D (`GmDiceRoller`) : la même
+palette et le même plateau que `/des`, plus le choix public ou secret. Sa fonction de lancer
+(`rollAtTable`) envoie `table:roll` par la socket de la table au lieu de `POST /dice/rolls` ;
+l'accusé de réception porte le jet tiré, que le plateau montre ensuite. Un refus du serveur est
+affiché avec son message (`RollRefusedError`).
+
 ## Web
 
 La page `/des` (`apps/web/src/features/dice/`) est un plateau de jeu en 3D. On choisit ses dés dans

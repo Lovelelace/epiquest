@@ -29,22 +29,6 @@ describe("GmControls", () => {
     });
   });
 
-  it("envoie une intention de jet, jamais un résultat", async () => {
-    const { send } = renderControls();
-    fireEvent.change(screen.getByLabelText("Dés (par exemple 1d20 + 2 ou 2d20kh1 + 5)"), {
-      target: { value: "2d6+1" },
-    });
-    fireEvent.change(screen.getByLabelText("Visibilité"), { target: { value: "gm" } });
-    fireEvent.click(screen.getByRole("button", { name: "Lancer" }));
-    await waitFor(() => expect(send).toHaveBeenCalled());
-    expect(send).toHaveBeenCalledWith(TABLE_EVENTS.roll, {
-      campaignId: gmState.campaignId,
-      label: "Initiative",
-      expression: "2d6+1",
-      visibility: "gm",
-    });
-  });
-
   it("révèle une zone rectangulaire saisie au clavier", async () => {
     const { send } = renderControls();
     fireEvent.change(screen.getByLabelText("À la colonne"), { target: { value: "2" } });
