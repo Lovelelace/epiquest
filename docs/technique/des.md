@@ -314,10 +314,17 @@ toujours les valeurs extrêmes.
 Le serveur lance les jets avec `POST /dice/rolls` (module `apps/server/src/features/dice/`). Il
 tire les dés lui-même avec `crypto.randomInt` et renvoie le résultat de `rollDice` : expression
 canonique, total, groupes et détail, plus l'identifiant, le libellé et la date du jet. Chaque jet
-est enregistré dans la table `dice_rolls`, et `GET /dice/rolls` renvoie les derniers, du plus
-récent au plus ancien. L'historique n'est pas encore rattaché à une campagne ni à un joueur. Une erreur du moteur est
-renvoyée en `400`, avec son code, son message et sa position (`details.span`). La route est
-décrite dans le README du serveur.
+est enregistré dans la table `dice_rolls`. L'historique n'est pas encore rattaché à une campagne
+ni à un joueur. Une erreur du moteur est renvoyée en `400`, avec son code, son message et sa
+position (`details.span`). Les routes sont décrites dans le README du serveur.
+
+`GET /dice/rolls` renvoie l'historique page par page, du plus récent au plus ancien :
+`{ rolls, nextCursor }`, `limit` jets par page (20 par défaut, 100 au plus). Pour la page suivante,
+on passe `nextCursor` en `before` ; il vaut `null` à la dernière page. Le curseur est l'identifiant
+du dernier jet de la page. Les jets sont triés par date puis par identifiant, et la reprise compare
+les deux en base : deux jets tombés au même instant ne sont ni sautés ni répétés, même à la
+microseconde près (une date JavaScript s'arrête à la milliseconde). Un curseur qui n'est pas un
+identifiant est refusé (`INVALID_INPUT`), un curseur inconnu aussi (`UNKNOWN_CURSOR`).
 
 ## Web
 

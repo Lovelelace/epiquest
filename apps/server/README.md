@@ -78,10 +78,10 @@ Codes d'erreur : `INVALID_QUERY` (400, paramètre invalide, détail par champ da
 
 ### Jets de dés
 
-| Route                      | Rôle                                                                             |
-| -------------------------- | -------------------------------------------------------------------------------- |
-| `POST /dice/rolls`         | Lance un jet et l'enregistre dans l'historique                                   |
-| `GET /dice/rolls?limit=20` | Derniers jets, du plus récent au plus ancien (`limit` de 1 à 100, 20 par défaut) |
+| Route                                       | Rôle                                                                                                                                                                  |
+| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /dice/rolls`                          | Lance un jet et l'enregistre dans l'historique                                                                                                                        |
+| `GET /dice/rolls?limit=20&before=<curseur>` | Historique page par page, du plus récent au plus ancien : `{ rolls, nextCursor }` (`limit` de 1 à 100, 20 par défaut ; `before` = `nextCursor` de la page précédente) |
 
 `POST /dice/rolls` lance un jet avec le moteur de dés de `@epiquest/rules`. Le serveur tire les
 dés lui-même avec `crypto.randomInt` (SEC-01, SEC-02) : le client n'envoie que l'expression.
@@ -102,6 +102,11 @@ surligner dans la saisie.
 
 L'historique (table `dice_rolls`) n'est pas encore rattaché à une campagne ni à un joueur : ces
 notions n'existent pas encore en base. Les jets refusés ne sont pas enregistrés.
+
+`GET /dice/rolls` renvoie `{ rolls, nextCursor }` (contrat `diceRollsPageSchema`). Pour la page
+suivante, passer `nextCursor` en `before` ; il vaut `null` à la dernière page. Un curseur qui n'est
+pas un identifiant de jet est refusé (`INVALID_INPUT`), un curseur inconnu aussi
+(`UNKNOWN_CURSOR`).
 
 Les probabilités n'ont pas de route : le web et le mobile les calculent eux-mêmes avec
 `diceProbabilities` de `@epiquest/rules`.

@@ -8,6 +8,7 @@ Toutes les évolutions notables sont consignées ici. Le format suit
 
 ### Ajouté
 
+- Historique des jets de dés page par page (`GET /dice/rolls?limit=20&before=<curseur>`, réponse `{ rolls, nextCursor }`), sans saut ni doublon même pour des jets au même instant.
 - Table en temps réel : vue MJ et vue joueurs en lecture seule dans une seconde fenêtre, sur la campagne de démonstration.
 - Commandes du MJ synchronisées avec la vue joueurs : déplacements, brouillard, visibilité des jetons, PV (état approximatif pour les joueurs), jets publics et secrets.
 - Export de la fiche de personnage en PDF balisé (`GET /characters/:id/sheet.pdf`, lien « Exporter la fiche en PDF » sur la fiche) : statistiques, sauvegardes, compétences, attaques, sorts, capacités, inventaire, argent et notes ; texte sélectionnable, titres et listes balisés, langue et titre déclarés, attribution CC BY 4.0 du SRD.

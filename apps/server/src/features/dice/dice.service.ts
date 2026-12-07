@@ -5,10 +5,11 @@ import {
   diceRollSchema,
   type DiceRoll,
   type DiceRollRequest,
+  type DiceRollsPage,
   type DiceRollsQuery,
 } from "@epiquest/schemas";
 import { BadRequestException, Inject, Injectable } from "@nestjs/common";
-import { desc } from "drizzle-orm";
+import { desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { ROLL_DIE } from "../../shared/random/random.module.js";
 import { DICE_DATABASE } from "./dice-database.js";
@@ -51,14 +52,45 @@ export class DiceService {
     return toDiceRoll(row);
   }
 
-  /** Derniers jets, du plus récent au plus ancien. */
-  async recent({ limit }: DiceRollsQuery): Promise<DiceRoll[]> {
+  /**
+   * Une page de l'historique, du plus récent au plus ancien. On trie par date puis par
+   * identifiant, pour départager deux jets à la même date. La page suivante reprend après le
+   * jet `before` : la comparaison se fait en base, à la précision de la base (la microseconde),
+   * pas à celle d'une date JavaScript (la milliseconde), pour ne sauter aucun jet.
+   */
+  async recent({ limit, before }: DiceRollsQuery): Promise<DiceRollsPage> {
+    if (before !== undefined) await this.ensureRollExists(before);
+    const after =
+      before === undefined
+        ? undefined
+        : sql`(${diceRolls.rolledAt}, ${diceRolls.id}) < (select ${diceRolls.rolledAt}, ${diceRolls.id} from ${diceRolls} where ${diceRolls.id} = ${before})`;
+    // Un jet de plus que demandé : s'il existe, il y a une page suivante.
     const rows = await this.db
       .select()
       .from(diceRolls)
-      .orderBy(desc(diceRolls.rolledAt))
-      .limit(limit);
-    return rows.map(toDiceRoll);
+      .where(after)
+      .orderBy(desc(diceRolls.rolledAt), desc(diceRolls.id))
+      .limit(limit + 1);
+    const page = rows.slice(0, limit);
+    return {
+      rolls: page.map(toDiceRoll),
+      nextCursor: rows.length > limit ? (page.at(-1)?.id ?? null) : null,
+    };
+  }
+
+  private async ensureRollExists(id: string): Promise<void> {
+    const [found] = await this.db
+      .select({ id: diceRolls.id })
+      .from(diceRolls)
+      .where(eq(diceRolls.id, id))
+      .limit(1);
+    if (!found) {
+      throw new BadRequestException({
+        code: "UNKNOWN_CURSOR",
+        message: "Ce curseur ne correspond à aucun jet : repartez de la première page.",
+        details: { before: id },
+      });
+    }
   }
 
   private rollOrReject(input: string): ReturnType<typeof rollDice> {

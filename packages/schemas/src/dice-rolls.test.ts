@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   diceRollRequestSchema,
+  diceRollsPageSchema,
   diceRollsQuerySchema,
   MAX_DICE_ROLLS_PAGE,
   MAX_ROLL_LABEL_LENGTH,
@@ -38,4 +39,21 @@ describe("diceRollsQuerySchema", () => {
       expect(diceRollsQuerySchema.safeParse({ limit }).success).toBe(false);
     },
   );
+});
+
+describe("pages de l'historique", () => {
+  const id = "0f8e2a1c-5b3d-4c6e-9f7a-1b2c3d4e5f60";
+
+  it("lit le curseur de la page suivante", () => {
+    expect(diceRollsQuerySchema.parse({ before: id })).toEqual({ limit: 20, before: id });
+    expect(diceRollsQuerySchema.safeParse({ before: "abc" }).success).toBe(false);
+  });
+
+  it("accepte une page vide ou une dernière page", () => {
+    expect(diceRollsPageSchema.parse({ rolls: [], nextCursor: null })).toEqual({
+      rolls: [],
+      nextCursor: null,
+    });
+    expect(diceRollsPageSchema.safeParse({ rolls: [], nextCursor: "abc" }).success).toBe(false);
+  });
 });

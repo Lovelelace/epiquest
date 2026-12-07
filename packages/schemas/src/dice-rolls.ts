@@ -45,11 +45,22 @@ export const diceRollSchema = z.object({
 /** Nombre maximal de jets renvoyés par `GET /dice/rolls`. */
 export const MAX_DICE_ROLLS_PAGE = 100;
 
-/** Paramètres de `GET /dice/rolls` : les `limit` derniers jets, du plus récent au plus ancien. */
+/**
+ * Paramètres de `GET /dice/rolls` : `limit` jets, du plus récent au plus ancien. `before` reprend
+ * après le jet qui termine la page précédente (son `nextCursor`).
+ */
 export const diceRollsQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(MAX_DICE_ROLLS_PAGE).default(20),
+  before: z.uuid().optional(),
+});
+
+/** Une page de l'historique. `nextCursor` est à passer en `before` ; `null` à la dernière page. */
+export const diceRollsPageSchema = z.object({
+  rolls: z.array(diceRollSchema),
+  nextCursor: z.uuid().nullable(),
 });
 
 export type DiceRollsQuery = z.infer<typeof diceRollsQuerySchema>;
+export type DiceRollsPage = z.infer<typeof diceRollsPageSchema>;
 export type DiceGroupRoll = z.infer<typeof diceGroupRollSchema>;
 export type DiceRoll = z.infer<typeof diceRollSchema>;
