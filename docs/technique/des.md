@@ -4,9 +4,10 @@ Cette page décrit la notation des dés acceptée par le produit et la façon do
 Le code se trouve dans `packages/rules/src/dice/`. Ce sont des fonctions pures, sans aléatoire ni
 accès réseau, utilisées par le serveur, le web et le mobile.
 
-État actuel : **analyse de la notation** (parseur), **évaluation des jets** et modificateurs
-**garder** (`kh`, `kl`) et **relancer une fois** (`ro`). Le calcul des probabilités viendra
-ensuite.
+État actuel : **analyse de la notation** (parseur), **évaluation des jets**, modificateurs
+**garder** (`kh`, `kl`) et **relancer une fois** (`ro`), et **probabilités** pour les dés sans
+modificateur, les constantes, `+`, `-` et le moins unaire. Les probabilités des modificateurs, de
+`*` et de `/` viendront ensuite.
 
 ## Notation acceptée
 
@@ -224,7 +225,31 @@ Une erreur pendant le jet est une `DiceEvaluationError`, avec les mêmes champs 
 
 Exemple de message : « Division par zéro : le diviseur « 0 » vaut 0 (position 5). »
 
-## Tests
+## Probabilités
+
+`diceProbabilities(arbre)` calcule, sans lancer de dés, ce qu'une expression peut donner. Le
+web et le mobile peuvent l'appeler directement, sans passer par le serveur, par exemple pour
+afficher le graphique des résultats possibles avant le jet.
+
+| Champ          | Contenu                                                                               |
+| -------------- | ------------------------------------------------------------------------------------- |
+| `min`, `max`   | Plus petit et plus grand résultat possible                                            |
+| `mean`         | Moyenne                                                                               |
+| `distribution` | Chaque résultat possible, du plus petit au plus grand, avec sa probabilité (de 0 à 1) |
+
+Le calcul est **exact** : la distribution d'un groupe de dés est obtenue par produit de
+convolution (en doublant le nombre de dés à chaque étape), et celles de deux sous-expressions
+reliées par `+` ou `-` sont combinées de la même façon.
+
+Limites :
+
+- une probabilité inférieure à 10⁻³⁰⁸ ne peut pas être représentée en JavaScript : le résultat
+  correspondant n'apparaît pas dans `distribution`. `min` et `max` restent exacts, car ils sont
+  calculés à part (300 est possible sur `100d20 + 100d20 + 100d20`, avec une probabilité
+  d'environ 10⁻³⁹⁰) ;
+- temps de calcul mesurés : moins de 3 ms pour les jets courants (jusqu'à `100d6`), 150 ms pour
+  `100d100`, 750 ms pour `100d100 + 100d100`. Un garde-fou est prévu pour les expressions les plus
+  coûteuses.
 
 ```bash
 pnpm --filter @epiquest/rules test                                  # tous les tests du paquet
