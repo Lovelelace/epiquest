@@ -1,10 +1,19 @@
 "use client";
 
 import type { DiceRoll, DiceRollRequest } from "@epiquest/schemas";
-import { useId, useState, type FormEvent } from "react";
-import { ApiError } from "@/shared/lib/http";
-import { expressionErrorFromApi, validateExpression, type ExpressionError } from "../validation";
-import { ExpressionField } from "./ExpressionField";
+import { useId, useRef, useState } from "react";
+import {
+  EMPTY_POOL,
+  buildExpression,
+  effectiveMode,
+  physicalKinds,
+  physicalResults,
+  plannedGroups,
+  type DicePool,
+  type RollMode,
+} from "../palette";
+import { DicePalette } from "./DicePalette";
+import { DiceTray, type DiceTrayHandle } from "./DiceTray";
 import { RollResult } from "./RollResult";
 
 export interface DiceRollerProps {
@@ -13,93 +22,121 @@ export interface DiceRollerProps {
    * peut passer son propre envoi sans changer ce composant.
    */
   roll: (request: DiceRollRequest) => Promise<DiceRoll>;
-  /** Appelé après chaque jet réussi (pour mettre à jour un historique, par exemple). */
+  /** Appelé après chaque jet réussi, une fois les dés arrêtés (pour un historique, par exemple). */
   onRolled?: (roll: DiceRoll) => void;
-  initialExpression?: string;
+  /** Dés posés sur le plateau à l'ouverture. Par défaut, un d20. */
+  initialPool?: DicePool;
 }
 
-/** Lanceur de dés : saisie, validation pendant la frappe, jet et résultat détaillé. */
-export function DiceRoller({ roll, onRolled, initialExpression = "" }: DiceRollerProps) {
+const ONE_D20: DicePool = { ...EMPTY_POOL, 20: 1 };
+
+/**
+ * Lanceur de dés : on choisit ses dés dans la palette, on les voit sur le plateau, et le bouton
+ * « Lancer les dés » les fait rouler. Le serveur tire les valeurs ; le plateau ne fait que les montrer.
+ */
+export function DiceRoller({ roll, onRolled, initialPool = ONE_D20 }: DiceRollerProps) {
   const id = useId();
-  const [expression, setExpression] = useState(initialExpression);
+  const tray = useRef<DiceTrayHandle>(null);
+  const [pool, setPool] = useState<DicePool>(initialPool);
+  const [bonus, setBonus] = useState(0);
+  const [mode, setMode] = useState<RollMode>("normal");
   const [label, setLabel] = useState("");
-  const [serverError, setServerError] = useState<ExpressionError | null>(null);
+  const [rolling, setRolling] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
   const [result, setResult] = useState<DiceRoll | null>(null);
 
-  const localError = validateExpression(expression);
-  const error = localError ?? serverError;
-  const canRoll = expression.trim() !== "" && localError === null && !pending;
+  const chosenMode = effectiveMode(pool, mode);
+  const planned = plannedGroups(pool, chosenMode);
+  const kinds = physicalKinds(planned);
+  const expression = buildExpression(pool, bonus, chosenMode);
+  const canRoll = expression !== "" && !rolling;
 
-  function changeExpression(value: string) {
-    setExpression(value);
-    setServerError(null);
-  }
-
-  async function submit(event: FormEvent) {
-    event.preventDefault();
+  async function launch() {
     if (!canRoll) return;
-    setPending(true);
+    setRolling(true);
     setFailure(null);
+    setResult(null);
+    const trimmedLabel = label.trim();
+    const request = roll(
+      trimmedLabel === "" ? { expression } : { expression, label: trimmedLabel },
+    );
     try {
-      const trimmedLabel = label.trim();
-      const rolled = await roll(
-        trimmedLabel === "" ? { expression } : { expression, label: trimmedLabel },
-      );
+      // Les dés roulent pendant que le serveur répond ; ils s'arrêtent sur les valeurs qu'il a tirées.
+      const faces = request.then((rolled) => physicalResults(planned, rolled.groups));
+      await (tray.current ? tray.current.roll(kinds, faces) : faces);
+      const rolled = await request;
       setResult(rolled);
       onRolled?.(rolled);
-    } catch (caught) {
-      if (caught instanceof ApiError && caught.status === 400 && caught.code !== "INVALID_INPUT") {
-        setServerError(expressionErrorFromApi(caught));
-      } else {
-        setFailure("Le jet n'a pas pu être lancé. Vérifiez votre connexion et réessayez.");
-      }
+    } catch {
+      setFailure("Le jet n'a pas pu être lancé. Vérifiez votre connexion et réessayez.");
     } finally {
-      setPending(false);
+      setRolling(false);
     }
   }
 
   return (
-    <div className="space-y-6">
-      <form onSubmit={submit} className="space-y-4" aria-label="Lancer des dés">
-        <ExpressionField
-          id={`${id}-expression`}
-          value={expression}
-          onChange={changeExpression}
-          error={error}
+    <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
+      <div className="lg:w-80 lg:flex-none">
+        <DicePalette
+          pool={pool}
+          bonus={bonus}
+          mode={chosenMode}
+          disabled={rolling}
+          onPoolChange={(next) => {
+            setPool(next);
+            setResult(null);
+          }}
+          onBonusChange={(next) => {
+            setBonus(next);
+            setResult(null);
+          }}
+          onModeChange={(next) => {
+            setMode(next);
+            setResult(null);
+          }}
         />
-        <div>
-          <label htmlFor={`${id}-libelle`} className="block font-medium">
-            Libellé (facultatif)
-          </label>
-          <input
-            id={`${id}-libelle`}
-            type="text"
-            value={label}
-            maxLength={100}
-            onChange={(event) => setLabel(event.target.value)}
-            className="mt-1 w-full rounded border border-slate-400 px-3 py-2"
-          />
+      </div>
+
+      <div className="flex min-w-0 flex-1 flex-col gap-4">
+        <DiceTray ref={tray} kinds={kinds} />
+
+        <div className="flex flex-wrap items-end gap-4">
+          <button
+            type="button"
+            onClick={launch}
+            disabled={!canRoll}
+            className="min-h-14 rounded-xl bg-amber-400 px-7 font-serif text-xl font-bold text-stone-900 disabled:cursor-not-allowed disabled:bg-slate-500 disabled:text-slate-100"
+          >
+            {rolling ? "Les dés roulent…" : "Lancer les dés"}
+          </button>
+          <div className="min-w-48 flex-1">
+            <label htmlFor={`${id}-libelle`} className="block font-medium">
+              Libellé (facultatif)
+            </label>
+            <input
+              id={`${id}-libelle`}
+              type="text"
+              value={label}
+              maxLength={100}
+              onChange={(event) => setLabel(event.target.value)}
+              className="mt-1 w-full rounded border border-slate-400 px-3 py-2"
+            />
+          </div>
         </div>
-        <button
-          type="submit"
-          disabled={!canRoll}
-          className="rounded bg-blue-800 px-4 py-2 font-semibold text-white disabled:bg-slate-400"
-        >
-          {pending ? "Lancement…" : "Lancer"}
-        </button>
+        <p className="text-slate-700">
+          {expression === "" ? "Aucun dé choisi." : `Jet : ${expression}`}
+        </p>
         {failure ? <p role="alert">{failure}</p> : null}
-      </form>
 
-      {/* Annonce le résultat aux lecteurs d'écran (A11Y-10), sans répéter tout le détail visuel. */}
-      <p role="status" aria-label="Résultat du jet" className="sr-only">
-        {result
-          ? `${result.label ? `${result.label} : ` : ""}${result.total}. ${result.detail}`
-          : ""}
-      </p>
+        {/* Annonce le résultat aux lecteurs d'écran (A11Y-10), une fois les dés arrêtés. */}
+        <p role="status" aria-label="Résultat du jet" className="sr-only">
+          {result
+            ? `${result.label ? `${result.label} : ` : ""}${result.total}. ${result.detail}`
+            : ""}
+        </p>
 
-      {result ? <RollResult roll={result} /> : null}
+        {result ? <RollResult roll={result} /> : null}
+      </div>
     </div>
   );
 }

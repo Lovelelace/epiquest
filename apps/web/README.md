@@ -29,9 +29,10 @@ Variables d'environnement : `NEXT_PUBLIC_API_URL` (voir `.env.example`).
 
 ## Lanceur de dés
 
-La page `/des` lance des jets avec le moteur de dés : le navigateur analyse l'expression pendant
-la saisie (même parseur que le serveur, `@epiquest/rules`) et le serveur tire les dés
-(`POST /dice/rolls`).
+La page `/des` est un plateau de dés en 3D : on choisit ses dés dans une palette, on règle le bonus
+et l'avantage, puis « Lancer les dés » les fait rouler. Le serveur tire les dés
+(`POST /dice/rolls`) et le plateau les fait s'arrêter sur ces valeurs (voir
+`docs/technique/des.md`). Le plateau utilise three.js et cannon-es, chargés seulement sur cette page.
 
 Le composant `DiceRoller` (`src/features/dice/`) est conçu pour être réutilisé ailleurs, par
 exemple dans la vue MJ : il reçoit en propriété la fonction qui lance le jet (`roll`), sans savoir
@@ -41,9 +42,10 @@ comment elle le fait. La page `/des` lui passe l'appel HTTP `postDiceRoll`.
 <DiceRoller roll={postDiceRoll} onRolled={(roll) => console.log(roll.total)} />
 ```
 
-Accessibilité : l'erreur est reliée au champ (`aria-describedby`, `aria-invalid`), le résultat est
-annoncé dans une zone `role="status"`, et les dés relancés ou écartés sont décrits en toutes
-lettres pour les lecteurs d'écran.
+Accessibilité : le plateau est purement visuel ; la palette et le bouton se pilotent au clavier, le
+résultat est annoncé dans une zone `role="status"` une fois les dés arrêtés, et les dés écartés sont
+décrits en toutes lettres. Avec « réduire les animations », les dés apparaissent directement à leur
+place.
 
 ## Table de jeu (vue MJ et vue joueurs)
 

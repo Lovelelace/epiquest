@@ -321,11 +321,36 @@ décrite dans le README du serveur.
 
 ## Web
 
-La page `/des` (`apps/web/src/features/dice/`) analyse l'expression dans le navigateur pendant la
-saisie, avec `parseDiceExpression` : l'erreur s'affiche aussitôt, avec la partie fautive
-surlignée grâce à son `span`. Le jet est lancé par le serveur ; une erreur renvoyée par le serveur
-(division par zéro) est surlignée de la même façon. Le composant `DiceRoller` reçoit la fonction
-de lancer en propriété, pour être réutilisé dans d'autres vues.
+La page `/des` (`apps/web/src/features/dice/`) est un plateau de jeu en 3D. On choisit ses dés dans
+une palette (d4, d6, d8, d10, d12, d20, d100), on règle un bonus de -30 à +30 et, avec un seul
+d20, l'avantage ou le désavantage. Le bouton « Lancer les dés » envoie l'expression composée
+(`2d20kh1 + 1d6 + 3`, par exemple) au serveur, et les dés roulent sur le plateau pendant qu'il
+répond. Le composant `DiceRoller` reçoit la fonction de lancer en propriété, pour être réutilisé
+dans d'autres vues (celle du MJ, par exemple).
+
+### Plateau 3D
+
+Le plateau est dessiné avec three.js et animé avec le moteur physique cannon-es. Les deux
+bibliothèques ne sont chargées que sur les pages qui affichent le plateau.
+
+Le serveur décide du résultat (SEC-01). Le plateau ne fait que le montrer :
+
+1. Le mouvement des dés est calculé à l'avance, dans un Web Worker, pendant que le serveur tire
+   les dés (`tray/simulate.ts`). Si un dé finit penché contre un autre ou contre un bord, le calcul
+   recommence avec un autre lancer, 8 fois au plus.
+2. Pour chaque dé, on regarde quelle face finit en haut (le sommet du haut pour un d4).
+3. On tourne la numérotation du dé, par une rotation qui laisse le dé inchangé, pour que cette
+   face porte la valeur tirée (`tray/polyhedra.ts`). Le dé reste un vrai dé : chaque face porte un
+   nombre différent, et les faces opposées gardent leur somme (7 pour un d6, 21 pour un d20).
+4. Le mouvement est joué. Quand les dés s'arrêtent, le résultat détaillé s'affiche et il est
+   annoncé aux lecteurs d'écran. Un d20 écarté par l'avantage devient gris.
+
+Un d100 roule comme deux d10 : un pour les dizaines (00 à 90), un pour les unités (0 à 9) ;
+« 00 » et « 0 » font 100. Le plateau accepte 24 dés au plus.
+
+Le plateau est purement visuel (`aria-hidden`) : la palette, le bouton et le résultat suffisent au
+clavier et au lecteur d'écran. Avec la préférence « réduire les animations », les dés apparaissent
+directement à leur place finale. Sans WebGL, le plateau l'indique et le résultat s'affiche seul.
 
 ## Tests
 
@@ -337,3 +362,7 @@ pnpm --filter @epiquest/rules exec vitest run src/dice/parser.test.ts   # un seu
 Les tests couvrent chaque règle de la grammaire, chaque code d'erreur avec sa position, des
 allers-retours entre `parseDiceExpression` et `formatDiceExpression`, et des comparaisons entre le
 calcul des probabilités et une énumération de tous les jets possibles.
+
+Côté web, `pnpm --filter @epiquest/web test` vérifie aussi que chaque dé du plateau peut montrer
+chaque valeur sur chaque face sans doublon, et que la simulation est reproductible avec une même
+graine.
