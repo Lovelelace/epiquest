@@ -347,6 +347,20 @@ Le serveur décide du résultat (SEC-01). Le plateau ne fait que le montrer :
 4. Le mouvement est joué. Quand les dés s'arrêtent, le résultat détaillé s'affiche et il est
    annoncé aux lecteurs d'écran. Un d20 écarté par l'avantage devient gris.
 
+### Bruitage
+
+Chaque choc d'un dé s'entend : un coup sourd sur le tapis, un toc sec contre le bois du bord, un
+clic aigu entre deux dés. La simulation note les chocs au passage (image, surface, vitesse), et la
+scène les joue quand l'animation atteint leur image : le son tombe pile avec l'image. Un dé qui
+bascule sur une autre face frappe le tapis sans le quitter : ce choc compte aussi.
+
+Les sons sont synthétisés avec la Web Audio API (`tray/sound.ts`) : un bruit filtré pour le
+frottement, une ou deux notes amorties pour la résonance du matériau. Pas de fichier à charger ni
+de licence. Le volume suit la vitesse du choc, la hauteur varie un peu d'un choc à l'autre, et 4
+chocs au plus sont joués par image. Le bouton « Bruitage » coupe le son ; le réglage est gardé dans
+le navigateur. Le navigateur n'autorise le son qu'après un clic sur la page ; sans animation
+(« réduire les animations »), aucun choc n'est joué.
+
 Un d100 roule comme deux d10 : un pour les dizaines (00 à 90), un pour les unités (0 à 9) ;
 « 00 » et « 0 » font 100. Le plateau accepte 24 dés au plus.
 

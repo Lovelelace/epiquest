@@ -7,7 +7,7 @@ import {
   type DieKind,
   type Vec3,
 } from "./polyhedra";
-import { FRAME_STRIDE, STEP_SECONDS, TRAY, type Simulation } from "./simulate";
+import { FRAME_STRIDE, STEP_SECONDS, TRAY, type Impact, type Simulation } from "./simulate";
 
 /** Couleur de chaque dé : ivoire, le d20 doré, les dizaines du d100 rosées. */
 const COLORS: Record<string, number> = { 20: 0xf6d48a, pct: 0xe8b49a };
@@ -40,12 +40,22 @@ export class DiceScene {
     { body: THREE.BufferGeometry; edges: THREE.EdgesGeometry }
   >();
   private dice: DieMesh[] = [];
-  private playback: { simulation: Simulation; startedAt: number; done: () => void } | null = null;
+  private playback: {
+    simulation: Simulation;
+    startedAt: number;
+    /** Dernière image affichée : les chocs jusqu'à elle ont déjà été joués. */
+    shown: number;
+    /** Prochain choc à jouer. */
+    nextImpact: number;
+    done: () => void;
+  } | null = null;
   private frame = 0;
 
   constructor(
     private readonly host: HTMLElement,
     private readonly reducedMotion: boolean,
+    /** Appelé à chaque choc d'un dé pendant l'animation (pour le bruitage). */
+    private readonly onImpact: (impact: Impact) => void = () => {},
   ) {
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
@@ -108,7 +118,7 @@ export class DiceScene {
     if (simulation.frameCount === 0) return Promise.resolve();
     this.apply(simulation, 0);
     return new Promise((done) => {
-      this.playback = { simulation, startedAt: performance.now(), done };
+      this.playback = { simulation, startedAt: performance.now(), shown: 0, nextImpact: 0, done };
     });
   }
 
@@ -131,12 +141,28 @@ export class DiceScene {
         ? last
         : Math.min(last, Math.floor((elapsed * PLAYBACK_SPEED) / STEP_SECONDS));
       this.apply(simulation, index);
+      this.playImpacts(playback, index);
       if (index === last) {
         this.playback = null;
         playback.done();
       }
     }
     this.renderer.render(this.scene, this.camera);
+  }
+
+  /**
+   * Joue les chocs des images qui viennent de s'afficher. Sans animation, aucun choc. Après un
+   * à-coup (onglet en arrière-plan), les chocs trop anciens sont sautés plutôt que joués d'un coup.
+   */
+  private playImpacts(playback: NonNullable<DiceScene["playback"]>, index: number): void {
+    const impacts = playback.simulation.impacts;
+    const oldest = this.reducedMotion ? Infinity : Math.max(playback.shown + 1, index - 3);
+    while (playback.nextImpact < impacts.length && impacts[playback.nextImpact]!.frame <= index) {
+      const impact = impacts[playback.nextImpact]!;
+      if (impact.frame >= oldest) this.onImpact(impact);
+      playback.nextImpact += 1;
+    }
+    playback.shown = index;
   }
 
   private apply(simulation: Simulation, index: number): void {

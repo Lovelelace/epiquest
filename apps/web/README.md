@@ -39,7 +39,8 @@ lanceur complet et ses briques ; une autre vue (la vue MJ, par exemple) l'import
 
 ### Le lanceur complet
 
-`DiceRoller` contient la palette, le plateau 3D, le bouton de lancer et le résultat. Il remplit son
+`DiceRoller` contient la palette, le plateau 3D, le bouton de lancer, le bouton « Bruitage » et le
+résultat. Il remplit son
 parent : la vue qui l'accueille lui donne sa taille. Sa mise en page suit la largeur de ce cadre
 (requêtes de conteneur), pas celle de l'écran : à partir de 48rem, la palette est à gauche du
 plateau ; plus étroit, elle passe au-dessus.
@@ -70,8 +71,9 @@ import { DiceRoller, EMPTY_POOL, postDiceRoll } from "@/features/dice";
 
 Pour une autre mise en page, les morceaux s'utilisent seuls :
 
-- `DiceTray` : le plateau 3D. Il remplit son cadre (`className`), accepte des éléments par-dessus
-  (`children`) et expose `roll(kinds, results)` par sa `ref`.
+- `DiceTray` : le plateau 3D, avec son bruitage (`sound`, activé par défaut). Il remplit son cadre
+  (`className`), accepte des éléments par-dessus (`children`) et expose `roll(kinds, results)` par
+  sa `ref`.
 - `DicePalette` : les boutons de dés, le bonus et l'avantage, contrôlés par la vue.
 - `RollResult` : le détail d'un jet, dé par dé.
 - `buildExpression`, `plannedGroups`, `physicalKinds`, `physicalResults` : passer d'une sélection de

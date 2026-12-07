@@ -1,7 +1,7 @@
 "use client";
 
 import type { DiceRoll, DiceRollRequest } from "@epiquest/schemas";
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   EMPTY_POOL,
   buildExpression,
@@ -29,6 +29,24 @@ export interface DiceRollerProps {
 }
 
 const ONE_D20: DicePool = { ...EMPTY_POOL, 20: 1 };
+/** Préférence de bruitage, gardée dans le navigateur. */
+const SOUND_KEY = "epiquest.des.bruitage";
+
+function readSound(): boolean {
+  try {
+    return window.localStorage.getItem(SOUND_KEY) !== "off";
+  } catch {
+    return true;
+  }
+}
+
+function saveSound(on: boolean): void {
+  try {
+    window.localStorage.setItem(SOUND_KEY, on ? "on" : "off");
+  } catch {
+    // Stockage indisponible (navigation privée…) : le réglage vaut pour cette visite seulement.
+  }
+}
 
 /**
  * Lanceur de dés : on choisit ses dés dans la palette, on les voit sur le plateau, et le bouton
@@ -47,6 +65,10 @@ export function DiceRoller({ roll, onRolled, initialPool = ONE_D20 }: DiceRoller
   const [rolling, setRolling] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const [result, setResult] = useState<DiceRoll | null>(null);
+  const [sound, setSound] = useState(true);
+
+  // Lu après le premier rendu : le rendu serveur ne connaît pas le stockage du navigateur.
+  useEffect(() => setSound(readSound()), []);
 
   const chosenMode = effectiveMode(pool, mode);
   const planned = plannedGroups(pool, chosenMode);
@@ -137,7 +159,36 @@ export function DiceRoller({ roll, onRolled, initialPool = ONE_D20 }: DiceRoller
           ) : null}
         </aside>
 
-        <DiceTray ref={tray} kinds={kinds} className="min-h-[360px] flex-1">
+        <DiceTray ref={tray} kinds={kinds} sound={sound} className="min-h-[360px] flex-1">
+          <button
+            type="button"
+            aria-pressed={sound}
+            onClick={() => {
+              setSound(!sound);
+              saveSound(!sound);
+            }}
+            className="absolute left-4 top-4 flex min-h-11 items-center gap-2 rounded-xl bg-black/60 px-3 text-sm font-semibold text-slate-50 hover:bg-black/75"
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" />
+              {sound ? (
+                <path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" />
+              ) : (
+                <path d="M17 9l5 6M22 9l-5 6" />
+              )}
+            </svg>
+            Bruitage
+          </button>
           {result ? (
             // Le total en grand, par-dessus le plateau. Les lecteurs d'écran ont déjà l'annonce.
             <div

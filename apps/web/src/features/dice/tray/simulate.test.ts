@@ -40,7 +40,27 @@ describe("simulate", () => {
     expect(result.tops).toHaveLength(2);
   });
 
+  it("note les chocs contre le tapis et le bois, dans l'ordre des images", () => {
+    const result = simulate({ kinds: ALL, mode: "throw", seed: 3 });
+    const surfaces = new Set(result.impacts.map((impact) => impact.surface));
+    expect(surfaces.has("felt")).toBe(true);
+    expect(surfaces.has("wood")).toBe(true);
+    const frames = result.impacts.map((impact) => impact.frame);
+    expect(frames).toEqual([...frames].sort((a, b) => a - b));
+    expect(Math.max(...frames)).toBeLessThan(result.frameCount);
+    expect(result.impacts.every((impact) => impact.speed >= 0.8)).toBe(true);
+    expect(simulate({ kinds: ALL, mode: "throw", seed: 3 }).impacts).toEqual(result.impacts);
+  });
+
+  it("fait tomber les dés posés sur le tapis seulement", () => {
+    const { impacts } = simulate({ kinds: [6, 20], mode: "drop", seed: 3 });
+    expect(impacts.length).toBeGreaterThan(0);
+    expect(impacts.every((impact) => impact.surface === "felt")).toBe(true);
+  });
+
   it("ne fait rien sans dé", () => {
-    expect(simulate({ kinds: [], mode: "throw", seed: 1 }).tops).toEqual([]);
+    const empty = simulate({ kinds: [], mode: "throw", seed: 1 });
+    expect(empty.tops).toEqual([]);
+    expect(empty.impacts).toEqual([]);
   });
 });

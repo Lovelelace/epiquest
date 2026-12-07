@@ -19,6 +19,10 @@ export const FRAME_STRIDE = 7;
 
 const MAX_STEPS = 900;
 const MAX_ATTEMPTS = 8;
+/** Choc assez fort pour s'entendre. */
+const AUDIBLE_SPEED = 0.8;
+/** Images minimum entre deux chocs d'une même paire, pour ne pas compter deux fois un rebond. */
+const IMPACT_GAP = 5;
 /** Face du haut assez à plat pour être lue sans hésiter. */
 const FLAT = 0.97;
 
@@ -30,12 +34,26 @@ export interface SimulationRequest {
   seed: number;
 }
 
+/** Ce que heurte un dé : le tapis, le bois du bord, ou un autre dé. */
+export type Surface = "felt" | "wood" | "dice";
+
+/** Choc d'un dé, pour le bruitage. */
+export interface Impact {
+  /** Image où le choc a lieu. */
+  frame: number;
+  surface: Surface;
+  /** Vitesse du choc, en unités du plateau par seconde. */
+  speed: number;
+}
+
 export interface Simulation {
   frameCount: number;
   /** `frameCount × dés × FRAME_STRIDE` nombres. */
   frames: Float32Array;
   /** Face (ou sommet, pour le d4) du haut de chaque dé à la fin. */
   tops: number[];
+  /** Chocs, dans l'ordre des images. */
+  impacts: Impact[];
 }
 
 const shapes = new Map<DieShape, ConvexPolyhedron>();
@@ -54,7 +72,14 @@ function shapeFor(kind: DieKind): ConvexPolyhedron {
   return found;
 }
 
-function createWorld(): { world: World; diceMaterial: Material } {
+interface Tray {
+  world: World;
+  diceMaterial: Material;
+  /** Surface de chaque corps fixe, par identifiant. */
+  surfaces: Map<number, Surface>;
+}
+
+function createWorld(): Tray {
   const world = new World({ gravity: new PhysicsVec3(0, -32, 0) });
   world.allowSleep = true;
   const diceMaterial = new Material("dice");
@@ -69,18 +94,20 @@ function createWorld(): { world: World; diceMaterial: Material } {
   world.addContactMaterial(
     new ContactMaterial(diceMaterial, diceMaterial, { friction: 0.2, restitution: 0.35 }),
   );
+  const surfaces = new Map<number, Surface>();
   const plane = (material: Material, x: number, z: number, rx: number, ry: number) => {
     const body = new Body({ mass: 0, material, shape: new Plane() });
     body.position.set(x, 0, z);
     body.quaternion.setFromEuler(rx, ry, 0);
     world.addBody(body);
+    surfaces.set(body.id, material === floor ? "felt" : "wood");
   };
   plane(floor, 0, 0, -Math.PI / 2, 0);
   plane(wall, -TRAY.width / 2, 0, 0, Math.PI / 2);
   plane(wall, TRAY.width / 2, 0, 0, -Math.PI / 2);
   plane(wall, 0, -TRAY.depth / 2, 0, 0);
   plane(wall, 0, TRAY.depth / 2, 0, Math.PI);
-  return { world, diceMaterial };
+  return { world, diceMaterial, surfaces };
 }
 
 type Unit = () => number;
@@ -138,9 +165,20 @@ function start(bodies: Body[], mode: SimulationRequest["mode"], unit: Unit) {
   });
 }
 
-function run(world: World, bodies: Body[]): { frames: Float32Array; frameCount: number } {
+/**
+ * Fait avancer la simulation jusqu'à l'arrêt des dés. Note aussi les chocs : à chaque pas, la
+ * vitesse d'approche la plus forte de chaque paire en contact (dé et tapis, dé et bord, deux dés).
+ * Un dé qui bascule sur une autre face frappe le tapis sans le quitter : il compte aussi.
+ */
+function run(
+  tray: Tray,
+  bodies: Body[],
+): { frames: Float32Array; frameCount: number; impacts: Impact[] } {
+  const { world, surfaces } = tray;
   const n = bodies.length;
   const chunks: Float32Array[] = [];
+  const impacts: Impact[] = [];
+  const lastImpact = new Map<string, number>();
   let calm = 0;
   for (let step = 0; step < MAX_STEPS; step += 1) {
     world.step(STEP_SECONDS);
@@ -150,6 +188,25 @@ function run(world: World, bodies: Body[]): { frames: Float32Array; frameCount: 
       frame.set([p.x, p.y, p.z, q.x, q.y, q.z, q.w], i * FRAME_STRIDE);
     });
     chunks.push(frame);
+
+    const strongest = new Map<string, { surface: Surface; speed: number }>();
+    for (const contact of world.contacts) {
+      const speed = -contact.getImpactVelocityAlongNormal();
+      if (speed < AUDIBLE_SPEED) continue;
+      const a = contact.bi.id;
+      const b = contact.bj.id;
+      const surface = surfaces.get(a) ?? surfaces.get(b) ?? "dice";
+      const key = a < b ? `${a}-${b}` : `${b}-${a}`;
+      const known = strongest.get(key);
+      if (!known || speed > known.speed) strongest.set(key, { surface, speed });
+    }
+    strongest.forEach(({ surface, speed }, key) => {
+      const previous = lastImpact.get(key);
+      if (previous !== undefined && step - previous < IMPACT_GAP) return;
+      lastImpact.set(key, step);
+      impacts.push({ frame: chunks.length - 1, surface, speed });
+    });
+
     const still = bodies.every(
       (body) =>
         body.sleepState === Body.SLEEPING ||
@@ -160,7 +217,7 @@ function run(world: World, bodies: Body[]): { frames: Float32Array; frameCount: 
   }
   const frames = new Float32Array(chunks.length * n * FRAME_STRIDE);
   chunks.forEach((chunk, i) => frames.set(chunk, i * n * FRAME_STRIDE));
-  return { frames, frameCount: chunks.length };
+  return { frames, frameCount: chunks.length, impacts };
 }
 
 /**
@@ -173,7 +230,8 @@ function run(world: World, bodies: Body[]): { frames: Float32Array; frameCount: 
 export function simulate({ kinds, mode, seed }: SimulationRequest): Simulation {
   const roll = createSeededRandom(seed);
   const unit: Unit = () => (roll(1 << 30) - 1) / (1 << 30);
-  const { world, diceMaterial } = createWorld();
+  const tray = createWorld();
+  const { world, diceMaterial } = tray;
   const bodies = kinds.map((kind) => {
     const body = new Body({
       mass: 1,
@@ -193,7 +251,7 @@ export function simulate({ kinds, mode, seed }: SimulationRequest): Simulation {
   const attempts = mode === "throw" ? MAX_ATTEMPTS : 1;
   for (let attempt = 0; attempt < attempts && bestTilted > 0; attempt += 1) {
     start(bodies, mode, unit);
-    const { frames, frameCount } = run(world, bodies);
+    const { frames, frameCount, impacts } = run(tray, bodies);
     const ends = bodies.map((body, i) => {
       const { x, y, z, w } = body.quaternion;
       return upward(kinds[i]!, [x, y, z, w]);
@@ -201,10 +259,10 @@ export function simulate({ kinds, mode, seed }: SimulationRequest): Simulation {
     const tilted = ends.filter((end) => end.alignment < FLAT).length;
     if (tilted < bestTilted) {
       bestTilted = tilted;
-      best = { frames, frameCount, tops: ends.map((end) => end.index) };
+      best = { frames, frameCount, impacts, tops: ends.map((end) => end.index) };
     }
   }
-  return best ?? { frames: new Float32Array(0), frameCount: 0, tops: [] };
+  return best ?? { frames: new Float32Array(0), frameCount: 0, tops: [], impacts: [] };
 }
 
 /** Dernière orientation d'un dé dans une simulation, en quaternion `[x, y, z, w]`. */

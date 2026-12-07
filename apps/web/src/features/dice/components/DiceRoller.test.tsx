@@ -8,7 +8,10 @@ import { DiceRoller } from "./DiceRoller";
 // jsdom ne dessine pas en 3D : le plateau montre son message, et le jet s'affiche tout de suite.
 vi.mock("../tray/webgl", () => ({ supportsWebGL: () => false, prefersReducedMotion: () => true }));
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  window.localStorage.clear();
+});
 
 const rollButton = () => screen.getByRole("button", { name: /Lancer les dés|Les dés roulent/ });
 const add = (sides: number) =>
@@ -103,6 +106,19 @@ describe("DiceRoller", () => {
       expect(screen.getByRole("status", { name: "Résultat du jet" }).textContent).toBe(
         "Attaque : 20. 2d20kh1 [15, (9)] + 5 = 20",
       ),
+    );
+  });
+
+  it("coupe le bruitage et s'en souvient", () => {
+    render(<DiceRoller roll={vi.fn()} />);
+    const toggle = screen.getByRole("button", { name: "Bruitage" });
+    expect(toggle.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-pressed")).toBe("false");
+    cleanup();
+    render(<DiceRoller roll={vi.fn()} />);
+    expect(screen.getByRole("button", { name: "Bruitage" }).getAttribute("aria-pressed")).toBe(
+      "false",
     );
   });
 

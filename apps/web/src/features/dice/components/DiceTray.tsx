@@ -5,6 +5,7 @@ import type { PhysicalResult } from "../palette";
 import { labelsShowing, type DieKind } from "../tray/polyhedra";
 import { motionSeed, runSimulation } from "../tray/run-simulation";
 import type { DiceScene } from "../tray/scene";
+import { DiceSounds } from "../tray/sound";
 import { prefersReducedMotion, supportsWebGL } from "../tray/webgl";
 
 export interface DiceTrayHandle {
@@ -20,6 +21,8 @@ export interface DiceTrayProps {
   /** Dés posés sur le plateau en attendant le lancer. */
   kinds: DieKind[];
   ref?: Ref<DiceTrayHandle>;
+  /** Bruitage des chocs (tapis, bois, dés). Activé par défaut. */
+  sound?: boolean;
   /** Classes du cadre. Le plateau remplit ce cadre : c'est à la vue qui l'accueille de le dimensionner. */
   className?: string;
   /** Éléments posés par-dessus le plateau (bouton de lancer, total…). */
@@ -29,10 +32,12 @@ export interface DiceTrayProps {
 type Status = "loading" | "ready" | "unavailable";
 
 /** Plateau 3D où l'on voit rouler les dés. Purement visuel : le résultat est annoncé ailleurs. */
-export function DiceTray({ kinds, ref, className = "", children }: DiceTrayProps) {
+export function DiceTray({ kinds, ref, sound = true, className = "", children }: DiceTrayProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<DiceScene | null>(null);
   const rollingRef = useRef(false);
+  const soundsRef = useRef<DiceSounds | null>(null);
+  const soundRef = useRef(sound);
   const [status, setStatus] = useState<Status>("loading");
   const kindsKey = kinds.join(",");
 
@@ -47,7 +52,10 @@ export function DiceTray({ kinds, ref, className = "", children }: DiceTrayProps
     import("../tray/scene")
       .then(({ DiceScene }) => {
         if (cancelled) return;
-        sceneRef.current = new DiceScene(host, prefersReducedMotion());
+        const sounds = (soundsRef.current ??= new DiceSounds(soundRef.current));
+        sceneRef.current = new DiceScene(host, prefersReducedMotion(), (impact) =>
+          sounds.impact(impact.surface, impact.speed, impact.frame),
+        );
         setStatus("ready");
       })
       .catch(() => {
@@ -57,8 +65,16 @@ export function DiceTray({ kinds, ref, className = "", children }: DiceTrayProps
       cancelled = true;
       sceneRef.current?.dispose();
       sceneRef.current = null;
+      soundsRef.current?.dispose();
+      soundsRef.current = null;
     };
   }, []);
+
+  // Le son se règle à part : le couper ou le remettre ne recrée pas la scène.
+  useEffect(() => {
+    soundRef.current = sound;
+    if (soundsRef.current) soundsRef.current.enabled = sound;
+  }, [sound]);
 
   // Pose les dés choisis sur le plateau, sans les lancer.
   useEffect(() => {
@@ -80,6 +96,8 @@ export function DiceTray({ kinds, ref, className = "", children }: DiceTrayProps
     ref,
     () => ({
       async roll(rolled, results) {
+        // Appelé pendant le clic sur « Lancer » : c'est le moment où le navigateur autorise le son.
+        soundsRef.current?.unlock();
         const scene = sceneRef.current;
         if (!scene) {
           await results;
