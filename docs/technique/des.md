@@ -5,9 +5,8 @@ Le code se trouve dans `packages/rules/src/dice/`. Ce sont des fonctions pures, 
 accès réseau, utilisées par le serveur, le web et le mobile.
 
 État actuel : **analyse de la notation** (parseur), **évaluation des jets**, modificateurs
-**garder** (`kh`, `kl`) et **relancer une fois** (`ro`), et **probabilités** pour les dés sans
-modificateur, les constantes, `+`, `-` et le moins unaire. Les probabilités des modificateurs, de
-`*` et de `/` viendront ensuite.
+**garder** (`kh`, `kl`) et **relancer une fois** (`ro`), et **probabilités** de toutes les
+expressions sans `*` ni `/`. Les probabilités de `*` et de `/` viendront ensuite.
 
 ## Notation acceptée
 
@@ -237,9 +236,21 @@ afficher le graphique des résultats possibles avant le jet.
 | `mean`         | Moyenne                                                                               |
 | `distribution` | Chaque résultat possible, du plus petit au plus grand, avec sa probabilité (de 0 à 1) |
 
-Le calcul est **exact** : la distribution d'un groupe de dés est obtenue par produit de
-convolution (en doublant le nombre de dés à chaque étape), et celles de deux sous-expressions
-reliées par `+` ou `-` sont combinées de la même façon.
+Le calcul est **exact** :
+
+- la distribution d'un groupe de dés est obtenue par produit de convolution (en doublant le nombre
+  de dés à chaque étape), et celles de deux sous-expressions reliées par `+` ou `-` sont combinées
+  de la même façon ;
+- **relance** (`ro`) : une face inférieure ou égale au seuil n'apparaît qu'après une relance
+  (probabilité seuil / faces × 1 / faces) ; une face au-dessus apparaît du premier coup ou après
+  une relance. Le reste du calcul est inchangé ;
+- **dés gardés** (`kh`, `kl`) : programmation dynamique sur les faces, de la meilleure à la moins
+  bonne. Pour chaque face, on compte combien des dés restants tombent dessus (coefficient
+  binomial) ; les premiers dés rencontrés sont ceux qui sont gardés. Dès que le nombre de dés à
+  garder est atteint, la somme gardée est connue.
+
+Les tests comparent ces calculs à une énumération de tous les jets possibles, faite par
+l'évaluateur lui-même, sur de petites expressions avec et sans modificateurs.
 
 Limites :
 
@@ -247,9 +258,18 @@ Limites :
   correspondant n'apparaît pas dans `distribution`. `min` et `max` restent exacts, car ils sont
   calculés à part (300 est possible sur `100d20 + 100d20 + 100d20`, avec une probabilité
   d'environ 10⁻³⁹⁰) ;
-- temps de calcul mesurés : moins de 3 ms pour les jets courants (jusqu'à `100d6`), 150 ms pour
-  `100d100`, 750 ms pour `100d100 + 100d100`. Un garde-fou est prévu pour les expressions les plus
-  coûteuses.
+- temps de calcul mesurés :
+
+  | Expression                        | Temps         |
+  | --------------------------------- | ------------- |
+  | `2d6 + 5`, `4d6kh3`, `2d20ro1kh1` | moins de 1 ms |
+  | `100d6`, `100d6kh50`              | 3 ms, 40 ms   |
+  | `100d100`                         | 150 ms        |
+  | `100d20kh50`                      | 630 ms        |
+  | `100d100 + 100d100`               | 750 ms        |
+  | `50d100kh25`                      | 1,9 s         |
+
+  Un garde-fou est prévu pour les expressions les plus coûteuses.
 
 ```bash
 pnpm --filter @epiquest/rules test                                  # tous les tests du paquet

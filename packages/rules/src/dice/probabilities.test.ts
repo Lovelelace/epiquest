@@ -115,8 +115,79 @@ describe("diceProbabilities", () => {
     );
   });
 
-  describe("pas encore pris en charge (sous-issues 4.2 et 4.3)", () => {
-    it.each(["2d20kh1", "2d6ro2", "2d6*2", "1d6/2"])("refuse « %s » pour l'instant", (input) => {
+  describe("relancer une fois (ro)", () => {
+    it("rend les faces relancées moins probables", () => {
+      // 1 n'apparaît qu'après une relance : 1/6 × 1/6 ; 6 apparaît du premier coup ou à la relance
+      const result = probabilities("1d6ro1");
+      expect(chanceOf(result, 1)).toBeCloseTo(1 / 36, 15);
+      expect(chanceOf(result, 6)).toBeCloseTo(1 / 6 + 1 / 36, 15);
+      expect(totalProbability(result)).toBeCloseTo(1, 12);
+    });
+
+    it("augmente la moyenne de l'arme à deux mains", () => {
+      // 2d6ro2 : 8,33 en moyenne, contre 7 sans relance
+      expect(probabilities("2d6ro2").mean).toBeCloseTo(50 / 6, 12);
+    });
+
+    it("garde toutes les valeurs possibles", () => {
+      expect(probabilities("1d20ro1").distribution).toHaveLength(20);
+    });
+  });
+
+  describe("garder les dés (kh, kl)", () => {
+    it("donne la moyenne connue de 4d6kh3", () => {
+      const result = probabilities("4d6kh3");
+      expect([result.min, result.max]).toEqual([3, 18]);
+      expect(result.mean).toBeCloseTo(15_869 / 1296, 12);
+      expect(chanceOf(result, 18)).toBeCloseTo(21 / 1296, 15);
+    });
+
+    it("donne les moyennes de l'avantage et du désavantage", () => {
+      expect(probabilities("2d20kh1").mean).toBeCloseTo(13.825, 12);
+      expect(probabilities("2d20kl1").mean).toBeCloseTo(7.175, 12);
+      // faire 20 avec l'avantage : 1 - (19/20)²
+      expect(chanceOf(probabilities("2d20kh1"), 20)).toBeCloseTo(39 / 400, 15);
+    });
+
+    it("donne la même distribution que sans modificateur quand on garde tous les dés", () => {
+      const kept = probabilities("3d6kh3");
+      const plain = probabilities("3d6");
+      expect(kept.distribution.map((entry) => entry.value)).toEqual(
+        plain.distribution.map((entry) => entry.value),
+      );
+      kept.distribution.forEach((entry, index) => {
+        expect(entry.probability).toBeCloseTo(plain.distribution[index]?.probability ?? -1, 14);
+      });
+    });
+
+    it.each(["4d6kh3", "10d20kh1", "20d10kl5", "50d6kh25"])(
+      "donne une distribution de somme 1 pour « %s »",
+      (input) => {
+        expect(totalProbability(probabilities(input))).toBeCloseTo(1, 10);
+      },
+    );
+  });
+
+  describe("comparaison avec l'énumération, modificateurs compris", () => {
+    it.each([
+      "4d6kh3",
+      "3d6kl2",
+      "2d20kh1",
+      "2d20kl1+5",
+      "1d20ro1",
+      "2d6ro2",
+      "3d4ro1",
+      "2d6ro1kh1",
+      "3d4ro2kl1+2",
+      "4d4kh2-1d6ro1",
+      "-(3d6kh2)",
+    ])("« %s » donne la même distribution", (input) => {
+      expectSameAsExhaustive(input);
+    });
+  });
+
+  describe("pas encore pris en charge (sous-issue 4.3)", () => {
+    it.each(["2d6*2", "1d6/2"])("refuse « %s » pour l'instant", (input) => {
       expect(() => probabilities(input)).toThrow(/pas encore calculées/);
     });
   });
