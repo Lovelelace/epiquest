@@ -125,12 +125,22 @@ dans la salle du MJ, appliquées par des fonctions pures (`table-actions.ts`), p
 état complet au MJ, vue projetée aux joueurs, seulement si ce qu'ils voient a changé (un jet
 secret ou un jeton caché déplacé ne leur envoie rien). Les jets sont tirés par le serveur.
 
+`table:roll` reçoit `{ campaignId, label, expression, visibility }` et lance l'expression avec le
+moteur de dés (`EngineDiceRoller`, interface `DiceRoller`), comme `POST /dice/rolls` : toute la
+notation est acceptée (`2d20kh1 + 5`, `4d6kh3`, `2d6ro2`…). Le jet rangé dans l'historique de la
+table a les mêmes champs (`expression`, `groups`, `detail`), plus sa visibilité. Une expression
+invalide est refusée (`INVALID_DICE_NOTATION`) avec le message du moteur. L'accusé de
+réception d'un jet accepté porte le jet tiré : `{ ok: true, roll }`.
+
+Les joueurs lancent avec `table:player-roll` : `{ campaignId, label, expression }`. Le jet est
+toujours public et diffusé à tous ; il est refusé à une connexion qui n'a pas rejoint la table de
+cette campagne ou dont l'utilisateur n'en fait plus partie. Chaque jet porte son auteur
+(`author : { id, name }`), dont le nom vient de l'annuaire de la campagne (`nameOf`).
+
 Provisoire, en attendant les features comptes et campagnes, puis cartes et brouillard :
 
 - l'identité n'est pas vérifiée : l'annuaire de démonstration (`DemoCampaignMembership`) connaît
-  une campagne `5e0c4a3b-2d1f-4e6a-9b8c-7d6e5f4a3b2c`, son MJ `demo-gm` et deux joueurs
-  `demo-player-1` et `demo-player-2` ;
+  une campagne `5e0c4a3b-2d1f-4e6a-9b8c-7d6e5f4a3b2c`, son MJ `demo-gm` (« MJ ») et deux joueurs
+  `demo-player-1` et `demo-player-2` (« Joueur 1 », « Joueur 2 ») ;
 - l'état de la table est gardé en mémoire (`InMemoryTableStateStore`) et repart de la carte de
   démonstration à chaque redémarrage ;
-- les jets passent par l'interface `DiceRoller`, implémentée par `SimpleDiceRoller` (`NdM±K`,
-  `crypto.randomInt`) en attendant l'évaluation du moteur de dés (#26).

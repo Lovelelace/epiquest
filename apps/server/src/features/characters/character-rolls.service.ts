@@ -11,6 +11,7 @@ import {
 import {
   abilitySchema,
   characterRollSchema,
+  diceGroupRollSchema,
   type Character,
   type CharacterRoll,
   type CharacterRollRequest,
@@ -40,6 +41,13 @@ function computeRoll(
   rollDie: RollDie,
 ): { label: string; result: RollResult } {
   const { statistics } = character;
+  const { mode } = request;
+  if (request.kind === "damage" && mode !== "normal") {
+    throw new BadRequestException({
+      code: "INVALID_ROLL",
+      message: "L'avantage et le désavantage ne s'appliquent qu'aux jets de d20, pas aux dégâts.",
+    });
+  }
   switch (request.kind) {
     case "ability":
     case "save": {
@@ -50,22 +58,22 @@ function computeRoll(
       return request.kind === "save"
         ? {
             label: `Sauvegarde de ${name}`,
-            result: rollCheck(rollDie, statistics.savingThrows[ability.data].modifier),
+            result: rollCheck(rollDie, statistics.savingThrows[ability.data].modifier, mode),
           }
         : {
             label: `Test de ${name}`,
-            result: rollCheck(rollDie, statistics.abilityModifiers[ability.data]),
+            result: rollCheck(rollDie, statistics.abilityModifiers[ability.data], mode),
           };
     }
     case "skill": {
       if (!request.key || !isSkill(request.key)) return unknownKey("compétence");
       return {
         label: SKILL_LABELS[request.key],
-        result: rollCheck(rollDie, statistics.skills[request.key].modifier),
+        result: rollCheck(rollDie, statistics.skills[request.key].modifier, mode),
       };
     }
     case "initiative":
-      return { label: "Initiative", result: rollCheck(rollDie, statistics.initiative) };
+      return { label: "Initiative", result: rollCheck(rollDie, statistics.initiative, mode) };
     case "attack":
     case "damage": {
       const attack = character.attacks.find((item) => item.slug === request.key);
@@ -73,16 +81,13 @@ function computeRoll(
       if (request.kind === "attack")
         return {
           label: `Attaque : ${attack.name}`,
-          result: rollCheck(rollDie, attack.attackBonus),
+          result: rollCheck(rollDie, attack.attackBonus, mode),
         };
-      const [dice = "", sign = "+", value = "0"] = attack.damage.split(" ");
-      const modifier = (sign === "-" ? -1 : 1) * Number(value);
-      return { label: `Dégâts : ${attack.name}`, result: rollDamage(rollDie, dice, modifier) };
+      // `attack.damage` est déjà une expression du moteur : `1d6 + 2`.
+      return { label: `Dégâts : ${attack.name}`, result: rollDamage(rollDie, attack.damage, 0) };
     }
   }
 }
-
-const storedDiceSchema = z.array(z.object({ sides: z.number().int(), value: z.number().int() }));
 
 type RollRow = typeof characterRolls.$inferSelect;
 
@@ -91,8 +96,9 @@ function toRoll(row: RollRow): CharacterRoll {
     id: row.id,
     label: row.label,
     expression: row.expression,
-    dice: storedDiceSchema.parse(row.dice),
-    modifier: row.modifier,
+    // Les groupes, stockés en JSON, sont revalidés à la lecture (DATA-05).
+    groups: z.array(diceGroupRollSchema).parse(row.groups),
+    detail: row.detail,
     total: row.total,
     visibility: row.visibility,
     rolledAt: row.rolledAt.toISOString(),
@@ -114,7 +120,15 @@ export class CharacterRollsService {
     const { label, result } = computeRoll(character, request, this.rollDie);
     const [row] = await this.db
       .insert(characterRolls)
-      .values({ characterId, label, ...result, visibility: request.visibility })
+      .values({
+        characterId,
+        label,
+        expression: result.expression,
+        groups: result.groups,
+        detail: result.detail,
+        total: result.total,
+        visibility: request.visibility,
+      })
       .returning();
     if (!row) throw new Error("Jet enregistré sans ligne renvoyée");
     return rollForViewer(toRoll(row), "owner");

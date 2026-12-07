@@ -8,6 +8,9 @@ Toutes les évolutions notables sont consignées ici. Le format suit
 
 ### Ajouté
 
+- Avantage et désavantage sur les jets de la fiche de personnage (tests, sauvegardes, compétences, attaques, initiative), pour un jet à la fois.
+- Jets des joueurs depuis la vue joueurs (`table:player-roll`) : lanceur de dés 3D, jets toujours publics, résultat diffusé en direct au MJ et aux autres joueurs, avec une annonce pour les lecteurs d'écran.
+- Auteur de chaque jet de la table, affiché dans le journal des jets (« Joueur 1 · Initiative (1d20) : 14 »).
 - Probabilités du jet composé sur la page `/des` : barres ou courbe selon la taille du jet, chance d'atteindre une valeur (CA, DD) avec la zone colorée, info-bulle au survol et tableau des valeurs ; calcul dans un Web Worker.
 - Historique des jets sur la page `/des` : tiroir « Historique » par-dessus le plateau, 20 jets puis « Voir plus », détail dé par dé et bouton « Relancer ce jet » qui remet le jet dans la palette.
 - Historique des jets de dés page par page (`GET /dice/rolls?limit=20&before=<curseur>`, réponse `{ rolls, nextCursor }`), sans saut ni doublon même pour des jets au même instant.
@@ -43,3 +46,11 @@ Toutes les évolutions notables sont consignées ici. Le format suit
 - Docker : `Dockerfile` multi-étapes (dev, build) et `compose.yaml` (PostgreSQL 16 + conteneur de dev), build de l'image vérifié en CI.
 - Mode watch : `docker compose watch` (sources synchronisées, rebuild et tests relancés à chaque modification) et `pnpm dev` en local.
 - Fichiers de projet : README, CONTRIBUTING, code de conduite, licence, mentions SRD, modèles.
+
+### Modifié
+
+- Jets de la table (MJ) lancés par le moteur de dés : toute la notation (`2d20kh1 + 5`, `4d6kh3`, `2d6ro2`…), détail de chaque dé dans le journal des jets, message précis pour une expression invalide. Le message `table:roll` envoie `expression` au lieu de `notation`.
+- Vue MJ : le formulaire de jet est remplacé par le lanceur de dés 3D (palette, plateau, probabilités), avec le choix entre jet public et jet secret.
+- Jets de la fiche de personnage lancés par le moteur de dés : détail de chaque dé (`1d20 [11] + 5 = 16`), dégâts dans toute la notation. La réponse de `POST /characters/:id/rolls` donne `groups` et `detail` au lieu de `dice` et `modifier` ; les jets enregistrés dans l'ancien format sont supprimés (migration `0008`).
+- Tirage 4d6 de la création de personnage lancé par le moteur de dés (`4d6kh3`).
+- Les dés des effets du SRD (`diceNotationSchema`) sont validés par l'analyseur du moteur de dés.

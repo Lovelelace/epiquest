@@ -10,10 +10,13 @@ export function signed(value: number): string {
   return value >= 0 ? `+${value}` : `−${Math.abs(value)}`;
 }
 
-/** Phrase complète annoncée aux lecteurs d'écran et affichée après un jet. */
+/**
+ * Phrase complète annoncée aux lecteurs d'écran et affichée après un jet. Le détail vient du
+ * moteur de dés (`2d20kh1 [(4), 11] + 5 = 16`) : les dés écartés y sont entre parenthèses.
+ */
 export function describeRoll(roll: CharacterRoll): string {
-  if (roll.total === null) return `${roll.label} : jet caché lancé, seul le MJ voit le résultat.`;
-  const dice = roll.dice.map((die) => `d${die.sides} ${die.value}`).join(", ");
-  const modifier = roll.modifier === 0 ? "" : `, modificateur ${signed(roll.modifier)}`;
-  return `${roll.label} : ${roll.total} (${dice}${modifier}).`;
+  if (roll.total === null || roll.detail === null) {
+    return `${roll.label} : jet caché lancé, seul le MJ voit le résultat.`;
+  }
+  return `${roll.label} : ${roll.total} (${roll.detail}).`;
 }

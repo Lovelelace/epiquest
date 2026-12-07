@@ -1,9 +1,14 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import axe from "axe-core";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { TableAck } from "@epiquest/schemas";
 import { gmState } from "../test-fixtures";
 import { GmTable } from "./GmTable";
+
+vi.mock("@/features/dice/tray/webgl", () => ({
+  supportsWebGL: () => false,
+  prefersReducedMotion: () => true,
+}));
 
 afterEach(cleanup);
 
@@ -38,6 +43,12 @@ describe("GmTable", () => {
   it("signale les jets secrets autrement que par la couleur", () => {
     renderGm();
     expect(screen.getByText("[Secret]")).toBeDefined();
+  });
+
+  it("propose le lanceur de dés au MJ", () => {
+    renderGm();
+    expect(screen.getByRole("heading", { name: "Lancer les dés" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "Lancer les dés" })).toBeDefined();
   });
 
   it("affiche le refus du serveur", () => {

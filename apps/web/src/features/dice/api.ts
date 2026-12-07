@@ -26,3 +26,11 @@ export function getDiceRolls({ limit, before }: DiceHistoryQuery = {}): Promise<
   const query = params.toString();
   return apiRequest(diceRollsPageSchema, query === "" ? "/dice/rolls" : `/dice/rolls?${query}`);
 }
+
+/**
+ * Jet refusé pour une raison à montrer telle quelle (expression invalide, droits…). Une autre vue
+ * que `/des` peut la lever depuis sa propre fonction de lancer.
+ */
+export class RollRefusedError extends Error {
+  override readonly name = "RollRefusedError";
+}

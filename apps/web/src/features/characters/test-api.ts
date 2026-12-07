@@ -105,14 +105,28 @@ export function mockApi(initial: Partial<CharacterDraft> = {}) {
         kind: string;
         key?: string;
         visibility: string;
+        mode?: string;
       };
       const isHidden = request.visibility === "hidden";
+      const advantage = request.mode === "advantage";
       const roll = {
         id: crypto.randomUUID(),
         label: request.kind === "skill" && request.key === "arcana" ? "Arcanes" : "Initiative",
-        expression: "1d20 + 5",
-        dice: isHidden ? [] : [{ sides: 20, value: 11 }],
-        modifier: 5,
+        expression: advantage ? "2d20kh1 + 5" : "1d20 + 5",
+        groups: isHidden
+          ? []
+          : [
+              {
+                count: advantage ? 2 : 1,
+                sides: 20,
+                rolls: advantage ? [4, 11] : [11],
+                rerolledFrom: advantage ? [null, null] : [null],
+                kept: advantage ? [false, true] : [true],
+                subtotal: 11,
+                span: { start: 0, end: advantage ? 7 : 4 },
+              },
+            ],
+        detail: isHidden ? null : advantage ? "2d20kh1 [(4), 11] + 5 = 16" : "1d20 [11] + 5 = 16",
         total: isHidden ? null : 16,
         visibility: request.visibility,
         rolledAt: "2026-11-23T10:00:00.000Z",

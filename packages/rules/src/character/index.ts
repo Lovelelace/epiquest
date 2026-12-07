@@ -80,7 +80,7 @@ export {
 } from "./ability-rolls.js";
 export type { AbilityScoreRoll } from "./ability-rolls.js";
 export { D20_SIDES, rollCheck, rollDamage } from "./checks.js";
-export type { RolledDie, RollResult } from "./checks.js";
+export type { D20Mode, RollResult } from "./checks.js";
 export {
   addItem,
   applyDamage,

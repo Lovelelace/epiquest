@@ -5,6 +5,7 @@ import type {
   Character,
   CharacterRoll,
   CharacterRollRequest,
+  D20Mode,
   RollVisibility,
 } from "@epiquest/schemas";
 import { useEffect, useState } from "react";
@@ -14,6 +15,11 @@ import { LevelUpPanel } from "./LevelUpPanel";
 import { LifePanel } from "./LifePanel";
 
 const VISIBILITIES: RollVisibility[] = ["public", "private", "hidden"];
+const D20_MODES: [D20Mode, string][] = [
+  ["normal", "Normal"],
+  ["advantage", "Avantage"],
+  ["disadvantage", "Désavantage"],
+];
 const PROFICIENCY_MARKS = { none: "", proficient: " (maîtrise)", expertise: " (expertise)" };
 
 interface RollButtonProps {
@@ -40,6 +46,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
   const [character, setCharacter] = useState<Character | null>(null);
   const [rolls, setRolls] = useState<CharacterRoll[]>([]);
   const [visibility, setVisibility] = useState<RollVisibility>("public");
+  const [mode, setMode] = useState<D20Mode>("normal");
   const [announcement, setAnnouncement] = useState("");
   const [error, setError] = useState<string | null>(null);
 
@@ -52,9 +59,16 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
       .catch(() => setRolls([]));
   }, [characterId]);
 
-  async function roll(request: Omit<CharacterRollRequest, "visibility">) {
+  async function roll(request: Pick<CharacterRollRequest, "kind" | "key">) {
     try {
-      const result = await rollFromSheet(characterId, { ...request, visibility });
+      // L'avantage vaut pour un seul jet de d20 : il revient à « Normal » après chaque jet.
+      const d20 = request.kind !== "damage";
+      const result = await rollFromSheet(characterId, {
+        ...request,
+        visibility,
+        mode: d20 ? mode : "normal",
+      });
+      if (d20) setMode("normal");
       setRolls((previous) => [result, ...previous].slice(0, 20));
       setAnnouncement(describeRoll(result));
     } catch {
@@ -98,6 +112,27 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
             </label>
           ))}
         </div>
+      </fieldset>
+
+      <fieldset>
+        <legend className="font-semibold">Prochain jet de d20</legend>
+        <div className="mt-1 flex flex-wrap gap-4">
+          {D20_MODES.map(([item, label]) => (
+            <label key={item} className="flex items-center gap-2">
+              <input
+                type="radio"
+                name="roll-mode"
+                checked={mode === item}
+                onChange={() => setMode(item)}
+              />
+              {label}
+            </label>
+          ))}
+        </div>
+        <p className="mt-1 text-sm text-slate-700">
+          Avantage : 2d20, le meilleur compte. Revient à « Normal » après le jet ; sans effet sur
+          les dégâts.
+        </p>
       </fieldset>
 
       <p

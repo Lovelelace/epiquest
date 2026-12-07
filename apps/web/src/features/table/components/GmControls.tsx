@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  TABLE_EVENTS,
-  type GridPosition,
-  type TableRollVisibility,
-  type TableAck,
-  type TableState,
-} from "@epiquest/schemas";
+import { TABLE_EVENTS, type GridPosition, type TableAck, type TableState } from "@epiquest/schemas";
 import { useId, useState, type FormEvent, type KeyboardEvent } from "react";
 import { describePosition } from "../labels";
 
@@ -83,17 +77,6 @@ export function GmControls({ state, send }: { state: TableState; send: SendActio
       TABLE_EVENTS.setFog,
       { cells, isRevealed },
       `${cells.length} cases ${isRevealed ? "révélées" : "recouvertes"}.`,
-    );
-  }
-
-  function onRoll(event: FormEvent<HTMLFormElement>): void {
-    event.preventDefault();
-    const data = new FormData(event.currentTarget);
-    const visibility: TableRollVisibility = data.get("visibility") === "gm" ? "gm" : "public";
-    void run(
-      TABLE_EVENTS.roll,
-      { label: String(data.get("label")), notation: String(data.get("notation")), visibility },
-      "Jet lancé.",
     );
   }
 
@@ -219,32 +202,6 @@ export function GmControls({ state, send }: { state: TableState; send: SendActio
             onClick={(event) => onFog(event.currentTarget.form, false)}
           >
             Recouvrir la zone
-          </button>
-        </div>
-      </form>
-
-      <form onSubmit={onRoll} className="space-y-2" aria-labelledby={`${ids}-roll`}>
-        <h3 id={`${ids}-roll`} className="font-medium">
-          Lancer un jet
-        </h3>
-        <div className="flex flex-wrap items-end gap-2">
-          <label className="flex flex-col gap-1">
-            Intitulé
-            <input name="label" required defaultValue="Initiative" className={FIELD} />
-          </label>
-          <label className="flex flex-col gap-1">
-            Dés (par exemple 1d20+2)
-            <input name="notation" required defaultValue="1d20" className={FIELD} />
-          </label>
-          <label className="flex flex-col gap-1">
-            Visibilité
-            <select name="visibility" defaultValue="public" className={FIELD}>
-              <option value="public">Public</option>
-              <option value="gm">Secret (MJ seulement)</option>
-            </select>
-          </label>
-          <button type="submit" className={BUTTON}>
-            Lancer
           </button>
         </div>
       </form>

@@ -53,7 +53,7 @@ export const characterHistory = pgTable(
 export type CharacterRow = typeof characters.$inferSelect;
 export type CharacterHistoryRow = typeof characterHistory.$inferSelect;
 
-/** Jets lancés depuis la fiche, avec leur visibilité (public, privé, caché). */
+/** Jets lancés depuis la fiche par le moteur de dés, avec leur visibilité (public, privé, caché). */
 export const characterRolls = pgTable(
   "character_rolls",
   {
@@ -62,9 +62,12 @@ export const characterRolls = pgTable(
       .notNull()
       .references(() => characters.id, { onDelete: "cascade" }),
     label: text("label").notNull(),
+    /** Forme canonique de l'expression lancée (`2d20kh1 + 5`). */
     expression: text("expression").notNull(),
-    dice: jsonb("dice").notNull(),
-    modifier: integer("modifier").notNull(),
+    /** Détail de chaque groupe de dés (valeurs, dés gardés), au format du moteur de dés. */
+    groups: jsonb("groups").notNull(),
+    /** Texte lisible du jet (`2d20kh1 [15, (9)] + 5 = 20`). */
+    detail: text("detail").notNull(),
     total: integer("total").notNull(),
     visibility: text("visibility").notNull(),
     rolledAt: timestamp("rolled_at", { withTimezone: true }).notNull().defaultNow(),

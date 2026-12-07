@@ -12,7 +12,7 @@ import {
   type DicePool,
   type RollMode,
 } from "../palette";
-import type { DiceHistoryQuery } from "../api";
+import { RollRefusedError, type DiceHistoryQuery } from "../api";
 import type { PaletteSetup } from "../history";
 import { DiceHistory } from "./DiceHistory";
 import { DiceOdds } from "./DiceOdds";
@@ -23,7 +23,8 @@ import { RollResult } from "./RollResult";
 export interface DiceRollerProps {
   /**
    * Lance le jet. La page `/des` passe l'appel HTTP ; une autre vue (celle du MJ, par exemple)
-   * peut passer son propre envoi sans changer ce composant.
+   * peut passer son propre envoi sans changer ce composant. Une `RollRefusedError` est montrée
+   * telle quelle ; toute autre erreur donne un message de connexion.
    */
   roll: (request: DiceRollRequest) => Promise<DiceRoll>;
   /** Appelé après chaque jet réussi, une fois les dés arrêtés (pour un historique, par exemple). */
@@ -119,8 +120,12 @@ export function DiceRoller({ roll, onRolled, initialPool = ONE_D20, history }: D
       setResult(rolled);
       setLatest(rolled);
       onRolled?.(rolled);
-    } catch {
-      setFailure("Le jet n'a pas pu être lancé. Vérifiez votre connexion et réessayez.");
+    } catch (error) {
+      setFailure(
+        error instanceof RollRefusedError
+          ? error.message
+          : "Le jet n'a pas pu être lancé. Vérifiez votre connexion et réessayez.",
+      );
     } finally {
       setRolling(false);
     }

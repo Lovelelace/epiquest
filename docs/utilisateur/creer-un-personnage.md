@@ -30,6 +30,14 @@ Sur la fiche, la section « Monter de niveau » propose le niveau suivant, jusqu
 
 Le serveur vérifie les choix avec les règles du nouveau niveau ; s'il refuse, le message indique quoi corriger. Les PV perdus restent perdus : la montée ajoute seulement la différence de PV maximum.
 
+## Lancer les dés depuis la fiche
+
+Un clic (ou `Entrée`) sur une compétence, une sauvegarde, une caractéristique, l'initiative ou une attaque lance le jet ; le serveur tire les dés et le résultat s'affiche avec le détail de chaque dé (par exemple `1d20 [11] + 5 = 16`).
+
+- **Visibilité** : public, privé (vous et le MJ) ou caché (seul le MJ voit le résultat).
+- **Prochain jet de d20** : _Avantage_ lance deux d20 et garde le meilleur, _Désavantage_ garde le pire. Le dé écarté est écrit entre parenthèses : `2d20kh1 [(4), 11] + 5 = 16`. Le choix vaut pour un seul jet, puis revient à _Normal_. Il ne s'applique pas aux dégâts.
+- **Dégâts** : les dégâts ne descendent jamais sous 0 ; le détail le précise.
+
 ## Exporter la fiche en PDF
 
 Le lien « Exporter la fiche en PDF », sous le nom du personnage, télécharge sa fiche. Le PDF est balisé : son texte se sélectionne et un lecteur d'écran y lit les titres et les listes dans l'ordre. Les noms issus du SRD (sorts, objets, capacités) restent en anglais.
