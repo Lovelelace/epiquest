@@ -70,4 +70,19 @@ describe("toRollResult", () => {
       }
     }
   });
+  it("accepte les relances en ne gardant que les valeurs finales", () => {
+    expect(convert("2d6ro2 + 3", 1, 5, 4)).toEqual({
+      expression: "2d6ro2 + 3",
+      dice: [
+        { sides: 6, value: 5 },
+        { sides: 6, value: 4 },
+      ],
+      modifier: 3,
+      total: 12,
+    });
+  });
+
+  it("refuse une relance combinée à kh, à cause du dé écarté", () => {
+    expect(convert("2d20ro1kh1", 1, 15, 9)).toBeNull();
+  });
 });

@@ -8,11 +8,20 @@ export interface KeepModifier {
   span: Span;
 }
 
-/** Groupe de dés identiques : `2d6`, `d20` (compris comme `1d20`), `4d6kh3`. */
+/** Modificateur « relancer une fois » : `ro2` relance une fois chaque dé qui fait 1 ou 2. */
+export interface RerollModifier {
+  /** Valeur maximale relancée : les dés de 1 à `threshold` sont relancés. */
+  threshold: number;
+  span: Span;
+}
+
+/** Groupe de dés identiques : `2d6`, `d20` (compris comme `1d20`), `4d6kh3`, `2d6ro2`. */
 export interface DiceNode {
   type: "dice";
   count: number;
   sides: DieSize;
+  /** Absent quand aucun dé n'est relancé. */
+  reroll?: RerollModifier;
   /** Absent quand tous les dés comptent. */
   keep?: KeepModifier;
   span: Span;

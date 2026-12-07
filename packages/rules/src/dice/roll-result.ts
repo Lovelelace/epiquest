@@ -14,6 +14,7 @@ function isSimpleRoll(node: DiceExpression, positive = true): boolean {
       return true;
     case "dice":
       // Un dé écarté (kh, kl) n'a pas sa place dans « dés + modificateur » : il serait perdu.
+      // Un dé relancé (ro) y a sa place : seule sa valeur finale compte.
       return positive && !node.keep;
     case "negate":
       return node.operand.type === "number";

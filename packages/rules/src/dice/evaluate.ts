@@ -7,8 +7,10 @@ import type { RollDie } from "./random.js";
 export interface DiceGroupRoll {
   count: number;
   sides: number;
-  /** Valeur de chaque dé, dans l'ordre du tirage. */
+  /** Valeur finale de chaque dé, dans l'ordre du tirage (après une éventuelle relance). */
   rolls: number[];
+  /** Pour chaque dé, dans le même ordre : sa première valeur s'il a été relancé (`ro`), sinon `null`. */
+  rerolledFrom: (number | null)[];
   /** Pour chaque dé, dans le même ordre : vrai s'il compte dans le sous-total (`kh`, `kl`). */
   kept: boolean[];
   /** Somme des dés gardés. */
@@ -31,7 +33,10 @@ const normalize = (value: number): number => (value === 0 ? 0 : value);
  * Lance les dés d'une expression analysée et calcule le total.
  *
  * - Les dés sont lancés dans l'ordre du texte, de gauche à droite.
- * - Avec `kh` ou `kl`, seuls les dés gardés comptent dans le sous-total du groupe.
+ * - Avec `ro`, chaque dé trop faible est relancé une seule fois, aussitôt après son tirage ; la
+ *   nouvelle valeur est gardée, même si elle est aussi faible.
+ * - Avec `kh` ou `kl`, seuls les dés gardés comptent dans le sous-total du groupe (après les
+ *   relances).
  * - La division est arrondie à l'entier inférieur, comme dans le jeu : `7 / 2` vaut 3,
  *   `-7 / 2` vaut -4.
  *
@@ -83,18 +88,33 @@ export function evaluateDiceExpression(
 }
 
 function rollGroup(node: DiceNode, rollDie: RollDie): DiceGroupRoll {
-  const rolls = Array.from({ length: node.count }, () => {
+  const rollOne = (): number => {
     const value = rollDie(node.sides);
     if (!Number.isInteger(value) || value < 1 || value > node.sides) {
       throw new RangeError(`Dé invalide : ${value} (attendu : entier de 1 à ${node.sides})`);
     }
     return value;
-  });
+  };
+
+  const rolls: number[] = [];
+  const rerolledFrom: (number | null)[] = [];
+  for (let i = 0; i < node.count; i += 1) {
+    const first = rollOne();
+    // Relance unique : la nouvelle valeur est gardée, même si elle est aussi faible.
+    if (node.reroll && first <= node.reroll.threshold) {
+      rerolledFrom.push(first);
+      rolls.push(rollOne());
+    } else {
+      rerolledFrom.push(null);
+      rolls.push(first);
+    }
+  }
   const kept = keptDice(rolls, node);
   return {
     count: node.count,
     sides: node.sides,
     rolls,
+    rerolledFrom,
     kept,
     subtotal: rolls.reduce((sum, value, index) => (kept[index] ? sum + value : sum), 0),
     span: node.span,

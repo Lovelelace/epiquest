@@ -22,7 +22,8 @@ export type DiceSyntaxErrorCode =
   | "TOO_MANY_DICE"
   | "NUMBER_TOO_LARGE"
   | "INVALID_MODIFIER"
-  | "INVALID_KEEP_COUNT";
+  | "INVALID_KEEP_COUNT"
+  | "INVALID_REROLL_THRESHOLD";
 
 export type DiceSyntaxErrorDetails = Readonly<Record<string, string | number>>;
 

@@ -13,6 +13,7 @@ function withoutSpans(node: DiceExpression): unknown {
         type: node.type,
         count: node.count,
         sides: node.sides,
+        reroll: node.reroll ? node.reroll.threshold : null,
         keep: node.keep ? { mode: node.keep.mode, count: node.keep.count } : null,
       };
     case "number":
@@ -46,6 +47,9 @@ describe("formatDiceExpression", () => {
     ["4D6KH3", "4d6kh3"],
     ["2d20kh+5", "2d20kh1 + 5"],
     ["2d20kl", "2d20kl1"],
+    ["2D6RO2+3", "2d6ro2 + 3"],
+    ["1d20ro", "1d20ro1"],
+    ["2d20rokh", "2d20ro1kh1"],
   ])("écrit « %s » sous la forme « %s »", (input, expected) => {
     expect(canonical(input)).toBe(expected);
   });
@@ -90,6 +94,8 @@ describe("formatDiceExpression", () => {
       "4d6kh3",
       "2d20kh+5",
       "(2d20kl1+3)*2",
+      "2d6ro2+1d20ro",
+      "2d20ro1kh1+5",
     ];
 
     it.each(samples)("relire la forme canonique de « %s » redonne le même arbre", (input) => {

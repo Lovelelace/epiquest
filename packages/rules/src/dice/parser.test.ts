@@ -7,10 +7,13 @@ import { parseDiceExpression } from "./parser.js";
 /** Forme compacte d'un arbre, sans les positions, pour des assertions lisibles. */
 function shape(node: DiceExpression): unknown {
   switch (node.type) {
-    case "dice":
-      return node.keep
-        ? `${node.count}d${node.sides}${node.keep.mode === "highest" ? "kh" : "kl"}${node.keep.count}`
-        : `${node.count}d${node.sides}`;
+    case "dice": {
+      const reroll = node.reroll ? `ro${node.reroll.threshold}` : "";
+      const keep = node.keep
+        ? `${node.keep.mode === "highest" ? "kh" : "kl"}${node.keep.count}`
+        : "";
+      return `${node.count}d${node.sides}${reroll}${keep}`;
+    }
     case "number":
       return node.value;
     case "binary":
@@ -331,6 +334,63 @@ describe("parseDiceExpression", () => {
     });
 
     it.each(["3kh1", "(2d20)kh1", "4d6kh3kl1", "kh1"])("refuse « %s »", (input) => {
+      expect(errorOf(input).code).toBe("UNEXPECTED_TOKEN");
+    });
+  });
+  describe("relancer une fois (ro)", () => {
+    it.each([
+      ["2d6ro2", "2d6ro2"],
+      ["1d20ro1", "1d20ro1"],
+      ["1d20ro", "1d20ro1"],
+      ["2D6RO2", "2d6ro2"],
+      ["2d20ro1kh1", "2d20ro1kh1"],
+      ["2d20rokl", "2d20ro1kl1"],
+      ["1d20ro19", "1d20ro19"],
+    ])("lit « %s » comme « %s »", (input, expected) => {
+      expect(parse(input)).toBe(expected);
+    });
+
+    it("s'utilise dans une expression", () => {
+      expect(parse("2d6ro2+3")).toEqual(["+", "2d6ro2", 3]);
+    });
+
+    it("étend la position du groupe jusqu'au dernier modificateur", () => {
+      expect(parseDiceExpression("2d6ro2").span).toEqual({ start: 0, end: 6 });
+      expect(parseDiceExpression("2d20ro1kh1")).toMatchObject({
+        span: { start: 0, end: 10 },
+        reroll: { threshold: 1, span: { start: 4, end: 7 } },
+        keep: { mode: "highest", count: 1, span: { start: 7, end: 10 } },
+      });
+      expect(parseDiceExpression("1d20ro").span).toEqual({ start: 0, end: 6 });
+    });
+
+    it("n'ajoute pas de relance à un groupe qui n'en a pas", () => {
+      expect(parseDiceExpression("4d6kh3")).not.toHaveProperty("reroll");
+    });
+
+    it.each([
+      ["1d6ro6", 6, 6],
+      ["1d6ro0", 0, 6],
+      ["1d4ro10", 10, 4],
+    ])("refuse « %s » : la valeur doit aller de 1 aux faces moins 1", (input, threshold, sides) => {
+      const error = errorOf(input);
+      expect(error.code).toBe("INVALID_REROLL_THRESHOLD");
+      expect(error.details).toMatchObject({ threshold, sides });
+    });
+
+    it("explique la valeur de relance impossible", () => {
+      expect(errorOf("1d6ro6").message).toBe(
+        "Valeur de relance impossible : 6 sur un dé à 6 faces (position 6). Elle doit aller de 1 à 5.",
+      );
+    });
+
+    it("refuse ro après kh, avec l'ordre à suivre", () => {
+      const error = errorOf("2d20kh1ro1");
+      expect(error.code).toBe("UNEXPECTED_TOKEN");
+      expect(error.message).toContain("« ro » s'écrit avant « kh » ou « kl »");
+    });
+
+    it.each(["3ro1", "(1d6)ro1", "2d6ro1ro1"])("refuse « %s »", (input) => {
       expect(errorOf(input).code).toBe("UNEXPECTED_TOKEN");
     });
   });

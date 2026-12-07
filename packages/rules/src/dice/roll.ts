@@ -12,7 +12,7 @@ export interface DiceRoll {
   total: number;
   /** Un élément par groupe de dés, dans l'ordre du texte. */
   groups: DiceGroupRoll[];
-  /** Détail lisible du jet : `2d6 [3, 5] + 3 = 11`, `4d6kh3 [6, (1), 5, 4] = 15`. */
+  /** Détail lisible du jet : `2d6 [3, 5] + 3 = 11`, `4d6kh3 [6, (1), 5, 4] = 15`, `2d6ro2 [1→5, 4] = 9`. */
   detail: string;
   /** Le jet au format `RollResult`, ou `null` si ce n'est pas une somme de dés et de constantes. */
   rollResult: RollResult | null;
@@ -35,10 +35,12 @@ export function rollDice(input: string, rollDie: RollDie): DiceRoll {
     if (!group) {
       return diceNotation(node);
     }
-    // Les dés écartés (kh, kl) sont écrits entre parenthèses : [6, (1), 5, 4].
-    const rolls = group.rolls.map((value, index) =>
-      group.kept[index] ? `${value}` : `(${value})`,
-    );
+    // Une relance s'écrit « avant→après » : [1→5, 4]. Un dé écarté est entre parenthèses : [6, (1)].
+    const rolls = group.rolls.map((value, index) => {
+      const from = group.rerolledFrom[index];
+      const text = from === null || from === undefined ? `${value}` : `${from}→${value}`;
+      return group.kept[index] ? text : `(${text})`;
+    });
     return `${diceNotation(node)} [${rolls.join(", ")}]`;
   });
 

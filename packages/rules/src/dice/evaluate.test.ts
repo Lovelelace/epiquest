@@ -98,6 +98,7 @@ describe("evaluateDiceExpression", () => {
           count: 2,
           sides: 6,
           rolls: [3, 5],
+          rerolledFrom: [null, null],
           kept: [true, true],
           subtotal: 8,
           span: { start: 0, end: 3 },
@@ -106,6 +107,7 @@ describe("evaluateDiceExpression", () => {
           count: 1,
           sides: 20,
           rolls: [17],
+          rerolledFrom: [null],
           kept: [true],
           subtotal: 17,
           span: { start: 6, end: 10 },
@@ -174,6 +176,46 @@ describe("evaluateDiceExpression", () => {
     it("compte le sous-total du groupe dans le reste de l'expression", () => {
       expect(total("1d20kh1 + 5", 12)).toBe(17);
       expect(total("2d20kh1 + 5", 3, 14)).toBe(19);
+    });
+  });
+  describe("relancer une fois (ro)", () => {
+    it("relance une fois chaque dé trop faible et garde la nouvelle valeur", () => {
+      // 1 → relancé en 5 ; 4 → gardé ; 2 → relancé en 3
+      const { total: value, groups } = roll("3d6ro2", 1, 5, 4, 2, 3);
+      expect(value).toBe(12);
+      expect(groups[0]?.rolls).toEqual([5, 4, 3]);
+      expect(groups[0]?.rerolledFrom).toEqual([1, null, 2]);
+    });
+
+    it("garde la relance même si elle est aussi faible", () => {
+      const { total: value, groups } = roll("1d20ro1", 1, 1);
+      expect(value).toBe(1);
+      expect(groups[0]?.rerolledFrom).toEqual([1]);
+    });
+
+    it("ne relance pas les dés au-dessus de la valeur", () => {
+      expect(roll("2d6ro2", 3, 6).groups[0]?.rerolledFrom).toEqual([null, null]);
+    });
+
+    it("relance avant de garder les dés (avantage avec Chanceux)", () => {
+      // 1 → relancé en 15 ; 9 → gardé ; on garde le plus haut des valeurs finales : 15
+      const { total: value, groups } = roll("2d20ro1kh1", 1, 15, 9);
+      expect(value).toBe(15);
+      expect(groups[0]?.rolls).toEqual([15, 9]);
+      expect(groups[0]?.kept).toEqual([true, false]);
+    });
+
+    it("relance chaque dé aussitôt après son tirage", () => {
+      // ordre des appels : dé 1, sa relance, dé 2
+      const calls: number[] = [];
+      const values = [1, 4, 6];
+      const tree = parseDiceExpression("2d6ro1");
+      evaluateDiceExpression(tree, (sides) => {
+        calls.push(sides);
+        return values[calls.length - 1] ?? 1;
+      });
+      expect(calls).toHaveLength(3);
+      expect(roll("2d6ro1", 1, 4, 6).groups[0]?.rolls).toEqual([4, 6]);
     });
   });
 });

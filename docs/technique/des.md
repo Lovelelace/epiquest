@@ -4,34 +4,40 @@ Cette page décrit la notation des dés acceptée par le produit et la façon do
 Le code se trouve dans `packages/rules/src/dice/`. Ce sont des fonctions pures, sans aléatoire ni
 accès réseau, utilisées par le serveur, le web et le mobile.
 
-État actuel : **analyse de la notation** (parseur), **évaluation des jets** et modificateur
-**garder** (`kh`, `kl`). Les dés explosifs, les relances et le calcul des probabilités viendront
+État actuel : **analyse de la notation** (parseur), **évaluation des jets** et modificateurs
+**garder** (`kh`, `kl`) et **relancer une fois** (`ro`). Le calcul des probabilités viendra
 ensuite.
 
 ## Notation acceptée
 
-| Exemple         | Signification                                          |
-| --------------- | ------------------------------------------------------ |
-| `2d6`           | 2 dés à 6 faces                                        |
-| `d20`           | 1 dé à 20 faces (le nombre de dés vaut 1)              |
-| `1d20 + 5`      | 1 dé à 20 faces, plus 5                                |
-| `1d8 + 1d6 - 2` | plusieurs groupes de dés dans une même expression      |
-| `4d6 * 100`     | multiplication                                         |
-| `1d6 / 2`       | division                                               |
-| `(1d6 + 2) * 2` | parenthèses                                            |
-| `-1d4`          | moins unaire                                           |
-| `2d20kh1`       | lancer 2d20, garder le plus haut (avantage)            |
-| `2d20kl1`       | lancer 2d20, garder le plus bas (désavantage)          |
-| `4d6kh3`        | lancer 4d6, garder les 3 plus hauts (caractéristiques) |
-| `2d20kh`        | sans nombre, un seul dé est gardé : `2d20kh1`          |
+| Exemple         | Signification                                                     |
+| --------------- | ----------------------------------------------------------------- |
+| `2d6`           | 2 dés à 6 faces                                                   |
+| `d20`           | 1 dé à 20 faces (le nombre de dés vaut 1)                         |
+| `1d20 + 5`      | 1 dé à 20 faces, plus 5                                           |
+| `1d8 + 1d6 - 2` | plusieurs groupes de dés dans une même expression                 |
+| `4d6 * 100`     | multiplication                                                    |
+| `1d6 / 2`       | division                                                          |
+| `(1d6 + 2) * 2` | parenthèses                                                       |
+| `-1d4`          | moins unaire                                                      |
+| `2d20kh1`       | lancer 2d20, garder le plus haut (avantage)                       |
+| `2d20kl1`       | lancer 2d20, garder le plus bas (désavantage)                     |
+| `4d6kh3`        | lancer 4d6, garder les 3 plus hauts (caractéristiques)            |
+| `2d20kh`        | sans nombre, un seul dé est gardé : `2d20kh1`                     |
+| `2d6ro2`        | relancer une fois chaque dé qui fait 1 ou 2 (arme à deux mains)   |
+| `1d20ro1`       | relancer une fois un 1 (trait Chanceux) ; `1d20ro` vaut `1d20ro1` |
+| `2d20ro1kh1`    | relancer les 1, puis garder le plus haut (avantage avec Chanceux) |
 
 Tolérance de saisie : les espaces (y compris tabulations et espaces insécables) sont ignorés, et
-les majuscules valent les minuscules (`D`, `KH`, `KL`).
+les majuscules valent les minuscules (`D`, `KH`, `KL`, `RO`).
 
 Il n'existe pas de modificateur « écarter » (`dh`, `dl`) : `4d6kh3` s'écrit d'une seule façon.
 Le raccourci `k` seul n'est pas accepté, pour toujours dire s'il s'agit des plus hauts ou des plus
 bas. L'avantage et le désavantage n'ont pas de mot-clé dans la notation : l'interface propose un
 bouton qui transforme `1d20` en `2d20kh1` ou `2d20kl1`.
+
+Il n'existe ni dés explosifs ni relance à répétition : aucune règle de la 5e édition ne s'en sert.
+`ro` relance **une seule fois**, et la nouvelle valeur est gardée même si elle est aussi faible.
 
 ## Grammaire
 
@@ -42,7 +48,8 @@ expression = term { ("+" | "-") term }
 term       = signed { ("*" | "/") signed }
 signed     = [ "-" ] primary
 primary    = dice | number | "(" expression ")"
-dice       = [ number ] "d" number [ keep ]
+dice       = [ number ] "d" number [ reroll ] [ keep ]
+reroll     = "ro" [ number ]
 keep       = ("kh" | "kl") [ number ]
 number     = chiffre { chiffre }
 ```
@@ -56,6 +63,9 @@ number     = chiffre { chiffre }
 - Il n'y a pas de plus unaire : `+3` est refusé.
 - `kh` et `kl` ne s'appliquent qu'à un groupe de dés, juste après lui : `(2d20)kh1` et `3kh1` sont
   refusés. On garde au moins 1 dé, et au plus autant qu'on en lance.
+- `ro` s'écrit avant `kh` ou `kl`, dans l'ordre où les choses se passent : on relance, puis on
+  garde (`2d20ro1kh1`). La valeur de relance va de 1 au nombre de faces moins 1 : `1d6ro6`
+  relancerait tous les dés.
 
 ## Limites
 
@@ -80,12 +90,12 @@ L'analyse se fait en deux étapes :
 
 ### Arbre syntaxique
 
-| Nœud     | Champs                                                                                                        | Exemple   |
-| -------- | ------------------------------------------------------------------------------------------------------------- | --------- |
-| `dice`   | `count`, `sides`, `keep` (absent sans modificateur ; sinon `mode` « highest » ou « lowest », `count`, `span`) | `4d6kh3`  |
-| `number` | `value`                                                                                                       | `3`       |
-| `binary` | `operator` (+ - \* /), `left`, `right`                                                                        | `1d6 + 3` |
-| `negate` | `operand`                                                                                                     | `-1d4`    |
+| Nœud     | Champs                                                                                                                                                                      | Exemple      |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| `dice`   | `count`, `sides`, `reroll` (absent sans relance ; sinon `threshold` et `span`), `keep` (absent sans modificateur ; sinon `mode` « highest » ou « lowest », `count`, `span`) | `2d20ro1kh1` |
+| `number` | `value`                                                                                                                                                                     | `3`          |
+| `binary` | `operator` (+ - \* /), `left`, `right`                                                                                                                                      | `1d6 + 3`    |
+| `negate` | `operand`                                                                                                                                                                   | `-1d4`       |
 
 Chaque nœud porte un `span` : sa position dans le texte saisi, sous la forme
 `{ start, end }` (début inclus, fin exclue, à partir de 0). La position d'une sous-expression
@@ -112,22 +122,23 @@ Toute erreur de saisie est une `DiceSyntaxError` avec :
 - `details` : les valeurs utiles au message. Les positions qui y figurent commencent à 1, comme
   dans les messages.
 
-| Code                            | Cas                                                | Exemple    | `details`                              |
-| ------------------------------- | -------------------------------------------------- | ---------- | -------------------------------------- |
-| `EMPTY_EXPRESSION`              | Saisie vide ou faite d'espaces                     | `""`       | —                                      |
-| `EXPRESSION_TOO_LONG`           | Plus de 200 caractères                             | —          | `length`, `max`                        |
-| `UNEXPECTED_CHARACTER`          | Caractère inconnu                                  | `1d6#`     | `character`, `position`                |
-| `UNEXPECTED_TOKEN`              | Élément mal placé (deux valeurs, deux opérateurs…) | `1d6 3`    | `token`, `position`                    |
-| `UNEXPECTED_END`                | Expression incomplète                              | `1d6+`     | `after`                                |
-| `MISSING_CLOSING_PARENTHESIS`   | Parenthèse ouverte jamais fermée                   | `(1d6`     | `position` (de la parenthèse ouvrante) |
-| `UNMATCHED_CLOSING_PARENTHESIS` | Parenthèse fermante en trop                        | `1d6)`     | `position`                             |
-| `MISSING_DIE_SIZE`              | `d` sans nombre de faces                           | `3d`       | `position`                             |
-| `INVALID_DIE_SIZE`              | Dé qui n'existe pas dans le jeu                    | `2d7`      | `sides`, `allowed`, `position`         |
-| `INVALID_DICE_COUNT`            | Zéro dé                                            | `0d6`      | `count`, `position`                    |
-| `TOO_MANY_DICE`                 | Plus de 100 dés dans un groupe                     | `101d6`    | `count`, `max`                         |
-| `NUMBER_TOO_LARGE`              | Constante supérieure à 1 000                       | `1d6+1001` | `value`, `max`                         |
-| `INVALID_MODIFIER`              | `k` qui n'est suivi ni de `h` ni de `l`            | `4d6k3`    | `modifier`, `position`                 |
-| `INVALID_KEEP_COUNT`            | Garder 0 dé, ou plus de dés qu'on n'en lance       | `2d6kh3`   | `keep`, `dice`, `position`             |
+| Code                            | Cas                                                | Exemple          | `details`                              |
+| ------------------------------- | -------------------------------------------------- | ---------------- | -------------------------------------- |
+| `EMPTY_EXPRESSION`              | Saisie vide ou faite d'espaces                     | `""`             | —                                      |
+| `EXPRESSION_TOO_LONG`           | Plus de 200 caractères                             | —                | `length`, `max`                        |
+| `UNEXPECTED_CHARACTER`          | Caractère inconnu                                  | `1d6#`           | `character`, `position`                |
+| `UNEXPECTED_TOKEN`              | Élément mal placé (deux valeurs, deux opérateurs…) | `1d6 3`          | `token`, `position`                    |
+| `UNEXPECTED_END`                | Expression incomplète                              | `1d6+`           | `after`                                |
+| `MISSING_CLOSING_PARENTHESIS`   | Parenthèse ouverte jamais fermée                   | `(1d6`           | `position` (de la parenthèse ouvrante) |
+| `UNMATCHED_CLOSING_PARENTHESIS` | Parenthèse fermante en trop                        | `1d6)`           | `position`                             |
+| `MISSING_DIE_SIZE`              | `d` sans nombre de faces                           | `3d`             | `position`                             |
+| `INVALID_DIE_SIZE`              | Dé qui n'existe pas dans le jeu                    | `2d7`            | `sides`, `allowed`, `position`         |
+| `INVALID_DICE_COUNT`            | Zéro dé                                            | `0d6`            | `count`, `position`                    |
+| `TOO_MANY_DICE`                 | Plus de 100 dés dans un groupe                     | `101d6`          | `count`, `max`                         |
+| `NUMBER_TOO_LARGE`              | Constante supérieure à 1 000                       | `1d6+1001`       | `value`, `max`                         |
+| `INVALID_MODIFIER`              | `k` sans `h` ni `l`, ou `r` sans `o`               | `4d6k3`, `2d6r2` | `modifier`, `position`                 |
+| `INVALID_KEEP_COUNT`            | Garder 0 dé, ou plus de dés qu'on n'en lance       | `2d6kh3`         | `keep`, `dice`, `position`             |
+| `INVALID_REROLL_THRESHOLD`      | Valeur de relance hors de 1 à faces moins 1        | `1d6ro6`         | `threshold`, `sides`, `position`       |
 
 Exemple de message : pour `2d7`, « Le dé à 7 faces n'existe pas (position 3). Dés autorisés :
 d4, d6, d8, d10, d12, d20, d100. »
@@ -145,7 +156,10 @@ total.
   prévisible). Une valeur impossible pour le dé (un 7 sur un d6) lève une `RangeError`.
 - **Ordre des dés** : les dés sont lancés dans l'ordre du texte, de gauche à droite, même quand
   la priorité des opérations est différente (dans `1d4 + 1d6 * 2`, le d4 est lancé en premier).
-- **Garder des dés** (`kh`, `kl`) : tous les dés sont lancés, mais seuls les N plus hauts ou
+- **Relancer une fois** (`ro`) : un dé dont la valeur est inférieure ou égale au seuil est
+  relancé aussitôt, une seule fois. La nouvelle valeur remplace l'ancienne, même si elle est aussi
+  faible.
+- **Garder des dés** (`kh`, `kl`) : après les relances, tous les dés sont lancés, mais seuls les N plus hauts ou
   plus bas comptent dans le sous-total du groupe. À valeur égale, le dé tiré en premier est gardé
   en premier.
 - **Division** : arrondie à l'entier inférieur, comme dans le jeu. `7 / 2` vaut 3, `-7 / 2`
@@ -155,10 +169,10 @@ total.
 
 Le résultat (`DiceEvaluation`) contient :
 
-| Champ    | Contenu                                                                                                                                                                                                                                   |
-| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `total`  | Résultat du jet                                                                                                                                                                                                                           |
-| `groups` | Un élément par groupe de dés, dans l'ordre du texte : `count`, `sides`, `rolls` (valeur de chaque dé, dans l'ordre du tirage), `kept` (pour chaque dé, s'il compte), `subtotal` (somme des dés gardés) et `span` (position dans le texte) |
+| Champ    | Contenu                                                                                                                                                                                                                                                                                                                                |
+| -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `total`  | Résultat du jet                                                                                                                                                                                                                                                                                                                        |
+| `groups` | Un élément par groupe de dés, dans l'ordre du texte : `count`, `sides`, `rolls` (valeur finale de chaque dé, dans l'ordre du tirage), `rerolledFrom` (pour chaque dé, sa première valeur s'il a été relancé, sinon `null`), `kept` (pour chaque dé, s'il compte), `subtotal` (somme des dés gardés) et `span` (position dans le texte) |
 
 ### Jet complet
 
@@ -176,7 +190,8 @@ fonction à utiliser pour lancer un jet saisi par un joueur ou par le MJ. Elle r
 Dans le texte de détail, les valeurs de chaque groupe sont écrites entre crochets juste après
 lui, avec les mêmes parenthèses que la forme canonique : `(1d6 [5] + 2) * 2 = 14`. Les dés
 écartés par `kh` ou `kl` sont écrits entre parenthèses, dans l'ordre du tirage :
-`4d6kh3 [6, (1), 5, 4] = 15`. L'interface peut aussi les signaler à partir de `groups[].kept`,
+`4d6kh3 [6, (1), 5, 4] = 15`. Un dé relancé est écrit avec sa première valeur, une flèche et sa
+valeur finale : `2d6ro2 [1→5, 4] = 9`, ou `2d20ro1kh1 [12, (1→3)] = 12` quand il est aussi écarté. L'interface peut aussi les signaler à partir de `groups[].kept`,
 par exemple en les barrant, avec un libellé « écarté » pour les lecteurs d'écran.
 
 Elle lève une `DiceSyntaxError` si la saisie est invalide, et une `DiceEvaluationError` si le
@@ -191,9 +206,12 @@ positivement (`1d20 + 5`, `2d6 + 1d4 - 1`). Le total vaut alors toujours la somm
 modificateur.
 
 Pour les autres expressions (`2d6 * 2`, `1d6 / 2`, `10 - 1d4`), et pour celles qui écartent des
-dés (`2d20kh1`, dont le dé écarté serait perdu), la fonction renvoie `null` :
-leur résultat ne se résume pas à « dés + modificateur ». Le format enregistré en base devra
-évoluer pour les accepter.
+dés (`2d20kh1`, dont le dé écarté serait perdu), la fonction renvoie `null` : leur résultat ne se
+résume pas à « dés + modificateur ». Le format enregistré en base devra évoluer pour les accepter.
+
+Les relances (`ro`) sont acceptées : seule la valeur finale de chaque dé est conservée, et le total
+vaut toujours la somme des dés plus le modificateur. L'information « ce dé a été relancé » n'est
+pas enregistrée.
 
 ### Erreur d'évaluation
 

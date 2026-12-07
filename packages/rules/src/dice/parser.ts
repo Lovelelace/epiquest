@@ -1,4 +1,10 @@
-import type { BinaryOperator, DiceExpression, DiceNode, KeepModifier } from "./ast.js";
+import type {
+  BinaryOperator,
+  DiceExpression,
+  DiceNode,
+  KeepModifier,
+  RerollModifier,
+} from "./ast.js";
 import { DiceSyntaxError } from "./errors.js";
 import { DIE_SIZES, isDieSize, MAX_CONSTANT, MAX_DICE_PER_GROUP } from "./limits.js";
 import { tokenize, type Token } from "./tokenizer.js";
@@ -20,7 +26,8 @@ const EXPECTED_OPERAND_NOT_NEGATION = `${EXPECTED_OPERAND} (pour une valeur nég
  * signed     = [ "-" ] primary         le moins unaire n'est permis qu'en tête d'expression
  *                                      ou juste après « ( » : `-1d4`, `2 * (-1)`
  * primary    = dice | number | "(" expression ")"
- * dice       = [ number ] "d" number [ keep ]
+ * dice       = [ number ] "d" number [ reroll ] [ keep ]
+ * reroll     = "ro" [ number ]            relancer une fois les dés de 1 à N (1 par défaut)
  * keep       = ("kh" | "kl") [ number ]   garder les plus hauts / les plus bas (1 par défaut)
  * ```
  *
@@ -224,14 +231,51 @@ class Parser {
       );
     }
 
+    const reroll = this.parseReroll(sides);
     const keep = this.parseKeep(count);
+    const misplaced = this.peek();
+    if (keep && misplaced.kind === "ro") {
+      throw this.unexpected(
+        misplaced,
+        "« ro » s'écrit avant « kh » ou « kl », car on relance avant de garder (par exemple 2d20ro1kh1)",
+      );
+    }
+    const end = keep?.span.end ?? reroll?.span.end ?? sidesToken.span.end;
     return {
       type: "dice",
       count,
       sides,
+      ...(reroll ? { reroll } : {}),
       ...(keep ? { keep } : {}),
-      span: { start, end: keep ? keep.span.end : sidesToken.span.end },
+      span: { start, end },
     };
+  }
+
+  /** reroll = "ro" [ number ] ; sans nombre, seuls les 1 sont relancés. */
+  private parseReroll(sides: number): RerollModifier | undefined {
+    const token = this.peek();
+    if (token.kind !== "ro") {
+      return undefined;
+    }
+    this.advance();
+
+    const thresholdToken = this.peek();
+    if (thresholdToken.kind !== "number") {
+      return { threshold: 1, span: token.span };
+    }
+    this.advance();
+
+    const threshold = thresholdToken.value;
+    const span = { start: token.span.start, end: thresholdToken.span.end };
+    if (threshold < 1 || threshold >= sides) {
+      throw new DiceSyntaxError(
+        "INVALID_REROLL_THRESHOLD",
+        `Valeur de relance impossible : ${threshold} sur un dé à ${sides} faces (position ${thresholdToken.span.start + 1}). Elle doit aller de 1 à ${sides - 1}.`,
+        span,
+        { threshold, sides, position: thresholdToken.span.start + 1 },
+      );
+    }
+    return { threshold, span };
   }
 
   /** keep = ("kh" | "kl") [ number ] ; sans nombre, un seul dé est gardé. */

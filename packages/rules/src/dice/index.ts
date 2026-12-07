@@ -4,6 +4,7 @@ export type {
   DiceExpression,
   DiceNode,
   KeepModifier,
+  RerollModifier,
   NegateNode,
   NumberNode,
 } from "./ast.js";

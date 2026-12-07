@@ -94,6 +94,12 @@ describe("tokenize", () => {
     it("donne à kh sa position sur deux caractères", () => {
       expect(tokenize("4d6kh3")[3]?.span).toEqual({ start: 3, end: 5 });
     });
+
+    it("reconnaît ro, en minuscules comme en majuscules", () => {
+      expect(kinds(tokenize("2d6ro2"))).toEqual([2, "d", 6, "ro", 2, "end"]);
+      expect(kinds(tokenize("1d20RO"))).toEqual([1, "d", 20, "ro", "end"]);
+      expect(kinds(tokenize("2d20ro1kh1"))).toEqual([2, "d", 20, "ro", 1, "kh", 1, "end"]);
+    });
   });
 
   describe("erreurs", () => {
@@ -145,6 +151,14 @@ describe("tokenize", () => {
       expect(error.code).toBe("INVALID_MODIFIER");
       expect(error.span).toEqual({ start: 3, end: 4 });
       expect(error.message).toContain("utilisez « kh »");
+    });
+  });
+  describe("modificateur r incomplet", () => {
+    it.each(["2d6r2", "2d6r", "2d6R1", "2d6rx"])("refuse « %s » en proposant ro", (input) => {
+      const error = errorOf(input);
+      expect(error.code).toBe("INVALID_MODIFIER");
+      expect(error.span).toEqual({ start: 3, end: 4 });
+      expect(error.message).toContain("utilisez « ro »");
     });
   });
 });
