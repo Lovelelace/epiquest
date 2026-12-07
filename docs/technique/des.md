@@ -326,7 +326,9 @@ une palette (d4, d6, d8, d10, d12, d20, d100), on règle un bonus de -30 à +30 
 d20, l'avantage ou le désavantage. Le bouton « Lancer les dés » envoie l'expression composée
 (`2d20kh1 + 1d6 + 3`, par exemple) au serveur, et les dés roulent sur le plateau pendant qu'il
 répond. Le composant `DiceRoller` reçoit la fonction de lancer en propriété, pour être réutilisé
-dans d'autres vues (celle du MJ, par exemple).
+dans d'autres vues (celle du MJ, par exemple) : il remplit le cadre que la vue lui donne, et
+`@/features/dice` exporte aussi ses briques (`DiceTray`, `DicePalette`, `RollResult`). Le README de
+`apps/web` montre comment les importer.
 
 ### Plateau 3D
 

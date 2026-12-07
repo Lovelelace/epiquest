@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
+import { useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from "react";
 import type { PhysicalResult } from "../palette";
 import { labelsShowing, type DieKind } from "../tray/polyhedra";
 import { motionSeed, runSimulation } from "../tray/run-simulation";
@@ -20,12 +20,16 @@ export interface DiceTrayProps {
   /** Dés posés sur le plateau en attendant le lancer. */
   kinds: DieKind[];
   ref?: Ref<DiceTrayHandle>;
+  /** Classes du cadre. Le plateau remplit ce cadre : c'est à la vue qui l'accueille de le dimensionner. */
+  className?: string;
+  /** Éléments posés par-dessus le plateau (bouton de lancer, total…). */
+  children?: ReactNode;
 }
 
 type Status = "loading" | "ready" | "unavailable";
 
 /** Plateau 3D où l'on voit rouler les dés. Purement visuel : le résultat est annoncé ailleurs. */
-export function DiceTray({ kinds, ref }: DiceTrayProps) {
+export function DiceTray({ kinds, ref, className = "", children }: DiceTrayProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<DiceScene | null>(null);
   const rollingRef = useRef(false);
@@ -106,19 +110,22 @@ export function DiceTray({ kinds, ref }: DiceTrayProps) {
     status === "loading"
       ? "Préparation du plateau…"
       : status === "unavailable"
-        ? "Le plateau 3D n'est pas disponible sur cet appareil : le résultat s'affiche en dessous."
+        ? "Le plateau 3D n'est pas disponible sur cet appareil : le résultat s'affiche à côté."
         : kinds.length === 0
           ? "Le plateau est vide : choisissez des dés."
           : null;
 
   return (
-    <div className="relative h-[420px] overflow-hidden rounded-2xl bg-[radial-gradient(ellipse_at_50%_25%,#2b3038_0%,#15181d_75%)]">
+    <div
+      className={`relative overflow-hidden bg-[radial-gradient(ellipse_at_50%_25%,#2b3038_0%,#15181d_75%)] ${className}`}
+    >
       <div ref={hostRef} className="absolute inset-0" aria-hidden="true" />
       {message ? (
-        <p className="pointer-events-none absolute inset-x-0 bottom-4 px-4 text-center text-emerald-50 [text-shadow:0_1px_3px_#000]">
+        <p className="pointer-events-none absolute inset-x-0 top-4 px-4 text-center text-emerald-50 [text-shadow:0_1px_3px_#000]">
           {message}
         </p>
       ) : null}
+      {children}
     </div>
   );
 }

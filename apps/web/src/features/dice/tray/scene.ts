@@ -158,17 +158,32 @@ export class DiceScene {
     this.renderer.domElement.style.height = "100%";
     const camera = this.camera;
     camera.aspect = width / height;
-    // Recule la caméra juste assez pour voir tout le plateau, quelle que soit sa forme.
-    const vertical = THREE.MathUtils.degToRad(camera.fov);
-    const horizontal = 2 * Math.atan(Math.tan(vertical / 2) * camera.aspect);
-    const distance =
-      Math.max(
-        (TRAY.width + 2.6) / 2 / Math.tan(horizontal / 2),
-        ((TRAY.depth + 2.6) / 2 / Math.tan(vertical / 2)) * 0.85,
-      ) * 1.02;
-    camera.position.copy(new THREE.Vector3(0, 0.86, 0.52).normalize().multiplyScalar(distance));
-    camera.lookAt(0, 0, 0.4);
-    camera.updateProjectionMatrix();
+    // Recule la caméra juste assez pour voir tout le plateau, bords compris, quelle que soit la
+    // forme du cadre. Le bas garde de la place pour le bouton de lancer posé par-dessus.
+    const half = { x: TRAY.width / 2 + 0.9, z: TRAY.depth / 2 + 0.9 };
+    const corners: THREE.Vector3[] = [];
+    for (const x of [-half.x, half.x]) {
+      for (const z of [-half.z, half.z]) {
+        for (const y of [-0.4, 1.1]) corners.push(new THREE.Vector3(x, y, z));
+      }
+    }
+    const direction = new THREE.Vector3(0, 0.86, 0.52).normalize();
+    const target = new THREE.Vector3(0, 0, 0.6);
+    let distance = 30;
+    for (let i = 0; i < 8; i += 1) {
+      camera.position.copy(target).addScaledVector(direction, distance);
+      camera.lookAt(target);
+      camera.updateMatrixWorld();
+      camera.updateProjectionMatrix();
+      let extent = 0;
+      for (const corner of corners) {
+        const p = corner.clone().project(camera);
+        extent = Math.max(extent, Math.abs(p.x) / 0.96, p.y / 0.92, -p.y / 0.8);
+      }
+      distance *= extent;
+    }
+    camera.position.copy(target).addScaledVector(direction, distance);
+    camera.lookAt(target);
   }
 
   private buildTray(): void {
