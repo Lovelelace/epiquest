@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { diceRollRequestSchema, MAX_ROLL_LABEL_LENGTH } from "./dice-rolls.js";
+import {
+  diceRollRequestSchema,
+  diceRollsQuerySchema,
+  MAX_DICE_ROLLS_PAGE,
+  MAX_ROLL_LABEL_LENGTH,
+} from "./dice-rolls.js";
 
 describe("diceRollRequestSchema", () => {
   it("accepte une expression seule ou avec un libellé", () => {
@@ -19,4 +24,18 @@ describe("diceRollRequestSchema", () => {
   ])("refuse %j", (request) => {
     expect(diceRollRequestSchema.safeParse(request).success).toBe(false);
   });
+});
+
+describe("diceRollsQuerySchema", () => {
+  it("donne 20 jets par défaut et lit le nombre depuis la requête", () => {
+    expect(diceRollsQuerySchema.parse({})).toEqual({ limit: 20 });
+    expect(diceRollsQuerySchema.parse({ limit: "5" })).toEqual({ limit: 5 });
+  });
+
+  it.each(["0", "-1", "2.5", "abc", String(MAX_DICE_ROLLS_PAGE + 1)])(
+    "refuse limit=%s",
+    (limit) => {
+      expect(diceRollsQuerySchema.safeParse({ limit }).success).toBe(false);
+    },
+  );
 });

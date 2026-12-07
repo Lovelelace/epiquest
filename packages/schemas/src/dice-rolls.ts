@@ -29,8 +29,9 @@ export const diceGroupRollSchema = z.object({
   span: spanSchema,
 });
 
-/** Jet lancé par le serveur. */
+/** Jet lancé par le serveur et enregistré dans l'historique. */
 export const diceRollSchema = z.object({
+  id: z.uuid(),
   /** Forme canonique : `2D6+3` devient `2d6 + 3`. */
   expression: z.string(),
   label: z.string().nullable(),
@@ -41,5 +42,14 @@ export const diceRollSchema = z.object({
   rolledAt: z.iso.datetime({ offset: true }),
 });
 
+/** Nombre maximal de jets renvoyés par `GET /dice/rolls`. */
+export const MAX_DICE_ROLLS_PAGE = 100;
+
+/** Paramètres de `GET /dice/rolls` : les `limit` derniers jets, du plus récent au plus ancien. */
+export const diceRollsQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(MAX_DICE_ROLLS_PAGE).default(20),
+});
+
+export type DiceRollsQuery = z.infer<typeof diceRollsQuerySchema>;
 export type DiceGroupRoll = z.infer<typeof diceGroupRollSchema>;
 export type DiceRoll = z.infer<typeof diceRollSchema>;

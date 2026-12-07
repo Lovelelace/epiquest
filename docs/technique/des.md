@@ -313,7 +313,9 @@ toujours les valeurs extrêmes.
 
 Le serveur lance les jets avec `POST /dice/rolls` (module `apps/server/src/features/dice/`). Il
 tire les dés lui-même avec `crypto.randomInt` et renvoie le résultat de `rollDice` : expression
-canonique, total, groupes et détail, plus le libellé et la date du jet. Une erreur du moteur est
+canonique, total, groupes et détail, plus l'identifiant, le libellé et la date du jet. Chaque jet
+est enregistré dans la table `dice_rolls`, et `GET /dice/rolls` renvoie les derniers, du plus
+récent au plus ancien. L'historique n'est pas encore rattaché à une campagne ni à un joueur. Une erreur du moteur est
 renvoyée en `400`, avec son code, son message et sa position (`details.span`). La route est
 décrite dans le README du serveur.
 
