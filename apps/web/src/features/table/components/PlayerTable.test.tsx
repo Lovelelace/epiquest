@@ -25,6 +25,11 @@ const renderView = (send: (event: string, payload: unknown) => Promise<TableAck>
   );
 
 describe("PlayerTable", () => {
+  it("donne aux joueurs la liste des murs qu'ils voient", () => {
+    renderView();
+    expect(screen.getByText("Mur entre les colonnes 1 et 2, ligne 1")).toBeDefined();
+  });
+
   it("ne propose que le lanceur de dés : aucune autre commande ne modifie la partie", () => {
     renderView();
     const roller = screen.getByRole("region", { name: "Lancer les dés" });

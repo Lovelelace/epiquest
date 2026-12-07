@@ -8,6 +8,7 @@ Toutes les évolutions notables sont consignées ici. Le format suit
 
 ### Ajouté
 
+- Murs sur la carte de la table (ADR 0004) : le MJ pose ou retire un mur au clic (côté de case le plus proche, mode « murs ») ou au clavier (zone de cases et côté), message `table:set-walls`. Un mur bloque le pas d'un jeton vers la case voisine, et un déplacement plus long sans chemin libre. La vue joueurs ne reçoit que les murs qui bordent une case révélée. Liste des murs en texte sur les deux vues ; murs de démonstration autour des ruines.
 - Avantage et désavantage sur les jets de la fiche de personnage (tests, sauvegardes, compétences, attaques, initiative), pour un jet à la fois.
 - Jets des joueurs depuis la vue joueurs (`table:player-roll`) : lanceur de dés 3D, jets toujours publics, résultat diffusé en direct au MJ et aux autres joueurs, avec une annonce pour les lecteurs d'écran.
 - Auteur de chaque jet de la table, affiché dans le journal des jets (« Joueur 1 · Initiative (1d20) : 14 »).

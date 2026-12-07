@@ -6,6 +6,7 @@ import { PlayerDiceRoller } from "./PlayerDiceRoller";
 import { PlayerTokenTable } from "./PlayerTokenTable";
 import { RollLog } from "./RollLog";
 import { TableMap } from "./TableMap";
+import { WallList } from "./WallList";
 
 /**
  * Vue joueurs. Le joueur peut lancer des dés (jets publics) ; aucune autre commande ne modifie la
@@ -55,6 +56,7 @@ export function PlayerTable({
               fog="opaque"
             />
             <PlayerTokenTable tokens={view.tokens} />
+            <WallList walls={view.map.walls} />
           </section>
           <PlayerDiceRoller campaignId={view.campaignId} send={send} />
           <section aria-labelledby="player-rolls-title" className="space-y-3">

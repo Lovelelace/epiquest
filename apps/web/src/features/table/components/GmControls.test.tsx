@@ -45,6 +45,31 @@ describe("GmControls", () => {
     });
   });
 
+  it("pose des murs sur un côté de chaque case d'une zone saisie au clavier", async () => {
+    const { send } = renderControls();
+    fireEvent.change(screen.getByLabelText("Ligne d'arrivée"), { target: { value: "2" } });
+    fireEvent.change(screen.getByLabelText("Côté des cases"), { target: { value: "east" } });
+    fireEvent.click(screen.getByRole("button", { name: "Poser les murs" }));
+    await waitFor(() => expect(send).toHaveBeenCalled());
+    expect(send).toHaveBeenCalledWith(TABLE_EVENTS.setWalls, {
+      campaignId: gmState.campaignId,
+      walls: [
+        { orientation: "vertical", column: 1, row: 0 },
+        { orientation: "vertical", column: 1, row: 1 },
+      ],
+      isPresent: true,
+    });
+    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("2 murs posés."));
+  });
+
+  it("n'envoie rien pour des murs sur le pourtour de la carte, et le dit", () => {
+    const { send } = renderControls();
+    fireEvent.change(screen.getByLabelText("Côté des cases"), { target: { value: "west" } });
+    fireEvent.click(screen.getByRole("button", { name: "Retirer les murs" }));
+    expect(send).not.toHaveBeenCalled();
+    expect(screen.getByRole("status").textContent).toContain("pourtour de la carte");
+  });
+
   it("envoie les nouveaux PV du jeton sélectionné", async () => {
     const { send } = renderControls();
     fireEvent.change(screen.getByLabelText("PV actuels (maximum 12)"), { target: { value: "4" } });

@@ -1,4 +1,5 @@
-import type { HealthStatus, PlayerTokenHealth, TokenKind } from "@epiquest/schemas";
+import type { CellSide } from "@epiquest/rules";
+import type { HealthStatus, PlayerTokenHealth, TokenKind, Wall } from "@epiquest/schemas";
 
 /** Libellés français de la table (CODE-08 : en attendant un système de traduction). */
 export const TOKEN_KIND_LABELS: Record<TokenKind, string> = {
@@ -33,4 +34,19 @@ export function tokenInitials(name: string): string {
     .slice(0, 2)
     .map((word) => word.charAt(0).toUpperCase())
     .join("");
+}
+
+export const CELL_SIDE_LABELS: Record<CellSide, string> = {
+  north: "Haut",
+  south: "Bas",
+  west: "Gauche",
+  east: "Droite",
+};
+
+/** Mur lisible par un humain : les deux cases qu'il sépare, comptées à partir de 1. */
+export function describeWall(wall: Wall): string {
+  if (wall.orientation === "vertical") {
+    return `entre les colonnes ${wall.column} et ${wall.column + 1}, ligne ${wall.row + 1}`;
+  }
+  return `entre les lignes ${wall.row} et ${wall.row + 1}, colonne ${wall.column + 1}`;
 }
