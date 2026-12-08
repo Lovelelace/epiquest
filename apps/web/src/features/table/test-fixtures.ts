@@ -6,7 +6,12 @@ export const CAMPAIGN_ID = "5e0c4a3b-2d1f-4e6a-9b8c-7d6e5f4a3b2c";
 export const playerView: PlayerTableView = {
   campaignId: CAMPAIGN_ID,
   revision: 3,
-  map: { name: "Clairière des ruines", columns: 4, rows: 3 },
+  map: {
+    name: "Clairière des ruines",
+    columns: 4,
+    rows: 3,
+    walls: [{ orientation: "vertical", column: 1, row: 0 }],
+  },
   tokens: [
     {
       id: "0d1e2f3a-4b5c-4d6e-8f70-81a2b3c4d5e1",

@@ -1,7 +1,7 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import axe from "axe-core";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { TableAck } from "@epiquest/schemas";
+import { TABLE_EVENTS, type TableAck } from "@epiquest/schemas";
 import { gmState } from "../test-fixtures";
 import { GmTable } from "./GmTable";
 
@@ -38,6 +38,56 @@ describe("GmTable", () => {
     renderGm();
     expect(screen.getByRole("row", { name: /Chef gobelin/ }).textContent).toContain("Non (caché)");
     expect(screen.getByText("Embusqué derrière les ruines.")).toBeDefined();
+  });
+
+  it("en mode murs, un clic sur une case pose le mur du côté cliqué et l'annonce", async () => {
+    const sendSpy = vi.fn<(event: string, payload: unknown) => Promise<TableAck>>(() =>
+      Promise.resolve({ ok: true }),
+    );
+    render(
+      <GmTable
+        state={gmState}
+        status="connected"
+        refusal={null}
+        playersViewHref={PLAYERS_HREF}
+        send={sendSpy}
+      />,
+    );
+    fireEvent.click(screen.getByLabelText("Pose ou retire le mur du côté le plus proche"));
+    // jsdom ne mesure pas les cases : le côté retenu est le haut.
+    fireEvent.click(screen.getByTestId("cell-1-1"));
+    await waitFor(() => expect(sendSpy).toHaveBeenCalled());
+    expect(sendSpy).toHaveBeenCalledWith(TABLE_EVENTS.setWalls, {
+      campaignId: gmState.campaignId,
+      walls: [{ orientation: "horizontal", column: 1, row: 1 }],
+      isPresent: true,
+    });
+    await waitFor(() =>
+      expect(screen.getByText("Mur posé entre les lignes 1 et 2, colonne 2.")).toBeDefined(),
+    );
+  });
+
+  it("en mode murs, refuse le pourtour de la carte sans rien envoyer", () => {
+    const sendSpy = vi.fn<(event: string, payload: unknown) => Promise<TableAck>>();
+    render(
+      <GmTable
+        state={gmState}
+        status="connected"
+        refusal={null}
+        playersViewHref={PLAYERS_HREF}
+        send={sendSpy}
+      />,
+    );
+    fireEvent.click(screen.getByLabelText("Pose ou retire le mur du côté le plus proche"));
+    fireEvent.click(screen.getByTestId("cell-0-0"));
+    expect(sendSpy).not.toHaveBeenCalled();
+    expect(screen.getByText(/pourtour de la carte est déjà fermé/)).toBeDefined();
+  });
+
+  it("donne la liste des murs en texte", () => {
+    renderGm();
+    expect(screen.getByText("Murs (1)")).toBeDefined();
+    expect(screen.getByText("Mur entre les colonnes 1 et 2, ligne 1")).toBeDefined();
   });
 
   it("signale les jets secrets autrement que par la couleur", () => {

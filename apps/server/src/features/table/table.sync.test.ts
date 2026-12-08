@@ -152,6 +152,40 @@ describe("TableGateway : synchronisation des actions du MJ", () => {
     expect(view.tokens.map((token) => token.id)).not.toContain(CHIEF.id);
   });
 
+  it("diffuse un mur posé dans la zone révélée, et rien pour un mur dans le brouillard", async () => {
+    const received = recordMessages(player);
+    // Case (11, 8) et ses voisines sont dans le brouillard : les joueurs ne doivent rien recevoir.
+    const hiddenWall = { orientation: "vertical", column: 11, row: 8 } as const;
+    expect(
+      await emitWithAck(gm, TABLE_EVENTS.setWalls, {
+        campaignId,
+        walls: [hiddenWall],
+        isPresent: true,
+      }),
+    ).toEqual({ ok: true });
+
+    const seenWall = { orientation: "horizontal", column: 0, row: 1 } as const;
+    const publicUpdate = playerViewAtRevision(player, 2);
+    await emitWithAck(gm, TABLE_EVENTS.setWalls, {
+      campaignId,
+      walls: [seenWall],
+      isPresent: true,
+    });
+    const view = await publicUpdate;
+    expect(received.map((message) => revisionOf(message.payload))).toEqual([2]);
+    expect(view.map.walls).toContainEqual(seenWall);
+    expect(view.map.walls).not.toContainEqual(hiddenWall);
+  });
+
+  it("refuse à un joueur de poser un mur", async () => {
+    const ack = await emitWithAck(player, TABLE_EVENTS.setWalls, {
+      campaignId,
+      walls: [{ orientation: "vertical", column: 1, row: 1 }],
+      isPresent: true,
+    });
+    expect(ack).toMatchObject({ ok: false, error: { code: "FORBIDDEN" } });
+  });
+
   it("refuse une action à un joueur", async () => {
     const ack = await emitWithAck(player, TABLE_EVENTS.moveToken, {
       campaignId,

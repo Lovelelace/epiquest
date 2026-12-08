@@ -1,4 +1,5 @@
-import { tableStateSchema, type GridPosition, type TableState } from "@epiquest/schemas";
+import { wallOnSide, type CellSide } from "@epiquest/rules";
+import { tableStateSchema, type GridPosition, type TableState, type Wall } from "@epiquest/schemas";
 import { DEMO_CAMPAIGN_ID } from "./campaign-membership.js";
 
 /** Zone révélée au départ : l'entrée de la clairière, en haut à gauche. */
@@ -12,6 +13,29 @@ function revealedRectangle(columns: number, rows: number): GridPosition[] {
   }));
 }
 
+/** Murs le long d'un côté de plusieurs cases. */
+function wallsAlong(side: CellSide, cells: readonly GridPosition[]): Wall[] {
+  return cells.map((cell) => wallOnSide(cell, side));
+}
+
+const cellsInColumn = (column: number, rows: readonly number[]): GridPosition[] =>
+  rows.map((row) => ({ column, row }));
+const cellsInRow = (row: number, columns: readonly number[]): GridPosition[] =>
+  columns.map((column) => ({ column, row }));
+
+/**
+ * Murs de la démo : un muret au bord de la zone révélée, que les joueurs voient dès le départ, et
+ * les ruines où se cache le chef gobelin (colonnes 9 à 11 et lignes 6 à 8 comptées à partir de 1, entrée à l'ouest), dans
+ * le brouillard et donc absentes de la vue joueurs tant qu'elles ne sont pas révélées.
+ */
+const DEMO_WALLS: Wall[] = [
+  ...wallsAlong("east", cellsInColumn(4, [1, 2])),
+  ...wallsAlong("north", cellsInRow(5, [8, 9, 10])),
+  ...wallsAlong("south", cellsInRow(7, [8, 9, 10])),
+  ...wallsAlong("west", cellsInColumn(8, [5, 7])),
+  ...wallsAlong("east", cellsInColumn(10, [5, 6, 7])),
+];
+
 /**
  * Table de démonstration, en attendant l'éditeur de cartes.
  * Elle contient volontairement des informations cachées (jeton caché, créature dans le
@@ -21,7 +45,7 @@ export function createDemoTableState(): TableState {
   return tableStateSchema.parse({
     campaignId: DEMO_CAMPAIGN_ID,
     revision: 0,
-    map: { name: "Clairière des ruines", columns: 12, rows: 9 },
+    map: { name: "Clairière des ruines", columns: 12, rows: 9, walls: DEMO_WALLS },
     tokens: [
       {
         id: "0d1e2f3a-4b5c-4d6e-8f70-81a2b3c4d5e1",

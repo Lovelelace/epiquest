@@ -18,6 +18,8 @@ export const MAX_GRID_SIZE = 100;
 export const MAX_ROLL_HISTORY = 50;
 /** Nombre maximal de cases modifiées par une seule action de brouillard. */
 export const MAX_FOG_CELLS_PER_ACTION = MAX_GRID_SIZE * MAX_GRID_SIZE;
+/** Nombre maximal de murs d'une carte : environ deux bords par case. */
+export const MAX_WALLS = 2 * MAX_GRID_SIZE * MAX_GRID_SIZE;
 
 const NAME_MAX_LENGTH = 120;
 const NOTES_MAX_LENGTH = 2000;
@@ -40,10 +42,25 @@ export const gridPositionSchema = z.strictObject({
     .max(MAX_GRID_SIZE - 1),
 });
 
+/** `vertical` : bord gauche de la case ; `horizontal` : bord haut (ADR 0004). */
+export const wallOrientationSchema = z.enum(["horizontal", "vertical"]);
+
+/**
+ * Mur sur le bord commun à deux cases voisines (ADR 0004). Les bornes de la carte sont vérifiées
+ * par l'action qui pose le mur : un mur sur le pourtour est refusé.
+ */
+export const wallSchema = z.strictObject({
+  orientation: wallOrientationSchema,
+  column: z.int().min(0).max(MAX_GRID_SIZE),
+  row: z.int().min(0).max(MAX_GRID_SIZE),
+});
+
 export const tableMapSchema = z.strictObject({
   name: z.string().trim().min(1).max(NAME_MAX_LENGTH),
   columns: z.int().min(1).max(MAX_GRID_SIZE),
   rows: z.int().min(1).max(MAX_GRID_SIZE),
+  /** Vide par défaut : un état enregistré avant l'arrivée des murs reste valide. */
+  walls: z.array(wallSchema).max(MAX_WALLS).default([]),
 });
 
 /** `character` : personnage joueur ; `creature` : monstre ou PNJ ; `object` : élément de décor. */
@@ -153,6 +170,7 @@ export const TABLE_EVENTS = {
   setFog: "table:set-fog",
   setTokenVisibility: "table:set-token-visibility",
   setHitPoints: "table:set-hit-points",
+  setWalls: "table:set-walls",
   roll: "table:roll",
   playerRoll: "table:player-roll",
   gmState: "table:state",
@@ -177,6 +195,13 @@ export const setFogMessageSchema = z.strictObject({
   campaignId: campaignIdSchema,
   cells: z.array(gridPositionSchema).min(1).max(MAX_FOG_CELLS_PER_ACTION),
   isRevealed: z.boolean(),
+});
+
+/** Client (MJ) → serveur : poser (`isPresent`) ou retirer des murs. */
+export const setWallsMessageSchema = z.strictObject({
+  campaignId: campaignIdSchema,
+  walls: z.array(wallSchema).min(1).max(MAX_WALLS),
+  isPresent: z.boolean(),
 });
 
 /** Client (MJ) → serveur : montrer ou cacher un jeton aux joueurs. */
@@ -221,6 +246,8 @@ export const tableErrorCodeSchema = z.enum([
   "NOT_JOINED",
   "TOKEN_NOT_FOUND",
   "OUT_OF_MAP",
+  "BLOCKED_BY_WALL",
+  "WALL_ON_MAP_EDGE",
   "NO_HIT_POINTS",
   "HIT_POINTS_ABOVE_MAXIMUM",
   "INVALID_DICE_NOTATION",
@@ -244,6 +271,8 @@ export type CampaignId = z.infer<typeof campaignIdSchema>;
 export type TokenId = z.infer<typeof tokenIdSchema>;
 export type TableAudience = z.infer<typeof tableAudienceSchema>;
 export type GridPosition = z.infer<typeof gridPositionSchema>;
+export type WallOrientation = z.infer<typeof wallOrientationSchema>;
+export type Wall = z.infer<typeof wallSchema>;
 export type TableMap = z.infer<typeof tableMapSchema>;
 export type TokenKind = z.infer<typeof tokenKindSchema>;
 export type HitPoints = z.infer<typeof hitPointsSchema>;
@@ -261,6 +290,7 @@ export type TableHandshake = z.infer<typeof tableHandshakeSchema>;
 export type JoinTableMessage = z.infer<typeof joinTableMessageSchema>;
 export type MoveTokenMessage = z.infer<typeof moveTokenMessageSchema>;
 export type SetFogMessage = z.infer<typeof setFogMessageSchema>;
+export type SetWallsMessage = z.infer<typeof setWallsMessageSchema>;
 export type SetTokenVisibilityMessage = z.infer<typeof setTokenVisibilityMessageSchema>;
 export type SetHitPointsMessage = z.infer<typeof setHitPointsMessageSchema>;
 export type RollMessage = z.infer<typeof rollMessageSchema>;

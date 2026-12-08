@@ -1,8 +1,9 @@
 "use client";
 
+import { CELL_SIDES, isInteriorWall, wallOnSide, type CellSide } from "@epiquest/rules";
 import { TABLE_EVENTS, type GridPosition, type TableAck, type TableState } from "@epiquest/schemas";
 import { useId, useState, type FormEvent, type KeyboardEvent } from "react";
-import { describePosition } from "../labels";
+import { CELL_SIDE_LABELS, describePosition } from "../labels";
 
 export type SendAction = (event: string, payload: unknown) => Promise<TableAck>;
 
@@ -77,6 +78,29 @@ export function GmControls({ state, send }: { state: TableState; send: SendActio
       TABLE_EVENTS.setFog,
       { cells, isRevealed },
       `${cells.length} cases ${isRevealed ? "révélées" : "recouvertes"}.`,
+    );
+  }
+
+  function onWalls(form: HTMLFormElement | null, isPresent: boolean): void {
+    if (form === null || !form.reportValidity()) return;
+    const data = new FormData(form);
+    const side = data.get("side") as CellSide;
+    const cells = rectangle(
+      { column: Number(data.get("wallFromColumn")) - 1, row: Number(data.get("wallFromRow")) - 1 },
+      { column: Number(data.get("wallToColumn")) - 1, row: Number(data.get("wallToRow")) - 1 },
+    );
+    // Les côtés sur le pourtour sont ignorés : le bord de la carte est déjà fermé (ADR 0004).
+    const walls = cells
+      .map((cell) => wallOnSide(cell, side))
+      .filter((wall) => isInteriorWall(wall, state.map));
+    if (walls.length === 0) {
+      setFeedback("Aucun mur à modifier : ce côté de la zone est le pourtour de la carte.");
+      return;
+    }
+    void run(
+      TABLE_EVENTS.setWalls,
+      { walls, isPresent },
+      `${walls.length} ${walls.length > 1 ? "murs" : "mur"} ${isPresent ? "posé" : "retiré"}${walls.length > 1 ? "s" : ""}.`,
     );
   }
 
@@ -202,6 +226,62 @@ export function GmControls({ state, send }: { state: TableState; send: SendActio
             onClick={(event) => onFog(event.currentTarget.form, false)}
           >
             Recouvrir la zone
+          </button>
+        </div>
+      </form>
+
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          onWalls(event.currentTarget, true);
+        }}
+        className="space-y-2"
+        aria-labelledby={`${ids}-walls`}
+      >
+        <h3 id={`${ids}-walls`} className="font-medium">
+          Murs (sur un côté de chaque case d&apos;une zone, comptée à partir de 1)
+        </h3>
+        <div className="flex flex-wrap items-end gap-2">
+          {(
+            [
+              ["wallFromColumn", "Colonne de départ", state.map.columns],
+              ["wallFromRow", "Ligne de départ", state.map.rows],
+              ["wallToColumn", "Colonne d'arrivée", state.map.columns],
+              ["wallToRow", "Ligne d'arrivée", state.map.rows],
+            ] as const
+          ).map(([name, label, maximum]) => (
+            <label key={name} className="flex flex-col gap-1">
+              {label}
+              <input
+                name={name}
+                type="number"
+                min={1}
+                max={maximum}
+                required
+                defaultValue={1}
+                className={`${FIELD} w-24`}
+              />
+            </label>
+          ))}
+          <label className="flex flex-col gap-1">
+            Côté des cases
+            <select name="side" defaultValue="east" className={FIELD}>
+              {CELL_SIDES.map((side) => (
+                <option key={side} value={side}>
+                  {CELL_SIDE_LABELS[side]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button type="submit" className={BUTTON}>
+            Poser les murs
+          </button>
+          <button
+            type="button"
+            className={BUTTON}
+            onClick={(event) => onWalls(event.currentTarget.form, false)}
+          >
+            Retirer les murs
           </button>
         </div>
       </form>
