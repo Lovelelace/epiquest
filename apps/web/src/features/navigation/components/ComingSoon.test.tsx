@@ -6,18 +6,18 @@ import { ComingSoon } from "./ComingSoon";
 
 afterEach(cleanup);
 
-describe("Page « bientôt disponible »", () => {
-  it("dit ce que fera la page et renvoie vers son issue", () => {
+describe('"Coming soon" page', () => {
+  it("says what the page will do and links to its issue", () => {
     render(<ComingSoon entry={menuEntry("/combat")} />);
     expect(screen.getByRole("heading", { level: 1, name: "Combat" })).toBeDefined();
-    expect(screen.getByText("Bientôt disponible")).toBeDefined();
-    expect(screen.getByRole("link", { name: "l'issue #104" }).getAttribute("href")).toBe(
+    expect(screen.getByText("Coming soon")).toBeDefined();
+    expect(screen.getByRole("link", { name: "issue #104" }).getAttribute("href")).toBe(
       "https://github.com/Lovelelace/epiquest/issues/104",
     );
   });
 
-  it("ne présente aucune violation d'accessibilité détectable automatiquement", async () => {
-    const { container } = render(<ComingSoon entry={menuEntry("/bestiaire")} />);
+  it("has no automatically detectable accessibility violations", async () => {
+    const { container } = render(<ComingSoon entry={menuEntry("/bestiary")} />);
     const results = await axe.run(container);
     expect(results.violations).toEqual([]);
   });

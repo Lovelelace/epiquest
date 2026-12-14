@@ -6,7 +6,7 @@ import { rollDice } from "./roll.js";
 const roll = (input: string, ...values: number[]) => rollDice(input, createSequenceRandom(values));
 
 describe("rollDice", () => {
-  it("donne l'expression canonique, le total, les groupes et le détail", () => {
+  it("gives the canonical expression, the total, the groups and the detail", () => {
     expect(roll("2D6+3", 3, 5)).toEqual({
       expression: "2d6 + 3",
       total: 11,
@@ -25,7 +25,7 @@ describe("rollDice", () => {
     });
   });
 
-  describe("détail", () => {
+  describe("detail", () => {
     it.each([
       ["d20", [12], "1d20 [12] = 12"],
       ["1d20 + 5", [12], "1d20 [12] + 5 = 17"],
@@ -43,26 +43,26 @@ describe("rollDice", () => {
       ["1d20ro1 + 3", [1, 1], "1d20ro1 [1→1] + 3 = 4"],
       ["2d20ro1kh1", [1, 15, 9], "2d20ro1kh1 [1→15, (9)] = 15"],
       ["2d20ro1kh1", [12, 1, 3], "2d20ro1kh1 [12, (1→3)] = 12"],
-    ])("écrit « %s » avec les dés %j sous la forme « %s »", (input, values, detail) => {
+    ])('writes "%s" with dice %j as "%s"', (input, values, detail) => {
       expect(roll(input, ...values).detail).toBe(detail);
     });
 
-    it("place chaque résultat sous son groupe, même quand la priorité change l'ordre de calcul", () => {
+    it("places each result under its group, even when precedence changes the computation order", () => {
       expect(roll("1d4 + 1d6 * 2", 2, 6).detail).toBe("1d4 [2] + 1d6 [6] * 2 = 14");
     });
   });
 
-  it("donne le même jet avec la même graine", () => {
+  it("gives the same roll with the same seed", () => {
     expect(rollDice("10d20+4d6", createSeededRandom(5))).toEqual(
       rollDice("10d20+4d6", createSeededRandom(5)),
     );
   });
 
-  it("transmet les erreurs de saisie", () => {
+  it("passes input errors through", () => {
     expect(() => roll("2d7")).toThrow(DiceSyntaxError);
   });
 
-  it("transmet les erreurs de jet", () => {
+  it("passes roll errors through", () => {
     expect(() => roll("1d6/0", 3)).toThrow(DiceEvaluationError);
   });
 });

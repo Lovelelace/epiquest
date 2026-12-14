@@ -1,23 +1,23 @@
 name: Bug
-description: Signaler un comportement incorrect
+description: Report incorrect behavior
 labels: [bug]
 body:
   - type: textarea
     id: description
     attributes:
       label: Description
-      description: Ce qui se passe et ce qui était attendu.
+      description: What happens and what was expected.
     validations:
       required: true
   - type: textarea
     id: steps
     attributes:
-      label: Étapes pour reproduire
-      placeholder: "1. Aller sur…\n2. Cliquer sur…\n3. Voir l'erreur"
+      label: Steps to reproduce
+      placeholder: "1. Go to…\n2. Click on…\n3. See the error"
     validations:
       required: true
   - type: input
     id: environment
     attributes:
-      label: Environnement
-      placeholder: Navigateur, OS, version de l'app mobile
+      label: Environment
+      placeholder: Browser, OS, mobile app version

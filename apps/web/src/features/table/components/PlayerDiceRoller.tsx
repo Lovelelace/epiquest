@@ -6,19 +6,19 @@ import { rollAsPlayer } from "../table-roll";
 import type { SendAction } from "./GmControls";
 
 /**
- * Lanceur de dés d'un joueur : le plateau 3D de `/des`, branché sur la table. Le joueur voit ses dés
- * rouler ; tout le monde reçoit le résultat dans le journal des jets.
+ * A player's dice roller: the 3D tray from `/dice`, wired to the table. The player sees their dice
+ * roll; everyone receives the result in the roll log.
  */
 export function PlayerDiceRoller({ campaignId, send }: { campaignId: string; send: SendAction }) {
   const id = useId();
   const roll = useMemo(() => rollAsPlayer(send, campaignId), [send, campaignId]);
   return (
-    <section aria-labelledby={`${id}-titre`} className="space-y-3">
-      <h2 id={`${id}-titre`} className="text-xl font-semibold">
-        Lancer les dés
+    <section aria-labelledby={`${id}-title`} className="space-y-3">
+      <h2 id={`${id}-title`} className="text-xl font-semibold">
+        Roll the dice
       </h2>
       <p className="text-sm text-slate-700">
-        Vos jets sont publics : le MJ et les autres joueurs voient leur résultat.
+        Your rolls are public: the GM and the other players see their result.
       </p>
       <div className="h-[680px] overflow-hidden rounded-2xl">
         <DiceRoller roll={roll} />

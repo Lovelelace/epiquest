@@ -1,25 +1,25 @@
 # @epiquest/schemas
 
-Contrats de données partagés entre le serveur, le web et le mobile (règles DATA-01 à DATA-04).
-Chaque schéma est écrit avec [zod](https://zod.dev) ; les types TypeScript en sont déduits avec
-`z.infer`, jamais réécrits à la main.
+Data contracts shared by the server, the web app and the mobile app (rules DATA-01 to DATA-04).
+Each schema is written with [zod](https://zod.dev); TypeScript types are inferred from them with
+`z.infer`, never rewritten by hand.
 
-## Organisation
+## Organization
 
-- Un fichier par domaine : `src/<feature>.ts` (par exemple `src/characters.ts`), avec ses tests
+- One file per domain: `src/<feature>.ts` (for example `src/characters.ts`), with its tests
   `src/<feature>.test.ts`.
-- Tout ce qui est public est réexporté par `src/index.ts`. Les autres paquets et apps
-  n'importent que `@epiquest/schemas`.
-- Une modification d'un schéma passe par une PR dédiée (DATA-03).
+- Everything public is re-exported by `src/index.ts`. Other packages and apps only import
+  `@epiquest/schemas`.
+- A schema change goes through a dedicated PR (DATA-03).
 
-## Format des effets
+## Effects format
 
-`actionEffectsSchema` décrit ce que fait un sort, une capacité ou une attaque quand on l'utilise.
-Choix et limites : [ADR 0003](../../docs/adr/0003-format-des-effets.md). Exemples testés :
+`actionEffectsSchema` describes what a spell, a feature or an attack does when used. Choices and
+limits: [ADR 0003](../../docs/adr/0003-effects-format.md). Tested examples:
 `src/fixtures/effects.ts`.
 
 ```ts
-// Fireball : sauvegarde de Dextérité, 8d6 feu (+1d6 par niveau d'emplacement), moitié si réussite.
+// Fireball: Dexterity saving throw, 8d6 fire (+1d6 per slot level), half on a success.
 const fireball: ActionEffectsInput = {
   activation: "action",
   range: 150,
@@ -35,21 +35,21 @@ const fireball: ActionEffectsInput = {
 };
 ```
 
-| Effet             | Rôle                                                                    |
-| ----------------- | ----------------------------------------------------------------------- |
-| `attack`          | Jet d'attaque ; `onHit` et `onMiss` listent les conséquences            |
-| `saving_throw`    | Jet de sauvegarde imposé ; `onFail`, `onSuccess`, `halfDamageOnSuccess` |
-| `damage`          | Dégâts en dés, type de dégâts, dés par niveau d'emplacement             |
-| `healing`         | Soins en dés, modificateur de caractéristique facultatif                |
-| `apply_condition` | Applique un état du SRD, avec durée et sauvegarde répétée               |
-| `modifier`        | Bonus ou malus (CA, attaque, dégâts, sauvegarde, test, vitesse)         |
+| Effect            | Role                                                              |
+| ----------------- | ----------------------------------------------------------------- |
+| `attack`          | Attack roll; `onHit` and `onMiss` list the consequences           |
+| `saving_throw`    | Forced saving throw; `onFail`, `onSuccess`, `halfDamageOnSuccess` |
+| `damage`          | Damage in dice, damage type, dice per slot level                  |
+| `healing`         | Healing in dice, optional ability modifier                        |
+| `apply_condition` | Applies an SRD condition, with duration and repeated saving throw |
+| `modifier`        | Bonus or penalty (AC, attack, damage, saving throw, check, speed) |
 
-Les dés sont écrits dans la notation du moteur de dés (`diceNotationSchema` : `2d6 + 3`,
-`2d20kh1`…), validée par l'analyseur du moteur lui-même (`parseDiceExpression`).
+Dice are written in the dice engine notation (`diceNotationSchema`: `2d6 + 3`, `2d20kh1`…),
+validated by the engine's own parser (`parseDiceExpression`).
 
-## Commandes
+## Commands
 
 ```bash
 pnpm --filter @epiquest/schemas test         # tests
-pnpm --filter @epiquest/schemas build        # compile vers dist/
+pnpm --filter @epiquest/schemas build        # compiles to dist/
 ```

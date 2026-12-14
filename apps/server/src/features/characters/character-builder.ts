@@ -17,7 +17,7 @@ import {
 import { z } from "zod";
 import { isShield, itemWeight, mapArmor, type SrdEntry } from "./srd-mapping.js";
 
-/** Choix définitifs d'un personnage créé, enregistrés en base (`characters.choices`). */
+/** Final choices of a created character, stored in the database (`characters.choices`). */
 export const storedChoicesSchema = z.object({
   abilityMethod: z.enum(["point-buy", "standard-array", "rolled"]),
   baseAbilityScores: z.object({
@@ -54,7 +54,7 @@ export interface CharacterRecord {
   updatedAt: Date;
 }
 
-/** Données SRD nécessaires pour afficher un personnage. */
+/** SRD data needed to display a character. */
 export interface CharacterReferences {
   species: SrdEntry;
   speciesData: SpeciesData;
@@ -83,7 +83,7 @@ function equipped(state: CharacterState, references: CharacterReferences) {
     });
 }
 
-/** Entrée du moteur de règles à partir du personnage enregistré et de l'état courant. */
+/** Rules engine input built from the stored character and the current state. */
 export function toBuild(record: CharacterRecord, references: CharacterReferences): CharacterBuild {
   const worn = equipped(record.state, references);
   const armor = worn.map((entry) => mapArmor(entry.data)).find((data) => data !== null) ?? null;
@@ -93,7 +93,7 @@ export function toBuild(record: CharacterRecord, references: CharacterReferences
     species: references.speciesData,
     baseAbilityScores: record.choices.baseAbilityScores,
     abilityBonuses: record.choices.abilityBonuses as AbilityBonus[],
-    skillProficiencies: record.choices.skillProficiencies as Skill[], // validés à la création
+    skillProficiencies: record.choices.skillProficiencies as Skill[], // validated at creation
     skillExpertise: record.choices.expertise as Skill[],
     hitPointGains: record.choices.hitPointGains,
     armor,
@@ -114,7 +114,7 @@ function signed(value: number): string {
   return value >= 0 ? `+ ${value}` : `- ${Math.abs(value)}`;
 }
 
-/** Attaques des armes équipées : bonus d'attaque et dégâts, Force ou Dextérité selon l'arme. */
+/** Equipped weapon attacks: attack bonus and damage, Strength or Dexterity per weapon. */
 export function weaponAttacks(
   state: CharacterState,
   references: CharacterReferences,
@@ -143,7 +143,7 @@ function named(entry: SrdEntry): { slug: string; name: string } {
   return { slug: entry.slug, name: entry.name };
 }
 
-/** Fiche complète renvoyée au client, statistiques calculées par le moteur. */
+/** Full sheet returned to the client, with statistics computed by the engine. */
 export function toCharacter(record: CharacterRecord, references: CharacterReferences): Character {
   const statistics = deriveStatistics(toBuild(record, references));
   const progression = classProgression(references.classData.index);
@@ -176,7 +176,7 @@ export function toCharacter(record: CharacterRecord, references: CharacterRefere
   });
 }
 
-/** Objet d'inventaire à partir d'une entrée du SRD ; armures, boucliers et armes sont équipés. */
+/** Inventory item from an SRD entry; armor, shields and weapons are equipped. */
 export function inventoryItem(entry: SrdEntry, quantity: number): InventoryItem {
   const isWearable =
     mapArmor(entry.data) !== null || isShield(entry.data) || "weapon_range" in entry.data;

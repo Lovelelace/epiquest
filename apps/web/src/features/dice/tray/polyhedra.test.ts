@@ -16,7 +16,7 @@ import {
 const SHAPES: DieShape[] = [4, 6, 8, 10, 12, 20];
 const KINDS: DieKind[] = [4, 6, 8, 10, 12, 20, "pct"];
 
-/** Nombre de faces, de sommets et de rotations de chaque dé. */
+/** Number of faces, vertices and rotations of each die. */
 const EXPECTED: Record<DieShape, { faces: number; vertices: number; rotations: number }> = {
   4: { faces: 4, vertices: 4, rotations: 12 },
   6: { faces: 6, vertices: 8, rotations: 24 },
@@ -36,13 +36,13 @@ function opposite(shape: DieShape, face: number): number {
 }
 
 describe("polyhedron", () => {
-  it.each(SHAPES)("d%i a le bon nombre de faces et de sommets", (shape) => {
+  it.each(SHAPES)("d%i has the right number of faces and vertices", (shape) => {
     const { faces, vertices } = polyhedron(shape);
     expect(faces).toHaveLength(EXPECTED[shape].faces);
     expect(vertices).toHaveLength(EXPECTED[shape].vertices);
   });
 
-  it.each(SHAPES)("d%i a toutes ses rotations, chacune échangeant ses faces", (shape) => {
+  it.each(SHAPES)("d%i has all its rotations, each permuting its faces", (shape) => {
     const found = symmetries(shape);
     expect(found).toHaveLength(EXPECTED[shape].rotations);
     for (const symmetry of found) {
@@ -53,7 +53,7 @@ describe("polyhedron", () => {
 });
 
 describe("standardLabels", () => {
-  it.each(KINDS)("le dé %s porte chaque valeur une seule fois", (kind) => {
+  it.each(KINDS)("die %s carries each value exactly once", (kind) => {
     const labels = standardLabels(kind);
     expect(new Set(labels).size).toBe(labels.length);
   });
@@ -65,7 +65,7 @@ describe("standardLabels", () => {
     [20, 21],
     [10, 9],
     ["pct", 90],
-  ] as const)("les faces opposées du dé %s font %i", (kind, sum) => {
+  ] as const)("opposite faces of die %s add up to %i", (kind, sum) => {
     const labels = standardLabels(kind);
     labels.forEach((label, face) => {
       expect(Number(label) + Number(labels[opposite(shapeOf(kind), face)])).toBe(sum);
@@ -74,7 +74,7 @@ describe("standardLabels", () => {
 });
 
 describe("labelsShowing", () => {
-  it.each(KINDS)("le dé %s peut montrer chaque valeur sur chaque face, sans doublon", (kind) => {
+  it.each(KINDS)("die %s can show each value on each face, without duplicates", (kind) => {
     const standard = standardLabels(kind);
     for (let top = 0; top < standard.length; top += 1) {
       for (const label of standard) {
@@ -85,14 +85,14 @@ describe("labelsShowing", () => {
     }
   });
 
-  it("garde la somme des faces opposées du d20", () => {
+  it("keeps the opposite-face sums of the d20", () => {
     const labels = labelsShowing(20, 7, "20");
     labels.forEach((label, face) => {
       expect(Number(label) + Number(labels[opposite(20, face)])).toBe(21);
     });
   });
 
-  it("propose plusieurs numérotations pour une même face", () => {
+  it("offers several numberings for the same face", () => {
     const counts: number[] = [];
     labelsShowing(20, 0, "17", (count) => {
       counts.push(count);
@@ -102,8 +102,8 @@ describe("labelsShowing", () => {
     expect(labelsShowing(20, 0, "17", () => 2)).not.toEqual(labelsShowing(20, 0, "17", () => 0));
   });
 
-  it("refuse une valeur absente du dé", () => {
-    expect(() => labelsShowing(6, 0, "7")).toThrow("n'a pas de face « 7 »");
+  it("rejects a value the die does not have", () => {
+    expect(() => labelsShowing(6, 0, "7")).toThrow('has no "7" face');
   });
 });
 
@@ -116,21 +116,21 @@ describe("labelForValue", () => {
     [10, 10, "0"],
     [10, 100, "0"],
     [20, 20, "20"],
-  ] as const)("le dé %s affiche %i comme « %s »", (kind, value, label) => {
+  ] as const)('die %s shows %i as "%s"', (kind, value, label) => {
     expect(labelForValue(kind, value)).toBe(label);
   });
 });
 
 describe("upward", () => {
-  it("trouve la face du haut sans rotation", () => {
+  it("finds the top face without rotation", () => {
     const { faces } = polyhedron(6);
     const top = faces.findIndex((face) => face.normal[1] > 0.99);
     expect(upward(6, [0, 0, 0, 1])).toEqual({ index: top, alignment: expect.closeTo(1, 6) });
   });
 
-  it("lit le d4 au sommet du haut", () => {
+  it("reads the d4 at its top vertex", () => {
     expect(readsVertex(4)).toBe(true);
-    // Une rotation qui amène le sommet (1, 1, 1) vers le haut.
+    // A rotation that brings vertex (1, 1, 1) to the top.
     const axis = [-1 / Math.SQRT2, 0, 1 / Math.SQRT2];
     const angle = Math.acos(1 / Math.sqrt(3));
     const s = Math.sin(angle / 2);

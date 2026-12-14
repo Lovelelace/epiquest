@@ -5,7 +5,7 @@ const limiterAt = (clock: { now: number }) =>
   new AttemptLimiter({ max: 2, windowMs: 1000 }, () => clock.now);
 
 describe("AttemptLimiter", () => {
-  it("permet `max` tentatives, puis refuse avec le temps restant", () => {
+  it("allows `max` attempts, then refuses with the remaining time", () => {
     const clock = { now: 0 };
     const limiter = limiterAt(clock);
     expect(limiter.hit("ip")).toEqual({ allowed: true });
@@ -14,14 +14,14 @@ describe("AttemptLimiter", () => {
     expect(limiter.hit("ip")).toEqual({ allowed: false, retryAfterMs: 600 });
   });
 
-  it("compte chaque clé à part", () => {
+  it("counts each key separately", () => {
     const limiter = limiterAt({ now: 0 });
     limiter.hit("a");
     limiter.hit("a");
     expect(limiter.hit("b")).toEqual({ allowed: true });
   });
 
-  it("repart de zéro à la fin de la fenêtre", () => {
+  it("starts over at the end of the window", () => {
     const clock = { now: 0 };
     const limiter = limiterAt(clock);
     limiter.hit("ip");
@@ -30,7 +30,7 @@ describe("AttemptLimiter", () => {
     expect(limiter.hit("ip")).toEqual({ allowed: true });
   });
 
-  it("oublie une clé remise à zéro", () => {
+  it("forgets a key that was reset", () => {
     const limiter = limiterAt({ now: 0 });
     limiter.hit("ip");
     limiter.hit("ip");

@@ -9,14 +9,14 @@ interface SpellsStepProps {
   update: (choices: Partial<DraftChoices>) => void;
 }
 
-/** Étape des sorts : sorts mineurs et sorts de la liste de la classe, au niveau accessible. */
+/** Spells step: cantrips and spells from the class list, at the available level. */
 export function SpellsStep({ draft, update }: SpellsStepProps) {
   const { options, error } = useCreationOptions(draft.id, "spells");
   if (error) return <p role="alert">{error}</p>;
-  if (!options) return <p>Chargement des sorts…</p>;
+  if (!options) return <p>Loading spells…</p>;
   const spellcasting = options.spellcasting;
   if (!spellcasting || (spellcasting.cantripsKnown === 0 && spellcasting.maxSpells === 0)) {
-    return <p>Votre classe ne lance pas de sorts au niveau 1 : passez à l&apos;étape suivante.</p>;
+    return <p>Your class does not cast spells at level 1: move on to the next step.</p>;
   }
   const toOption = (spell: { slug: string; name: string }) => ({
     value: spell.slug,
@@ -27,8 +27,8 @@ export function SpellsStep({ draft, update }: SpellsStepProps) {
     <div className="grid gap-6">
       {spellcasting.cantripsKnown > 0 && (
         <CheckboxGroup
-          legend="Sorts mineurs"
-          hint={`Choisissez ${spellcasting.cantripsKnown} sorts mineurs`}
+          legend="Cantrips"
+          hint={`Choose ${spellcasting.cantripsKnown} cantrips`}
           options={spellcasting.spellList.filter((spell) => spell.level === 0).map(toOption)}
           selected={draft.choices.cantrips}
           max={spellcasting.cantripsKnown}
@@ -37,8 +37,8 @@ export function SpellsStep({ draft, update }: SpellsStepProps) {
       )}
       {spellcasting.maxSpells > 0 && (
         <CheckboxGroup
-          legend="Sorts du 1er niveau"
-          hint={`Choisissez jusqu'à ${spellcasting.maxSpells} sorts`}
+          legend="1st-level spells"
+          hint={`Choose up to ${spellcasting.maxSpells} spells`}
           options={spellcasting.spellList.filter((spell) => spell.level > 0).map(toOption)}
           selected={draft.choices.spells}
           max={spellcasting.maxSpells}

@@ -17,10 +17,10 @@ import { SESSION_DURATION_MS } from "./session-token.js";
 
 let app: INestApplication;
 let client: PGlite;
-/** Horloge commune aux sessions et aux limiteurs : chaque test peut l'avancer. */
+/** Clock shared by sessions and limiters: each test can move it forward. */
 const clock = { now: Date.parse("2026-12-14T10:00:00Z") };
 const newLimiters = () => createAuthLimiters(() => clock.now);
-/** Objet injecté une seule fois : chaque test remplace ses compteurs par des neufs. */
+/** Object injected only once: each test replaces its counters with fresh ones. */
 const limiters: AuthLimiters = newLimiters();
 
 const config: AppConfig = {
@@ -62,11 +62,11 @@ const http = () => request(app.getHttpServer());
 
 const lea = { email: "Lea@Example.com", displayName: "Léa", password: "correct horse battery" };
 
-/** Cookie de session posé par une réponse (`epiquest_session=...`), sans ses attributs. */
+/** Session cookie set by a response (`epiquest_session=...`), without its attributes. */
 function sessionCookie(response: request.Response): string {
   const cookies = ([] as string[]).concat(response.headers["set-cookie"] ?? []);
   const cookie = cookies.find((value) => value.startsWith("epiquest_session="));
-  if (!cookie) throw new Error("Pas de cookie de session dans la réponse");
+  if (!cookie) throw new Error("No session cookie in the response");
   return cookie.split(";")[0] ?? "";
 }
 
@@ -78,7 +78,7 @@ const me = (cookie?: string) => {
 };
 
 describe("POST /auth/register", () => {
-  it("crée le compte, ouvre la session et ne renvoie jamais le mot de passe", async () => {
+  it("creates the account, opens the session and never returns the password", async () => {
     const response = await register();
     expect(response.status).toBe(201);
     expect(response.body).toEqual({
@@ -90,7 +90,7 @@ describe("POST /auth/register", () => {
     expect(JSON.stringify(response.body)).not.toContain(lea.password);
   });
 
-  it("pose un cookie de session HttpOnly, Secure et SameSite=Lax (SEC-05)", async () => {
+  it("sets an HttpOnly, Secure, SameSite=Lax session cookie (SEC-05)", async () => {
     const cookie = String((await register()).headers["set-cookie"]);
     expect(cookie).toMatch(/HttpOnly/);
     expect(cookie).toMatch(/Secure/);
@@ -98,7 +98,7 @@ describe("POST /auth/register", () => {
     expect(cookie).toMatch(/Max-Age=2592000/);
   });
 
-  it("ne garde que l'empreinte argon2id du mot de passe et du jeton (SEC-04)", async () => {
+  it("stores only the argon2id hash of the password and of the token (SEC-04)", async () => {
     const cookie = sessionCookie(await register());
     const token = cookie.slice("epiquest_session=".length);
     const { rows: users } = await client.query<{ password_hash: string }>(
@@ -111,26 +111,26 @@ describe("POST /auth/register", () => {
     expect(sessions[0]?.token_hash).not.toBe(token);
   });
 
-  it("refuse une adresse déjà prise, quelle que soit la casse", async () => {
+  it("rejects an address already taken, whatever its case", async () => {
     await register();
     const response = await register({ ...lea, email: "LEA@example.com" });
     expect(response.status).toBe(409);
     expect(response.body).toMatchObject({ code: "EMAIL_TAKEN" });
   });
 
-  it("refuse un mot de passe trop court sans le recopier dans l'erreur", async () => {
-    const response = await register({ ...lea, password: "court" });
+  it("rejects a password that is too short without echoing it in the error", async () => {
+    const response = await register({ ...lea, password: "short" });
     expect(response.status).toBe(400);
     expect(response.body).toMatchObject({ code: "INVALID_INPUT" });
     expect(response.body.details).toHaveProperty("password");
-    expect(JSON.stringify(response.body)).not.toContain("court");
+    expect(JSON.stringify(response.body)).not.toContain("short");
   });
 
-  it("limite les inscriptions par adresse IP (SEC-06)", async () => {
+  it("rate-limits sign-ups per IP address (SEC-06)", async () => {
     for (let index = 0; index < 5; index += 1) {
-      await register({ ...lea, email: `joueur${index}@example.com` });
+      await register({ ...lea, email: `player${index}@example.com` });
     }
-    const response = await register({ ...lea, email: "un-de-trop@example.com" });
+    const response = await register({ ...lea, email: "one-too-many@example.com" });
     expect(response.status).toBe(429);
     expect(response.body).toMatchObject({ code: "TOO_MANY_ATTEMPTS" });
     expect(response.headers["retry-after"]).toBe("3600");
@@ -142,7 +142,7 @@ describe("POST /auth/login", () => {
     await register();
   });
 
-  it("ouvre une session avec le bon mot de passe", async () => {
+  it("opens a session with the right password", async () => {
     const response = await login({ email: " LEA@example.com", password: lea.password });
     expect(response.status).toBe(200);
     expect(response.body).toMatchObject({ email: "lea@example.com", displayName: "Léa" });
@@ -150,9 +150,9 @@ describe("POST /auth/login", () => {
     expect(account.status).toBe(200);
   });
 
-  it("fait la même réponse pour un mauvais mot de passe et une adresse inconnue", async () => {
-    const wrongPassword = await login({ email: lea.email, password: "pas le bon mot de passe" });
-    const unknownEmail = await login({ email: "inconnu@example.com", password: lea.password });
+  it("gives the same response for a wrong password and an unknown address", async () => {
+    const wrongPassword = await login({ email: lea.email, password: "not the right password" });
+    const unknownEmail = await login({ email: "unknown@example.com", password: lea.password });
     expect(wrongPassword.status).toBe(401);
     expect(unknownEmail.status).toBe(401);
     expect(unknownEmail.body).toEqual(wrongPassword.body);
@@ -160,9 +160,9 @@ describe("POST /auth/login", () => {
     expect(wrongPassword.headers["set-cookie"]).toBeUndefined();
   });
 
-  it("bloque l'adresse après 10 échecs, puis la libère au bout de 15 minutes (SEC-06)", async () => {
+  it("blocks the address after 10 failures, then frees it after 15 minutes (SEC-06)", async () => {
     for (let index = 0; index < 10; index += 1) {
-      await login({ email: lea.email, password: "pas le bon mot de passe" });
+      await login({ email: lea.email, password: "not the right password" });
     }
     const blocked = await login({ email: lea.email, password: lea.password });
     expect(blocked.status).toBe(429);
@@ -172,27 +172,27 @@ describe("POST /auth/login", () => {
     expect((await login({ email: lea.email, password: lea.password })).status).toBe(200);
   });
 
-  it("bloque une adresse IP qui essaie trop de comptes", async () => {
+  it("blocks an IP address that tries too many accounts", async () => {
     for (let index = 0; index < 30; index += 1) {
-      await login({ email: `cible${index}@example.com`, password: lea.password });
+      await login({ email: `target${index}@example.com`, password: lea.password });
     }
     expect((await login({ email: lea.email, password: lea.password })).status).toBe(429);
   });
 });
 
-describe("GET /auth/me et POST /auth/logout", () => {
-  it("refuse une requête sans session ou avec un jeton inconnu", async () => {
+describe("GET /auth/me and POST /auth/logout", () => {
+  it("rejects a request without a session or with an unknown token", async () => {
     expect((await me()).body).toMatchObject({ code: "UNAUTHENTICATED" });
-    expect((await me("epiquest_session=invente")).status).toBe(401);
+    expect((await me("epiquest_session=made-up")).status).toBe(401);
   });
 
-  it("refuse une session expirée", async () => {
+  it("rejects an expired session", async () => {
     const cookie = sessionCookie(await register());
     clock.now += SESSION_DURATION_MS;
     expect((await me(cookie)).status).toBe(401);
   });
 
-  it("ferme la session et efface le cookie", async () => {
+  it("closes the session and clears the cookie", async () => {
     const cookie = sessionCookie(await register());
     const response = await http().post("/auth/logout").set("Cookie", cookie);
     expect(response.status).toBe(204);
@@ -202,7 +202,7 @@ describe("GET /auth/me et POST /auth/logout", () => {
     expect((await me(cookie)).status).toBe(401);
   });
 
-  it("accepte une déconnexion sans session", async () => {
+  it("accepts a sign-out without a session", async () => {
     expect((await http().post("/auth/logout")).status).toBe(204);
   });
 });

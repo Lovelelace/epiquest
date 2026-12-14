@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { rollAbilityScore, rollAbilityScores } from "./ability-rolls.js";
 
-/** Suite de dés fixée pour un résultat exact. */
+/** Fixed dice sequence for an exact result. */
 function sequence(values: number[]) {
   let index = 0;
   return () => values[index++ % values.length] ?? 1;
 }
 
-/** Générateur pseudo-aléatoire déterministe (mulberry32) pour le test statistique. */
+/** Deterministic pseudo-random generator (mulberry32) for the statistical test. */
 function seeded(seed: number) {
   let state = seed;
   return (sides: number) => {
@@ -20,23 +20,23 @@ function seeded(seed: number) {
 }
 
 describe("rollAbilityScore", () => {
-  it("garde les 3 meilleurs dés sur 4", () => {
+  it("keeps the 3 highest of 4 dice", () => {
     expect(rollAbilityScore(sequence([1, 6, 3, 5]))).toEqual({ dice: [1, 6, 3, 5], total: 14 });
   });
 
-  it("ne retire qu'un seul dé en cas d'égalité", () => {
+  it("drops only one die on a tie", () => {
     expect(rollAbilityScore(sequence([2, 2, 2, 2])).total).toBe(6);
   });
 
-  it("refuse un dé hors de 1 à 6", () => {
+  it("rejects a die outside 1 to 6", () => {
     expect(() => rollAbilityScore(sequence([7, 1, 1, 1]))).toThrow(RangeError);
   });
 
-  it("donne six tirages", () => {
+  it("gives six rolls", () => {
     expect(rollAbilityScores(sequence([6, 5, 4, 3]))).toHaveLength(6);
   });
 
-  it("suit la distribution attendue sur 20 000 tirages (moyenne ≈ 12,24)", () => {
+  it("follows the expected distribution over 20,000 rolls (mean ≈ 12.24)", () => {
     const rollDie = seeded(42);
     const totals = Array.from({ length: 20_000 }, () => rollAbilityScore(rollDie).total);
     const mean = totals.reduce((sum, total) => sum + total, 0) / totals.length;
@@ -44,7 +44,7 @@ describe("rollAbilityScore", () => {
     expect(mean).toBeLessThan(12.33);
     expect(Math.min(...totals)).toBeGreaterThanOrEqual(3);
     expect(Math.max(...totals)).toBe(18);
-    // P(18) = 21 / 1296 ≈ 1,6 %
+    // P(18) = 21 / 1296 ≈ 1.6%
     const eighteens = totals.filter((total) => total === 18).length / totals.length;
     expect(eighteens).toBeGreaterThan(0.011);
     expect(eighteens).toBeLessThan(0.021);

@@ -7,22 +7,22 @@ import {
 import { z } from "zod";
 import { ApiError, apiRequest } from "@/shared/lib/http";
 
-/** Crée le compte et ouvre sa session (cookie posé par l'API). */
+/** Creates the account and opens its session (cookie set by the API). */
 export function register(request: RegisterRequest): Promise<Account> {
   return apiRequest(accountSchema, "/auth/register", { method: "POST", body: request });
 }
 
-/** Ouvre une session. */
+/** Opens a session. */
 export function login(request: LoginRequest): Promise<Account> {
   return apiRequest(accountSchema, "/auth/login", { method: "POST", body: request });
 }
 
-/** Ferme la session courante (204, sans corps). */
+/** Closes the current session (204, no body). */
 export async function logout(): Promise<void> {
   await apiRequest(z.null(), "/auth/logout", { method: "POST" });
 }
 
-/** Compte connecté, ou `null` si personne ne l'est. */
+/** The signed-in account, or `null` if nobody is signed in. */
 export async function getCurrentAccount(): Promise<Account | null> {
   try {
     return await apiRequest(accountSchema, "/auth/me");

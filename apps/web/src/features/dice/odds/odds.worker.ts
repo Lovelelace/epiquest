@@ -1,6 +1,6 @@
 import { computeOdds } from "./odds";
 
-/** Calcule les probabilités hors du fil principal : un gros jet ne fige pas la page. */
+/** Computes the odds off the main thread: a big roll does not freeze the page. */
 const scope = self as unknown as {
   onmessage: ((event: MessageEvent<{ id: number; expression: string }>) => void) | null;
   postMessage(message: unknown): void;

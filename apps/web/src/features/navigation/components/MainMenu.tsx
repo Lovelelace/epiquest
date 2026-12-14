@@ -25,18 +25,18 @@ function MenuLink({
       {entry.label}
       {entry.isAvailable ? null : (
         <span className="ml-1 text-xs text-slate-300">
-          <span className="sr-only"> (</span>bientôt<span className="sr-only">)</span>
+          <span className="sr-only"> (</span>soon<span className="sr-only">)</span>
         </span>
       )}
     </Link>
   );
 }
 
-/** Liens de connexion, ou compte connecté et bouton de déconnexion. */
+/** Sign-in links, or the signed-in account and the sign-out button. */
 function AccountLinks({ pathname }: { pathname: string }): React.JSX.Element | null {
   const { state, signOut } = useAccount();
   const [error, setError] = useState("");
-  // Rien tant que l'API n'a pas répondu : évite d'afficher « Se connecter » à un compte connecté.
+  // Nothing until the API has answered: avoids showing "Sign in" to a signed-in account.
   if (state.status === "loading") return null;
   if (state.status === "signed-out") {
     return (
@@ -52,7 +52,7 @@ function AccountLinks({ pathname }: { pathname: string }): React.JSX.Element | n
   return (
     <div className="flex flex-wrap items-center gap-2 xl:flex-nowrap">
       <p className="px-2 text-slate-300 xl:px-1.5 xl:text-sm">
-        <span className="sr-only">Connecté en tant que </span>
+        <span className="sr-only">Signed in as </span>
         <span className="font-semibold text-slate-50">{state.account.displayName}</span>
       </p>
       <button
@@ -60,10 +60,10 @@ function AccountLinks({ pathname }: { pathname: string }): React.JSX.Element | n
         className="rounded border border-slate-600 px-2 py-1 text-slate-100 xl:text-sm whitespace-nowrap"
         onClick={() => {
           setError("");
-          signOut().catch(() => setError("La déconnexion a échoué. Réessayez."));
+          signOut().catch(() => setError("Sign-out failed. Please try again."));
         }}
       >
-        Se déconnecter
+        Sign out
       </button>
       <p role="alert" className="text-sm text-red-300">
         {error}
@@ -75,13 +75,13 @@ function AccountLinks({ pathname }: { pathname: string }): React.JSX.Element | n
 const LINK_CLASS =
   "block rounded px-2 py-2 text-slate-100 underline-offset-4 hover:underline xl:inline-block xl:px-1.5 xl:text-sm whitespace-nowrap";
 
-/** Menu principal : sections du produit et accès au compte, présent sur toutes les pages. */
+/** Main menu: product sections and account access, shown on every page. */
 export function MainMenu(): React.JSX.Element {
   const pathname = usePathname() ?? "/";
   const [isOpen, setIsOpen] = useState(false);
   const panelId = useId();
 
-  // Le menu replié se referme à chaque changement de page.
+  // The collapsed menu closes on every page change.
   useEffect(() => setIsOpen(false), [pathname]);
 
   return (
@@ -107,7 +107,7 @@ export function MainMenu(): React.JSX.Element {
           id={panelId}
           className={`${isOpen ? "block" : "hidden"} absolute inset-x-0 top-full border-b border-slate-800 bg-slate-950 p-4 xl:static xl:flex xl:flex-1 xl:items-center xl:border-0 xl:p-0`}
         >
-          <nav aria-label="Menu principal" className="xl:flex-1">
+          <nav aria-label="Main menu" className="xl:flex-1">
             <ul className="xl:flex xl:gap-0.5">
               {MENU_ENTRIES.map((entry) => (
                 <li key={entry.href}>
@@ -117,7 +117,7 @@ export function MainMenu(): React.JSX.Element {
             </ul>
           </nav>
           <nav
-            aria-label="Compte"
+            aria-label="Account"
             className="mt-4 border-t border-slate-800 pt-4 xl:mt-0 xl:border-0 xl:pt-0"
           >
             <AccountLinks pathname={pathname} />

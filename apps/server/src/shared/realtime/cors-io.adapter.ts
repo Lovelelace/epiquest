@@ -2,7 +2,7 @@ import type { INestApplicationContext } from "@nestjs/common";
 import { IoAdapter } from "@nestjs/platform-socket.io";
 import type { Server, ServerOptions } from "socket.io";
 
-/** Adaptateur Socket.IO qui applique la même origine autorisée que l'API HTTP. */
+/** Socket.IO adapter that applies the same allowed origin as the HTTP API. */
 export class CorsIoAdapter extends IoAdapter {
   constructor(
     app: INestApplicationContext,
@@ -15,7 +15,7 @@ export class CorsIoAdapter extends IoAdapter {
     const withCors = {
       ...options,
       cors: { origin: this.origin, credentials: true },
-    } as ServerOptions; // exactOptionalPropertyTypes : les options de Nest sont partielles
+    } as ServerOptions; // exactOptionalPropertyTypes: Nest's options are partial
     return super.createIOServer(port, withCors);
   }
 }

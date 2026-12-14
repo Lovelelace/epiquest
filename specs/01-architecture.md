@@ -1,39 +1,39 @@
 # 01 — Architecture
 
-## Organisation du dépôt
+## Repository layout
 
-- **ARCH-01** — Le dépôt DOIT rester un monorepo organisé en deux familles :
-  - `apps/` : ce qui se lance (serveur, web, mobile). Une app assemble des packages et gère les entrées/sorties.
-  - `packages/` : la logique réutilisable, partagée entre plusieurs apps.
-- **ARCH-02** — Un nouveau dossier à la racine de `apps/` ou `packages/` NE DOIT PAS être créé sans issue validée par les deux membres.
-- **ARCH-03** — Chaque package DOIT avoir un `README.md` court : rôle, API publique, comment lancer ses tests.
+- **ARCH-01** — The repository MUST remain a monorepo organized into two families:
+  - `apps/`: things that run (server, web, mobile). An app assembles packages and handles inputs/outputs.
+  - `packages/`: reusable logic, shared between several apps.
+- **ARCH-02** — A new folder at the root of `apps/` or `packages/` MUST NOT be created without an issue approved by both members.
+- **ARCH-03** — Each package MUST have a short `README.md`: role, public API, how to run its tests.
 
-## Sens des dépendances
+## Dependency direction
 
-- **ARCH-04** — Les dépendances vont toujours dans le même sens : `apps/*` → `packages/*`. Un package NE DOIT JAMAIS importer une app.
-- **ARCH-05** — Les dépendances circulaires entre packages sont interdites.
-- **ARCH-06** — Une app NE DOIT PAS importer le code d'une autre app. Ce qui doit être partagé descend dans un package.
-  - **Exception** : `apps/db` (schéma Drizzle, migrations, seed, import du SRD) PEUT être importée par `apps/server`, et uniquement par elle. Voir l'ADR 0002.
-- **ARCH-07** — Un package n'expose que ce qui est exporté par son point d'entrée (`index.ts`). On NE DOIT PAS importer un fichier interne d'un autre package (`@epiquest/x/src/...`).
+- **ARCH-04** — Dependencies always go in the same direction: `apps/*` → `packages/*`. A package MUST NEVER import an app.
+- **ARCH-05** — Circular dependencies between packages are forbidden.
+- **ARCH-06** — An app MUST NOT import code from another app. Whatever needs to be shared moves down into a package.
+  - **Exception**: `apps/db` (Drizzle schema, migrations, seed, SRD import) MAY be imported by `apps/server`, and only by it. See ADR 0002.
+- **ARCH-07** — A package only exposes what its entry point (`index.ts`) exports. You MUST NOT import an internal file of another package (`@epiquest/x/src/...`).
 
-## Logique pure, effets en bordure
+## Pure logic, effects at the edges
 
-- **ARCH-08** — La logique métier (calculs, règles, validations) DOIT être écrite en **fonctions pures** : mêmes entrées, même sortie, sans réseau, base de données, horloge, aléatoire ni état global.
-- **ARCH-09** — Les packages de logique métier NE DOIVENT PAS importer d'API spécifique à une plateforme (Node, navigateur, React Native) ni d'accès aux données (ORM, fetch). Une règle ESLint `no-restricted-imports` le vérifie.
-- **ARCH-10** — Ce qui n'est pas pur (aléatoire, date, accès aux données) DOIT être **injecté en paramètre** (par exemple une fonction `random`), pour pouvoir être remplacé dans les tests.
-- **ARCH-11** — Les entrées/sorties (HTTP, WebSocket, base, fichiers) vivent dans les apps, en couches fines : elles valident, appellent la logique, enregistrent, répondent.
+- **ARCH-08** — Business logic (calculations, rules, validations) MUST be written as **pure functions**: same inputs, same output, with no network, database, clock, randomness or global state.
+- **ARCH-09** — Business logic packages MUST NOT import platform-specific APIs (Node, browser, React Native) or data access (ORM, fetch). An ESLint `no-restricted-imports` rule checks this.
+- **ARCH-10** — Anything impure (randomness, date, data access) MUST be **injected as a parameter** (for example a `random` function), so it can be replaced in tests.
+- **ARCH-11** — Inputs/outputs (HTTP, WebSocket, database, files) live in the apps, in thin layers: they validate, call the logic, persist, respond.
 
-## Serveur qui fait autorité
+## Authoritative server
 
-- **ARCH-12** — Toute décision qui affecte la partie (résultat d'un jet, application d'une action, changement d'état) DOIT être prise par le serveur. Le client propose, le serveur décide.
-- **ARCH-13** — Le client PEUT calculer à l'avance pour l'affichage (aperçu, probabilités), mais le résultat qui fait foi est toujours celui renvoyé par le serveur.
+- **ARCH-12** — Every decision that affects the game (roll result, applying an action, state change) MUST be made by the server. The client proposes, the server decides.
+- **ARCH-13** — The client MAY compute ahead of time for display purposes (preview, probabilities), but the authoritative result is always the one returned by the server.
 
-## Couplage entre features
+## Coupling between features
 
-- **ARCH-14** — Deux features communiquent par une **interface explicite** (fonction exportée, type partagé, événement), jamais en lisant les tables ou l'état interne de l'autre.
-- **ARCH-15** — Chaque dossier a un responsable déclaré dans `.github/CODEOWNERS`.
-- **ARCH-16** — Une feature qui dépend d'un module pas encore prêt DEVRAIT avancer avec une fausse implémentation de son interface, plutôt que d'attendre.
+- **ARCH-14** — Two features communicate through an **explicit interface** (exported function, shared type, event), never by reading the other's tables or internal state.
+- **ARCH-15** — Each folder has an owner declared in `.github/CODEOWNERS`.
+- **ARCH-16** — A feature that depends on a module that is not ready yet SHOULD move forward with a fake implementation of its interface, rather than wait.
 
-## Décisions structurantes
+## Structural decisions
 
-- **ARCH-17** — Toute décision difficile à défaire (nouvelle dépendance majeure, nouveau service, changement de stack, format de données partagé) DOIT faire l'objet d'un ADR avant d'être implémentée.
+- **ARCH-17** — Any decision that is hard to undo (new major dependency, new service, stack change, shared data format) MUST be recorded in an ADR before being implemented.

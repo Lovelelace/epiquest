@@ -3,14 +3,14 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createTestApp, type TestApp } from "./test-app.js";
 import { createWizard } from "./test-characters.js";
 
-describe("Jets depuis la fiche", () => {
+describe("Rolls from the sheet", () => {
   let testApp: TestApp;
   let characterId: string;
   const http = () => request(testApp.app.getHttpServer());
   const roll = (body: object) => http().post(`/characters/${characterId}/rolls`).send(body);
 
   beforeAll(async () => {
-    // Chaque dé fait 11, ou son maximum s'il a moins de 11 faces : un d20 fait 11, un d6 fait 6.
+    // Every die rolls 11, or its maximum below 11 sides: a d20 rolls 11, a d6 rolls 6.
     testApp = await createTestApp((sides) => Math.min(11, sides));
     characterId = await createWizard(testApp);
   }, 60_000);
@@ -19,10 +19,10 @@ describe("Jets depuis la fiche", () => {
     await testApp.close();
   });
 
-  it("lance une compétence avec le modificateur de la fiche", async () => {
+  it("rolls a skill with the sheet modifier", async () => {
     const response = await roll({ kind: "skill", key: "arcana" }).expect(201);
     expect(response.body).toMatchObject({
-      label: "Arcanes",
+      label: "Arcana",
       expression: "1d20 + 5",
       detail: "1d20 [11] + 5 = 16",
       groups: [{ count: 1, sides: 20, rolls: [11], kept: [true] }],
@@ -31,7 +31,7 @@ describe("Jets depuis la fiche", () => {
     });
   });
 
-  it("lance avec avantage ou désavantage : 2d20, le meilleur ou le pire", async () => {
+  it("rolls with advantage or disadvantage: 2d20, the highest or the lowest", async () => {
     expect((await roll({ kind: "skill", key: "arcana", mode: "advantage" })).body).toMatchObject({
       expression: "2d20kh1 + 5",
       detail: "2d20kh1 [11, (11)] + 5 = 16",
@@ -42,42 +42,42 @@ describe("Jets depuis la fiche", () => {
     ).toMatchObject({ expression: "2d20kl1 + 1", total: 12 });
   });
 
-  it("refuse l'avantage sur des dégâts", async () => {
+  it("rejects advantage on damage", async () => {
     const response = await roll({ kind: "damage", key: "quarterstaff", mode: "advantage" });
     expect(response.status).toBe(400);
     expect(response.body.code).toBe("INVALID_ROLL");
   });
 
-  it("lance une sauvegarde et un test de caractéristique", async () => {
+  it("rolls a saving throw and an ability check", async () => {
     expect((await roll({ kind: "save", key: "int" })).body).toMatchObject({
-      label: "Sauvegarde de Intelligence",
+      label: "Intelligence saving throw",
       total: 16,
     });
     expect((await roll({ kind: "ability", key: "str" })).body).toMatchObject({
-      label: "Test de Force",
+      label: "Strength check",
       total: 10,
     });
   });
 
-  it("lance l'attaque et les dégâts d'une arme équipée", async () => {
+  it("rolls the attack and damage of an equipped weapon", async () => {
     expect((await roll({ kind: "attack", key: "quarterstaff" })).body).toMatchObject({
-      label: "Attaque : Quarterstaff",
+      label: "Attack: Quarterstaff",
       total: 12,
     });
     const damage = (await roll({ kind: "damage", key: "quarterstaff" })).body;
-    expect(damage.label).toBe("Dégâts : Quarterstaff");
+    expect(damage.label).toBe("Damage: Quarterstaff");
     expect(damage.expression).toMatch(/^1d6/);
     expect(damage.detail).toMatch(/^1d6 \[6\]/);
   });
 
-  it("refuse un jet absent de la fiche, sans calculer quoi que ce soit côté client", async () => {
+  it("rejects a roll missing from the sheet, without computing anything client-side", async () => {
     const response = await roll({ kind: "attack", key: "longbow" });
     expect(response.status).toBe(400);
     expect(response.body.code).toBe("INVALID_ROLL");
     expect((await roll({ kind: "skill", key: "cooking" })).body.code).toBe("INVALID_ROLL");
   });
 
-  it("ne renvoie pas le résultat d'un jet caché au joueur", async () => {
+  it("does not return the result of a hidden roll to the player", async () => {
     const response = await roll({ kind: "skill", key: "perception", visibility: "hidden" }).expect(
       201,
     );
@@ -93,7 +93,7 @@ describe("Jets depuis la fiche", () => {
     expect(hidden).toMatchObject({ groups: [], detail: null, total: null });
   });
 
-  it("liste les derniers jets, du plus récent au plus ancien", async () => {
+  it("lists the latest rolls, newest first", async () => {
     const recent = await http().get(`/characters/${characterId}/rolls`).expect(200);
     expect(recent.body[0].label).toBe("Perception");
     expect(recent.body.length).toBeGreaterThanOrEqual(5);

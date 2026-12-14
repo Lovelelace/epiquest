@@ -11,7 +11,7 @@ import {
   type RollMode,
 } from "./palette";
 
-/** Réglages de la palette qui recomposent un jet : ses dés, son bonus, son avantage. */
+/** Palette settings that rebuild a roll: its dice, its bonus, its advantage. */
 export interface PaletteSetup {
   pool: DicePool;
   bonus: number;
@@ -22,12 +22,12 @@ const isPaletteDie = (sides: number): sides is PaletteDie =>
   (PALETTE_DICE as readonly number[]).includes(sides);
 
 /**
- * Recompose dans la palette le jet décrit par `expression` (`2d20kh1 + 1d6 + 3`), pour le relancer.
+ * Rebuilds in the palette the roll described by `expression` (`2d20kh1 + 1d6 + 3`), to reroll it.
  *
- * La palette sait faire une somme de groupes de dés et de constantes, plus l'avantage ou le
- * désavantage sur un d20 seul (`2d20kh1`, `2d20kl1`). Elle ne sait pas faire le reste : relances
- * (`ro`), autres « garder » (`4d6kh3`), dés soustraits, multiplication, division, bonus au-delà de
- * ±30 ou plus de 24 dés. Pour ces jets, la fonction renvoie `null`.
+ * The palette can build a sum of dice groups and constants, plus advantage or disadvantage on a
+ * single d20 (`2d20kh1`, `2d20kl1`). It cannot build anything else: rerolls (`ro`), other "keep"
+ * (`4d6kh3`), subtracted dice, multiplication, division, a bonus beyond ±30 or more than 24 dice.
+ * For those rolls, the function returns `null`.
  */
 export function paletteSetupFor(expression: string): PaletteSetup | null {
   let tree: DiceExpression;
@@ -42,7 +42,7 @@ export function paletteSetupFor(expression: string): PaletteSetup | null {
   let mode: RollMode = "normal";
   let advantageGroups = 0;
 
-  // Parcourt la somme ; `sign` vaut -1 sous une soustraction ou un « moins ».
+  // Walks the sum; `sign` is -1 under a subtraction or a unary minus.
   const visit = (node: DiceExpression, sign: 1 | -1): boolean => {
     switch (node.type) {
       case "number":
@@ -73,7 +73,7 @@ export function paletteSetupFor(expression: string): PaletteSetup | null {
   };
 
   if (!visit(tree, 1)) return null;
-  // L'avantage de la palette porte sur un d20 seul : pas d'autre d20 à côté.
+  // Palette advantage applies to a single d20: no other d20 alongside it.
   if (advantageGroups > 1 || (advantageGroups === 1 && pool[20] !== 1)) return null;
   if (Math.abs(bonus) > MAX_BONUS) return null;
   if (PALETTE_DICE.every((die) => pool[die] === 0)) return null;

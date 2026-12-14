@@ -1,32 +1,32 @@
 import type { CellSide } from "@epiquest/rules";
 import type { HealthStatus, PlayerTokenHealth, TokenKind, Wall } from "@epiquest/schemas";
 
-/** Libellés français de la table (CODE-08 : en attendant un système de traduction). */
+/** English labels for the table (CODE-08: until there is a translation system). */
 export const TOKEN_KIND_LABELS: Record<TokenKind, string> = {
-  character: "Personnage",
-  creature: "Créature",
-  object: "Objet",
+  character: "Character",
+  creature: "Creature",
+  object: "Object",
 };
 
 export const HEALTH_STATUS_LABELS: Record<HealthStatus, string> = {
-  unharmed: "Indemne",
-  wounded: "Blessé",
-  bloodied: "En sang",
-  down: "À terre",
+  unharmed: "Unharmed",
+  wounded: "Wounded",
+  bloodied: "Bloodied",
+  down: "Down",
 };
 
-/** Position lisible par un humain : colonnes et lignes comptées à partir de 1. */
+/** Human-readable position: columns and rows counted from 1. */
 export function describePosition(position: { column: number; row: number }): string {
-  return `colonne ${position.column + 1}, ligne ${position.row + 1}`;
+  return `column ${position.column + 1}, row ${position.row + 1}`;
 }
 
 export function describeHealth(health: PlayerTokenHealth | null): string {
   if (health === null) return "—";
-  if (health.type === "exact") return `${health.current} / ${health.maximum} PV`;
+  if (health.type === "exact") return `${health.current} / ${health.maximum} HP`;
   return HEALTH_STATUS_LABELS[health.status];
 }
 
-/** Initiales affichées sur un jeton de la carte. */
+/** Initials shown on a map token. */
 export function tokenInitials(name: string): string {
   return name
     .split(/\s+/)
@@ -37,16 +37,16 @@ export function tokenInitials(name: string): string {
 }
 
 export const CELL_SIDE_LABELS: Record<CellSide, string> = {
-  north: "Haut",
-  south: "Bas",
-  west: "Gauche",
-  east: "Droite",
+  north: "Top",
+  south: "Bottom",
+  west: "Left",
+  east: "Right",
 };
 
-/** Mur lisible par un humain : les deux cases qu'il sépare, comptées à partir de 1. */
+/** Human-readable wall: the two cells it separates, counted from 1. */
 export function describeWall(wall: Wall): string {
   if (wall.orientation === "vertical") {
-    return `entre les colonnes ${wall.column} et ${wall.column + 1}, ligne ${wall.row + 1}`;
+    return `between columns ${wall.column} and ${wall.column + 1}, row ${wall.row + 1}`;
   }
-  return `entre les lignes ${wall.row} et ${wall.row + 1}, colonne ${wall.column + 1}`;
+  return `between rows ${wall.row} and ${wall.row + 1}, column ${wall.column + 1}`;
 }

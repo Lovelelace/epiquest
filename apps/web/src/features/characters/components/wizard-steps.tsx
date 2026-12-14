@@ -10,7 +10,7 @@ import { SummaryStep } from "./SummaryStep";
 export interface StepContext {
   draft: CharacterDraft;
   update: (choices: Partial<DraftChoices>) => void;
-  /** Tirage 4d6 des caractéristiques, fait par le serveur. */
+  /** 4d6 ability score roll, made by the server. */
   rollAbilities: () => void;
   onCreated: (character: Character) => void;
 }
@@ -18,23 +18,23 @@ export interface StepContext {
 export interface WizardStepDefinition {
   id: WizardStep;
   label: string;
-  /** Peut-on passer à l'étape suivante ? */
+  /** Can the wizard move on to the next step? */
   isComplete: (draft: CharacterDraft) => boolean;
   blockedMessage: string;
   render: (context: StepContext) => ReactNode;
 }
 
-/** Étapes de l'assistant, dans l'ordre. Les étapes suivantes s'ajoutent ici. */
+/** Wizard steps, in order. Further steps are added here. */
 export const WIZARD_STEPS: WizardStepDefinition[] = [
   {
     id: "species",
-    label: "Espèce",
+    label: "Species",
     isComplete: (draft) => draft.choices.species !== null,
-    blockedMessage: "Choisissez une espèce (et sa sous-espèce s'il y en a une) pour continuer.",
+    blockedMessage: "Choose a species (and its subspecies, if it has one) to continue.",
     render: ({ draft, update }) => (
       <OriginStep
         entity="species"
-        legend="Espèce"
+        legend="Species"
         value={draft.choices.species}
         onChange={(species) => update({ species })}
       />
@@ -42,13 +42,13 @@ export const WIZARD_STEPS: WizardStepDefinition[] = [
   },
   {
     id: "class",
-    label: "Classe",
+    label: "Class",
     isComplete: (draft) => draft.choices.class !== null,
-    blockedMessage: "Choisissez une classe pour continuer.",
+    blockedMessage: "Choose a class to continue.",
     render: ({ draft, update }) => (
       <OriginStep
         entity="classes"
-        legend="Classe"
+        legend="Class"
         value={draft.choices.class}
         onChange={(characterClass) => update({ class: characterClass })}
       />
@@ -56,13 +56,13 @@ export const WIZARD_STEPS: WizardStepDefinition[] = [
   },
   {
     id: "background",
-    label: "Historique",
+    label: "Background",
     isComplete: (draft) => draft.choices.background !== null,
-    blockedMessage: "Choisissez un historique pour continuer.",
+    blockedMessage: "Choose a background to continue.",
     render: ({ draft, update }) => (
       <OriginStep
         entity="backgrounds"
-        legend="Historique"
+        legend="Background"
         value={draft.choices.background}
         onChange={(background) => update({ background })}
       />
@@ -70,9 +70,9 @@ export const WIZARD_STEPS: WizardStepDefinition[] = [
   },
   {
     id: "abilities",
-    label: "Caractéristiques",
+    label: "Ability scores",
     isComplete: (draft) => draft.choices.baseAbilityScores !== null,
-    blockedMessage: "Répartissez les six valeurs de caractéristique pour continuer.",
+    blockedMessage: "Assign the six ability score values to continue.",
     render: ({ draft, update, rollAbilities }) => (
       <AbilitiesStep
         key={draft.choices.abilityMethod ?? "none"}
@@ -84,28 +84,28 @@ export const WIZARD_STEPS: WizardStepDefinition[] = [
   },
   {
     id: "skills",
-    label: "Compétences",
+    label: "Skills",
     isComplete: (draft) => draft.choices.chosenSkills.length > 0,
-    blockedMessage: "Choisissez vos compétences de classe pour continuer.",
+    blockedMessage: "Choose your class skills to continue.",
     render: ({ draft, update }) => <SkillsStep draft={draft} update={update} />,
   },
   {
     id: "equipment",
-    label: "Équipement",
+    label: "Equipment",
     isComplete: () => true,
     blockedMessage: "",
     render: ({ draft, update }) => <EquipmentStep draft={draft} update={update} />,
   },
   {
     id: "spells",
-    label: "Sorts",
+    label: "Spells",
     isComplete: () => true,
     blockedMessage: "",
     render: ({ draft, update }) => <SpellsStep draft={draft} update={update} />,
   },
   {
     id: "summary",
-    label: "Récapitulatif",
+    label: "Summary",
     isComplete: () => true,
     blockedMessage: "",
     render: ({ draft, update, onCreated }) => (

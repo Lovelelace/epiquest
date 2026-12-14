@@ -8,7 +8,7 @@ export const TEST_ACCOUNT = {
 
 type Reply = { status: number; body?: unknown };
 
-/** Remplace `fetch` : chaque appel reçoit la réponse de `route(chemin, méthode, corps)`. */
+/** Replaces `fetch`: each call gets the reply of `route(path, method, body)`. */
 export function mockFetch(route: (path: string, method: string, body: unknown) => Reply) {
   const calls: { path: string; method: string; body: unknown }[] = [];
   vi.stubGlobal(

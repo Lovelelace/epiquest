@@ -16,9 +16,9 @@ import {
 } from "./table.test-helpers.js";
 
 /*
- * Mesure du délai de synchronisation MJ → joueurs (CODE-25, issue #56).
- * Paramètres (variables d'environnement) : SYNC_PLAYERS, SYNC_ITERATIONS, SYNC_WARMUP.
- * Résultats et méthode : docs/mesures/synchronisation.md.
+ * Measurement of the GM → players synchronization delay (CODE-25, issue #56).
+ * Parameters (environment variables): SYNC_PLAYERS, SYNC_ITERATIONS, SYNC_WARMUP.
+ * Results and method: docs/measurements/synchronization.md.
  */
 const PLAYERS = Number(process.env.SYNC_PLAYERS ?? 6);
 const ITERATIONS = Number(process.env.SYNC_ITERATIONS ?? 500);
@@ -41,20 +41,20 @@ function summarize(samples: readonly number[]): Summary {
 }
 
 function format(summary: Summary, unit: string, digits = 2): string {
-  return `médiane ${summary.median.toFixed(digits)} ${unit}, p95 ${summary.p95.toFixed(digits)} ${unit}, max ${summary.max.toFixed(digits)} ${unit}`;
+  return `median ${summary.median.toFixed(digits)} ${unit}, p95 ${summary.p95.toFixed(digits)} ${unit}, max ${summary.max.toFixed(digits)} ${unit}`;
 }
 
-/** Grande table : grille 100 × 100 révélée à moitié, 200 jetons, historique de jets plein. */
+/** Large table: 100 × 100 grid, half revealed, 200 tokens, full roll history. */
 function largeTableState(): TableState {
   const demo = createDemoTableState();
   const template = demo.tokens[2]!;
   return {
     ...demo,
-    map: { name: "Grande carte", columns: LARGE_MAP_SIZE, rows: LARGE_MAP_SIZE, walls: [] },
+    map: { name: "Large map", columns: LARGE_MAP_SIZE, rows: LARGE_MAP_SIZE, walls: [] },
     tokens: Array.from({ length: LARGE_TOKEN_COUNT }, (_, index) => ({
       ...template,
       id: `00000000-0000-4000-8000-${String(index).padStart(12, "0")}`,
-      name: `Créature ${index}`,
+      name: `Creature ${index}`,
       position: { column: index % LARGE_MAP_SIZE, row: (index * 7) % LARGE_MAP_SIZE },
       isVisibleToPlayers: index % 3 !== 0,
     })),
@@ -64,7 +64,7 @@ function largeTableState(): TableState {
     })),
     rolls: Array.from({ length: 50 }, (_, index) => ({
       id: `11111111-0000-4000-8000-${String(index).padStart(12, "0")}`,
-      label: `Jet ${index}`,
+      label: `Roll ${index}`,
       expression: "1d20 + 5",
       total: 15,
       groups: [
@@ -80,7 +80,7 @@ function largeTableState(): TableState {
       ],
       detail: "1d20 [10] + 5 = 15",
       visibility: index % 2 === 0 ? ("public" as const) : ("gm" as const),
-      author: { id: "demo-gm", name: "MJ" },
+      author: { id: "demo-gm", name: "GM" },
       rolledAt: "2026-11-24T12:00:00.000Z",
     })),
   };
@@ -96,7 +96,7 @@ function measureProjection(state: TableState): Summary {
   return summarize(samples);
 }
 
-describe("Délai de synchronisation MJ → joueurs", () => {
+describe("GM → players synchronization delay", () => {
   let table: TableTestApp;
   let gm: Socket;
   let players: Socket[];
@@ -126,10 +126,8 @@ describe("Délai de synchronisation MJ → joueurs", () => {
     await table.close();
   });
 
-  it("mesure le délai entre l'action du MJ et la réception par tous les joueurs", async () => {
-    const goblin = createDemoTableState().tokens.find(
-      (token) => token.name === "Gobelin éclaireur",
-    )!;
+  it("measures the delay between the GM's action and its receipt by all players", async () => {
+    const goblin = createDemoTableState().tokens.find((token) => token.name === "Goblin Scout")!;
     const allPlayers: number[] = [];
     const firstPlayer: number[] = [];
     const gmAck: number[] = [];
@@ -159,13 +157,13 @@ describe("Délai de synchronisation MJ → joueurs", () => {
     const demoProjection = measureProjection(createDemoTableState());
     const largeProjection = measureProjection(largeTableState());
     const report = [
-      `Machine : ${cpus()[0]?.model ?? "inconnue"} (${cpus().length} cœurs), ${platform()} ${release()}, Node ${process.version}`,
-      `Paramètres : ${PLAYERS} joueurs, ${ITERATIONS} déplacements mesurés après ${WARMUP} d'échauffement`,
-      `Tous les joueurs ont reçu : ${format(summarize(allPlayers), "ms")}`,
-      `Premier joueur : ${format(summarize(firstPlayer), "ms")}`,
-      `Accusé de réception du MJ : ${format(summarize(gmAck), "ms")}`,
-      `projectForPlayers, table de démonstration : ${format(demoProjection, "µs", 1)}`,
-      `projectForPlayers, grande table (100 × 100, 200 jetons) : ${format(largeProjection, "µs", 1)}`,
+      `Machine: ${cpus()[0]?.model ?? "unknown"} (${cpus().length} cores), ${platform()} ${release()}, Node ${process.version}`,
+      `Parameters: ${PLAYERS} players, ${ITERATIONS} moves measured after ${WARMUP} warm-up moves`,
+      `All players received: ${format(summarize(allPlayers), "ms")}`,
+      `First player: ${format(summarize(firstPlayer), "ms")}`,
+      `GM acknowledgement: ${format(summarize(gmAck), "ms")}`,
+      `projectForPlayers, demo table: ${format(demoProjection, "µs", 1)}`,
+      `projectForPlayers, large table (100 × 100, 200 tokens): ${format(largeProjection, "µs", 1)}`,
     ].join("\n");
     process.stdout.write(`\n${report}\n\n`);
     expect(allPlayers).toHaveLength(ITERATIONS);

@@ -18,7 +18,7 @@ const { diceRolls } = schema;
 
 type DiceRollRow = typeof diceRolls.$inferSelect;
 
-/** Relit une ligne de la base : les groupes, stockés en JSON, sont revalidés (DATA-05). */
+/** Reads back a database row: the groups, stored as JSON, are validated again (DATA-05). */
 function toDiceRoll(row: DiceRollRow): DiceRoll {
   return diceRollSchema.parse({
     id: row.id,
@@ -32,8 +32,8 @@ function toDiceRoll(row: DiceRollRow): DiceRoll {
 }
 
 /**
- * Jets de dés libres. Le serveur fait autorité (SEC-01, SEC-02) : il reçoit une expression,
- * tire lui-même les dés avec un générateur sûr et enregistre le jet dans l'historique.
+ * Free dice rolls. The server is authoritative (SEC-01, SEC-02): it receives an expression,
+ * rolls the dice itself with a secure generator and stores the roll in the history.
  */
 @Injectable()
 export class DiceService {
@@ -48,15 +48,15 @@ export class DiceService {
       .insert(diceRolls)
       .values({ expression, label: request.label ?? null, total, groups, detail })
       .returning();
-    if (!row) throw new Error("Jet enregistré sans ligne renvoyée");
+    if (!row) throw new Error("Roll inserted but no row returned");
     return toDiceRoll(row);
   }
 
   /**
-   * Une page de l'historique, du plus récent au plus ancien. On trie par date puis par
-   * identifiant, pour départager deux jets à la même date. La page suivante reprend après le
-   * jet `before` : la comparaison se fait en base, à la précision de la base (la microseconde),
-   * pas à celle d'une date JavaScript (la milliseconde), pour ne sauter aucun jet.
+   * One page of the history, from newest to oldest. Rows are sorted by date then by id, to
+   * break ties between two rolls at the same date. The next page resumes after the `before`
+   * roll: the comparison happens in the database, at the database's precision (microseconds),
+   * not at a JavaScript date's precision (milliseconds), so that no roll is skipped.
    */
   async recent({ limit, before }: DiceRollsQuery): Promise<DiceRollsPage> {
     if (before !== undefined) await this.ensureRollExists(before);
@@ -64,7 +64,7 @@ export class DiceService {
       before === undefined
         ? undefined
         : sql`(${diceRolls.rolledAt}, ${diceRolls.id}) < (select ${diceRolls.rolledAt}, ${diceRolls.id} from ${diceRolls} where ${diceRolls.id} = ${before})`;
-    // Un jet de plus que demandé : s'il existe, il y a une page suivante.
+    // One roll more than requested: if it exists, there is a next page.
     const rows = await this.db
       .select()
       .from(diceRolls)
@@ -87,7 +87,7 @@ export class DiceService {
     if (!found) {
       throw new BadRequestException({
         code: "UNKNOWN_CURSOR",
-        message: "Ce curseur ne correspond à aucun jet : repartez de la première page.",
+        message: "This cursor matches no roll: start again from the first page.",
         details: { before: id },
       });
     }
@@ -98,7 +98,7 @@ export class DiceService {
       return rollDice(input, this.rollDie);
     } catch (error) {
       if (error instanceof DiceSyntaxError || error instanceof DiceEvaluationError) {
-        // Format uniforme (CODE-17), avec la position pour surligner l'erreur dans la saisie.
+        // Uniform format (CODE-17), with the position to highlight the error in the input.
         throw new BadRequestException({
           code: error.code,
           message: error.message,

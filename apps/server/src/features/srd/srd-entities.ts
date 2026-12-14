@@ -3,7 +3,7 @@ import type { SrdEntity, SrdFilters } from "@epiquest/schemas";
 import { eq, gte, inArray, lte, type SQL } from "drizzle-orm";
 import { QueryBuilder, type PgColumn, type PgTable } from "drizzle-orm/pg-core";
 
-/** Colonnes communes à toutes les tables du SRD (voir apps/db/README.md). */
+/** Columns shared by all SRD tables (see apps/db/README.md). */
 export type SrdTable = PgTable & {
   id: PgColumn;
   slug: PgColumn;
@@ -15,9 +15,9 @@ export type SrdTable = PgTable & {
 
 interface EntityConfig<E extends SrdEntity> {
   table: SrdTable;
-  /** Colonnes renvoyées dans les listes, en plus de `id`, `slug` et `name`. */
+  /** Columns returned in lists, in addition to `id`, `slug` and `name`. */
   summary: Record<string, PgColumn>;
-  /** Conditions SQL déduites des filtres validés. */
+  /** SQL conditions derived from the validated filters. */
   filters: (filters: SrdFilters<E>) => (SQL | undefined)[];
 }
 
@@ -33,10 +33,10 @@ const {
   srdSubclasses,
 } = schema;
 
-// Constructeur de requêtes sans connexion : sert aux sous-requêtes des filtres.
+// Connection-less query builder: used for the filter subqueries.
 const queryBuilder = new QueryBuilder();
 
-/** Sous-requête : identifiant de la classe désignée par son slug. */
+/** Subquery: id of the class identified by its slug. */
 function classIds(classSlug: string) {
   return queryBuilder
     .select({ id: srdClasses.id })
@@ -44,7 +44,7 @@ function classIds(classSlug: string) {
     .where(eq(srdClasses.slug, classSlug));
 }
 
-/** Sous-requête : sorts accessibles à la classe désignée par son slug. */
+/** Subquery: spells available to the class identified by its slug. */
 function spellIdsForClass(classSlug: string) {
   return queryBuilder
     .select({ id: srdSpellClasses.spellId })
@@ -53,7 +53,7 @@ function spellIdsForClass(classSlug: string) {
     .where(eq(srdClasses.slug, classSlug));
 }
 
-/** Configuration de chaque entité : table, colonnes des listes et filtres. */
+/** Configuration of each entity: table, list columns and filters. */
 export const SRD_ENTITIES: { [E in SrdEntity]: EntityConfig<E> } = {
   species: {
     table: srdSpecies,

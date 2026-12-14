@@ -7,78 +7,76 @@ const state: TableState = tableStateSchema.parse(
   JSON.parse(readFileSync(new URL("./fixtures/table-with-secrets.json", import.meta.url), "utf8")),
 );
 
-/** Ce qui part réellement sur le réseau : le JSON sérialisé de la vue joueurs. */
+/** What actually goes over the network: the serialized JSON of the player view. */
 const sentJson = JSON.stringify(projectForPlayers(state));
 
 const tokenIdsSent = (): string[] => projectForPlayers(state).tokens.map((token) => token.id);
 
 describe("projectForPlayers", () => {
-  it("produit une vue conforme au schéma strict des joueurs", () => {
+  it("produces a view that matches the strict player schema", () => {
     expect(playerTableViewSchema.safeParse(projectForPlayers(state)).success).toBe(true);
   });
 
-  it("n'envoie pas un jeton marqué caché, ni son nom", () => {
+  it("does not send a token marked as hidden, nor its name", () => {
     expect(tokenIdsSent()).not.toContain("b2b2b2b2-0000-4000-8000-000000000002");
     expect(sentJson).not.toContain("b2b2b2b2-0000-4000-8000-000000000002");
-    expect(sentJson).not.toContain("Chef gobelin embusqué");
+    expect(sentJson).not.toContain("Ambushing Goblin Boss");
   });
 
-  it("n'envoie pas une créature placée dans une case non révélée", () => {
+  it("does not send a creature placed on an unrevealed cell", () => {
     expect(sentJson).not.toContain("b2b2b2b2-0000-4000-8000-000000000003");
-    expect(sentJson).not.toContain("Loup dans la brume");
+    expect(sentJson).not.toContain("Wolf in the Mist");
   });
 
-  it("garde visible un personnage joueur placé dans une case non révélée", () => {
+  it("keeps a player character on an unrevealed cell visible", () => {
     expect(tokenIdsSent()).toContain("a1a1a1a1-0000-4000-8000-000000000002");
   });
 
-  it("envoie les murs qui bordent au moins une case révélée", () => {
+  it("sends the walls that border at least one revealed cell", () => {
     expect(projectForPlayers(state).map.walls).toEqual([
       { orientation: "vertical", column: 3, row: 0 },
       { orientation: "horizontal", column: 1, row: 3 },
     ]);
   });
 
-  it("n'envoie pas les murs entièrement dans le brouillard : le plan ne fuit pas", () => {
+  it("does not send walls entirely in the fog: the layout does not leak", () => {
     const sent = projectForPlayers(state).map.walls;
     expect(sent).not.toContainEqual({ orientation: "vertical", column: 7, row: 6 });
     expect(sent).not.toContainEqual({ orientation: "horizontal", column: 8, row: 5 });
   });
 
-  it("n'envoie aucune note du MJ", () => {
+  it("sends no GM notes", () => {
     expect(sentJson).not.toContain("gmNotes");
-    expect(sentJson).not.toContain("NOTE-SECRETE");
+    expect(sentJson).not.toContain("SECRET-NOTE");
   });
 
-  it("n'envoie aucun jet secret du MJ", () => {
+  it("sends no secret GM roll", () => {
     expect(sentJson).not.toContain("d4d4d4d4-0000-4000-8000-000000000002");
-    expect(sentJson).not.toContain("JET-SECRET");
+    expect(sentJson).not.toContain("SECRET-ROLL");
     expect(sentJson).not.toContain('"visibility"');
   });
 
-  it("envoie les jets publics", () => {
-    expect(projectForPlayers(state).rolls.map((roll) => roll.label)).toEqual(["Attaque de Lyra"]);
+  it("sends public rolls", () => {
+    expect(projectForPlayers(state).rolls.map((roll) => roll.label)).toEqual(["Lyra's Attack"]);
   });
 
-  it("remplace les PV exacts d'une créature par un état approximatif", () => {
-    const goblin = projectForPlayers(state).tokens.find(
-      (token) => token.name === "Gobelin éclaireur",
-    );
+  it("replaces a creature's exact HP with an approximate status", () => {
+    const goblin = projectForPlayers(state).tokens.find((token) => token.name === "Goblin Scout");
     expect(goblin?.health).toEqual({ type: "approximate", status: "bloodied" });
     expect(JSON.stringify(goblin)).not.toMatch(/"current"|"maximum"/);
   });
 
-  it("garde les PV exacts d'un personnage joueur", () => {
+  it("keeps a player character's exact HP", () => {
     const lyra = projectForPlayers(state).tokens.find((token) => token.name === "Lyra");
     expect(lyra?.health).toEqual({ type: "exact", current: 9, maximum: 12 });
   });
 
-  it("n'invente pas de santé pour un objet sans PV", () => {
-    const chest = projectForPlayers(state).tokens.find((token) => token.name === "Coffre piégé");
+  it("does not make up health for an object without HP", () => {
+    const chest = projectForPlayers(state).tokens.find((token) => token.name === "Trapped Chest");
     expect(chest?.health).toBeNull();
   });
 
-  it("ne partage aucun objet avec l'état du MJ", () => {
+  it("shares no object with the GM state", () => {
     const view = projectForPlayers(state);
     view.tokens[0]!.position.column = 9;
     view.revealedCells[0]!.row = 7;
@@ -86,7 +84,7 @@ describe("projectForPlayers", () => {
     expect(state.revealedCells[0]?.row).toBe(0);
   });
 
-  it("recopie la révision pour que les clients ignorent un état plus ancien", () => {
+  it("copies the revision so clients ignore an older state", () => {
     expect(projectForPlayers(state).revision).toBe(12);
   });
 });
@@ -100,7 +98,7 @@ describe("healthStatusOf", () => {
     [{ current: 5, maximum: 10 }, "bloodied"],
     [{ current: 1, maximum: 10 }, "bloodied"],
     [{ current: 0, maximum: 10 }, "down"],
-  ] as const)("classe %o comme %s", (hitPoints, expected) => {
+  ] as const)("classifies %o as %s", (hitPoints, expected) => {
     expect(healthStatusOf(hitPoints)).toBe(expected);
   });
 });

@@ -40,11 +40,11 @@ type CharacterRow = Awaited<ReturnType<CharactersService["findRecord"]>>["row"];
 function maxLevelReached(): UnprocessableEntityException {
   return new UnprocessableEntityException({
     code: "LEVEL_MAX_REACHED",
-    message: `Le niveau ${MAX_SUPPORTED_LEVEL} est le plus haut niveau pris en charge.`,
+    message: `Level ${MAX_SUPPORTED_LEVEL} is the highest supported level.`,
   });
 }
 
-/** Choix d'origine d'un personnage créé, au format des brouillons, pour résoudre ses règles. */
+/** Origin choices of a created character, in the draft format, to resolve its rules. */
 function originChoices(record: CharacterRecord, row: CharacterRow): DraftChoices {
   return {
     ...EMPTY_DRAFT_CHOICES,
@@ -66,7 +66,7 @@ export class CharacterLevelUpService {
     private readonly references: CharacterReferencesService,
   ) {}
 
-  /** Ce que le niveau suivant apporte et les choix à faire. */
+  /** What the next level grants and the choices to make. */
   async options(id: string): Promise<LevelUpOptions> {
     const { record, row } = await this.characters.findRecord(id);
     if (record.level >= MAX_SUPPORTED_LEVEL) throw maxLevelReached();
@@ -96,8 +96,8 @@ export class CharacterLevelUpService {
   }
 
   /**
-   * Passe au niveau suivant : valide les nouveaux choix avec le moteur au nouveau niveau,
-   * tire ou prend la moyenne du dé de vie côté serveur, puis enregistre et historise.
+   * Advances to the next level: validates the new choices with the engine at the new level,
+   * rolls or takes the average of the hit die server-side, then stores and logs it.
    */
   async levelUp(id: string, request: LevelUpRequest): Promise<Character> {
     const { record, row } = await this.characters.findRecord(id);
@@ -128,7 +128,7 @@ export class CharacterLevelUpService {
         abilityMethod: choices.abilityMethod,
         baseAbilityScores: choices.baseAbilityScores,
         abilityBonuses,
-        // Compétences validées à la création : celles qui ne viennent pas de l'origine.
+        // Skills validated at creation: those that do not come from the origin.
         chosenSkills: choices.skillProficiencies.filter((skill) => !granted.has(skill)) as Skill[],
         expertise: choices.expertise as Skill[],
         subclass,
@@ -144,7 +144,7 @@ export class CharacterLevelUpService {
     if (violations.length > 0) {
       throw new UnprocessableEntityException({
         code: "LEVEL_UP_INVALID",
-        message: "Les choix du nouveau niveau ne respectent pas les règles.",
+        message: "The choices for the new level do not follow the rules.",
         details: violations,
       });
     }
@@ -184,7 +184,7 @@ export class CharacterLevelUpService {
       await tx.insert(characterHistory).values({
         characterId: id,
         type: "level-up",
-        summary: `Passage au niveau ${nextLevel} : +${maximum - previousMaximum} PV maximum.`,
+        summary: `Reached level ${nextLevel}: +${maximum - previousMaximum} maximum HP.`,
         payload: { request, hitPointGain: gain },
       });
     });

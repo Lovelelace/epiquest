@@ -1,0 +1,54 @@
+# Create a character
+
+The creation wizard starts from the home page, with the "Create a character" link. It guides you step by step and saves each choice on the server: you can close the page and pick up later from the same address.
+
+## The steps
+
+1. **Species**: choose a species, then its subspecies if it has one (for example Elf, then High Elf). Details of the selected option are shown below: ability score bonus, speed, traits.
+2. **Class**: hit die, saving throws, proficiencies and available skills.
+3. **Background**: skills and equipment it provides.
+4. **Ability scores**, with three methods:
+   - _Point buy_: each score goes from 8 to 15, the budget is 27 points; the remaining points are shown.
+   - _Standard array_: assign 15, 14, 13, 12, 10 and 8.
+   - _4d6_: the server rolls four dice six times and keeps the highest three. The roll only happens once.
+     Species bonuses are added and the final score and modifier are shown.
+5. **Skills**: only the skills offered by the class, and not already granted by the species or background, can be checked. The rogue also chooses their expertise.
+6. **Equipment**: the provided equipment, then one option for each choice from the class and background.
+7. **Spells**: for spellcasters, the class's cantrips and 1st-level spells.
+8. **Summary**: enter a name, choose the subclass if the class takes it at level 1 (cleric, sorcerer, warlock), check the computed statistics and create the character.
+
+The server checks every rule before creating the character. If a problem remains, the "To fix" list tells you what to change.
+
+## Level up
+
+On the character sheet, the "Level up" section offers the next level, up to level 5:
+
+- **Hit points**: the hit die average, or a roll made by the server; the Constitution modifier is added in both cases.
+- **Subclass**: at the level where the class chooses it (2 for the wizard, 3 for most classes).
+- **Ability Score Improvement** at level 4: +2 to one ability score, or +1 to two ability scores (20 at most).
+- **Expertise** (bard at level 3), **new cantrips** and **spells**: the spell list is complete, check the ones you keep.
+
+The server checks the choices against the rules of the new level; if it refuses, the message tells you what to fix. Lost HP stay lost: leveling up only adds the difference in maximum HP.
+
+## Rolling dice from the character sheet
+
+A click (or `Enter`) on a skill, a saving throw, an ability score, initiative or an attack makes the roll; the server rolls the dice and the result is shown with the detail of each die (for example `1d20 [11] + 5 = 16`).
+
+- **Visibility**: public, private (you and the GM) or hidden (only the GM sees the result).
+- **Next d20 roll**: _Advantage_ rolls two d20s and keeps the higher one, _Disadvantage_ keeps the lower one. The discarded die is written in parentheses: `2d20kh1 [(4), 11] + 5 = 16`. The choice applies to a single roll, then goes back to _Normal_. It does not apply to damage.
+- **Damage**: damage never goes below 0; the detail says so.
+
+## Exporting the character sheet as PDF
+
+The "Export the sheet as PDF" link, under the character's name, downloads their sheet. The PDF is tagged: its text can be selected and a screen reader reads its headings and lists in order. Names from the SRD (spells, items, features) stay as they are in the SRD.
+
+## With the keyboard
+
+- `Tab` and `Shift + Tab` move from one group of options to another; the arrow keys change the option within a group.
+- `Space` checks a box.
+- After "Next" or "Previous", focus moves to the step heading, which announces "Step N of 8".
+
+## Current limitations
+
+- The half-elf (bonuses and skills of your choice) is not offered correctly yet.
+- There are no accounts yet: a draft is accessible to anyone who has its address.

@@ -1,6 +1,6 @@
 import type { SpellcastingProgression } from "./types.js";
 
-/** Emplacements de sorts d'un lanceur complet, par niveau de personnage (index 0 = niveau 1). */
+/** Spell slots of a full caster, by character level (index 0 = level 1). */
 const FULL_CASTER_SLOTS: readonly (readonly number[])[] = [
   [2],
   [3],
@@ -24,7 +24,7 @@ const FULL_CASTER_SLOTS: readonly (readonly number[])[] = [
   [4, 3, 3, 3, 3, 2, 2, 1, 1],
 ];
 
-/** Magie de pacte (occultiste) : nombre d'emplacements et leur niveau, par niveau de personnage. */
+/** Pact Magic (warlock): number of slots and their level, by character level. */
 const PACT_SLOTS: readonly { count: number; slotLevel: number }[] = [
   { count: 1, slotLevel: 1 },
   { count: 2, slotLevel: 1 },
@@ -41,9 +41,9 @@ const PACT_SLOTS: readonly { count: number; slotLevel: number }[] = [
 ];
 
 export interface SpellSlots {
-  /** Nombre d'emplacements par niveau de sort (index 0 = sorts du 1er niveau). */
+  /** Number of slots per spell level (index 0 = 1st-level spells). */
   slots: readonly number[];
-  /** Emplacements de pacte, rechargés par un repos court. */
+  /** Pact slots, recovered on a short rest. */
   pact: { count: number; slotLevel: number } | null;
 }
 
@@ -51,14 +51,14 @@ const NO_SLOTS: SpellSlots = { slots: [], pact: null };
 
 function assertLevel(level: number): void {
   if (!Number.isInteger(level) || level < 1 || level > FULL_CASTER_SLOTS.length) {
-    throw new RangeError(`Niveau invalide : ${level} (attendu : entier de 1 à 20)`);
+    throw new RangeError(`Invalid level: ${level} (expected: integer from 1 to 20)`);
   }
 }
 
 /**
- * Emplacements de sorts selon la progression de la classe. Un demi-lanceur
- * (paladin, rôdeur) n'en a pas au niveau 1, puis suit la table complète à la
- * moitié de son niveau, arrondie au supérieur.
+ * Spell slots according to the class progression. A half caster (paladin,
+ * ranger) has none at level 1, then follows the full table at half its level,
+ * rounded up.
  */
 export function spellSlots(progression: SpellcastingProgression | null, level: number): SpellSlots {
   assertLevel(level);
@@ -76,7 +76,7 @@ export function spellSlots(progression: SpellcastingProgression | null, level: n
   }
 }
 
-/** Niveau de sort le plus élevé accessible (0 si seulement des sorts mineurs ou aucun). */
+/** Highest available spell level (0 if only cantrips or none). */
 export function highestSpellLevel(slots: SpellSlots): number {
   return Math.max(slots.slots.length, slots.pact?.slotLevel ?? 0);
 }

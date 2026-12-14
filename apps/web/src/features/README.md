@@ -1,22 +1,21 @@
-# Features du web
+# Web features
 
-Un dossier par feature (par exemple `characters/`), qui contient ses composants, ses hooks, ses
-appels à l'API et ses tests :
+One folder per feature (for example `characters/`), holding its components, hooks, API calls and
+tests:
 
 ```text
 features/<feature>/
-├── components/     composants propres à la feature
-├── api.ts          appels à l'API NestJS (contrats de @epiquest/schemas)
-└── *.test.tsx      tests, à côté du code testé
+├── components/     components specific to the feature
+├── api.ts          calls to the NestJS API (contracts from @epiquest/schemas)
+└── *.test.tsx      tests, next to the code they test
 ```
 
-Les routes Next.js restent dans `src/app/` et restent minces : une page importe les composants
-de sa feature et les assemble. Les vues MJ et joueurs sont des routes de cette même app.
+Next.js routes stay in `src/app/` and stay thin: a page imports its feature's components and
+assembles them. The GM view and the player view are routes of this same app.
 
-Règles :
+Rules:
 
-- Une feature n'importe pas les fichiers internes d'une autre feature (ARCH-14).
-- Next.js n'affiche que l'interface : pas de route handler (`route.ts`), pas de server action,
-  aucune logique métier. Toutes les données passent par l'API NestJS.
-- Ce qui sert à plusieurs features (composants accessibles de base, client API) est dans
-  `src/shared/`.
+- A feature does not import another feature's internal files (ARCH-14).
+- Next.js only renders the interface: no route handler (`route.ts`), no server action, no business
+  logic. All data goes through the NestJS API.
+- What several features use (basic accessible components, API client) lives in `src/shared/`.

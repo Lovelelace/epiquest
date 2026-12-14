@@ -1,43 +1,43 @@
 # @epiquest/mobile
 
-Application mobile Android avec [Expo](https://expo.dev) et
-[Expo Router](https://docs.expo.dev/router/introduction/) : création de personnage, fiche et
-lancer de dés. Elle utilise le même moteur de règles que le web (`@epiquest/rules`).
+Android mobile app built with [Expo](https://expo.dev) and
+[Expo Router](https://docs.expo.dev/router/introduction/): character creation, character sheet
+and dice rolling. It uses the same rules engine as the web app (`@epiquest/rules`).
 
-## Organisation
+## Layout
 
 ```text
 src/
-├── app/               routes Expo Router : uniquement des réexportations d'écrans
-├── features/          un dossier par feature (voir features/README.md)
+├── app/               Expo Router routes: screen re-exports only
+├── features/          one folder per feature (see features/README.md)
 └── shared/
-    └── screens/       écrans transverses (accueil…)
+    └── screens/       cross-cutting screens (home…)
 ```
 
-## Lancer l'application
+## Running the app
 
-Prérequis : Node 22, pnpm, et soit un téléphone Android avec
-[Expo Go](https://expo.dev/go), soit un émulateur Android (Android Studio).
+Prerequisites: Node 22, pnpm, and either an Android phone with
+[Expo Go](https://expo.dev/go) or an Android emulator (Android Studio).
 
 ```bash
-pnpm --filter @epiquest/mobile dev        # démarre Metro, puis scanner le QR code avec Expo Go
-pnpm --filter @epiquest/mobile android    # ouvre directement l'émulateur Android
+pnpm --filter @epiquest/mobile dev        # starts Metro, then scan the QR code with Expo Go
+pnpm --filter @epiquest/mobile android    # opens the Android emulator directly
 ```
 
-L'application mobile ne tourne pas dans Docker.
+The mobile app does not run in Docker.
 
-## Commandes
+## Commands
 
-| Commande                                   | Rôle                               |
+| Command                                    | Purpose                            |
 | ------------------------------------------ | ---------------------------------- |
-| `pnpm --filter @epiquest/mobile dev`       | Serveur de développement Metro     |
+| `pnpm --filter @epiquest/mobile dev`       | Metro development server           |
 | `pnpm --filter @epiquest/mobile test`      | Tests (jest-expo, Testing Library) |
-| `pnpm --filter @epiquest/mobile typecheck` | Vérification des types             |
+| `pnpm --filter @epiquest/mobile typecheck` | Type checking                      |
 
-## À venir
+## Coming soon
 
-- Build de l'APK en CI (artefact du pipeline), avec l'identifiant Android de l'application.
-- Icône et écran de démarrage, à créer avec la charte graphique.
+- APK build in CI (pipeline artifact), with the app's Android identifier.
+- Icon and splash screen, to be created with the visual identity.
 
-Les versions des paquets Expo doivent rester compatibles avec le SDK : pour en ajouter un,
-utilisez `pnpm --filter @epiquest/mobile exec expo install <paquet>`.
+Expo package versions must stay compatible with the SDK: to add one, use
+`pnpm --filter @epiquest/mobile exec expo install <package>`.

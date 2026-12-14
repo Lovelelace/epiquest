@@ -8,9 +8,9 @@ const { db, close } = createDatabase(getDatabaseUrl());
 
 try {
   await migrate(db, { migrationsFolder });
-  console.info("Migrations appliquées.");
+  console.info("Migrations applied.");
 } catch (error) {
-  console.error("Échec des migrations :", error);
+  console.error("Migrations failed:", error);
   process.exitCode = 1;
 } finally {
   await close();

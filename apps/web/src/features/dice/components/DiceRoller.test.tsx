@@ -5,7 +5,7 @@ import { EMPTY_POOL } from "../palette";
 import { ADVANTAGE_ROLL } from "../test-fixtures";
 import { DiceRoller } from "./DiceRoller";
 
-// jsdom ne dessine pas en 3D : le plateau montre son message, et le jet s'affiche tout de suite.
+// jsdom cannot draw in 3D: the dice tray shows its message, and the roll is shown immediately.
 vi.mock("../tray/webgl", () => ({ supportsWebGL: () => false, prefersReducedMotion: () => true }));
 
 afterEach(() => {
@@ -13,162 +13,160 @@ afterEach(() => {
   window.localStorage.clear();
 });
 
-const rollButton = () => screen.getByRole("button", { name: /Lancer les dés|Les dés roulent/ });
+const rollButton = () => screen.getByRole("button", { name: /Roll the dice|Rolling/ });
 const add = (sides: number) =>
-  fireEvent.click(screen.getByRole("button", { name: new RegExp(`^Ajouter un d${sides}\\b`) }));
+  fireEvent.click(screen.getByRole("button", { name: new RegExp(`^Add a d${sides}\\b`) }));
 const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
 
 describe("DiceRoller", () => {
-  it("commence avec un d20 sur le plateau", () => {
+  it("starts with one d20 in the tray", () => {
     render(<DiceRoller roll={vi.fn()} />);
-    expect(screen.getByText("Jet : 1d20")).toBeDefined();
-    expect(screen.getByRole("button", { name: "Ajouter un d20 (1 sur le plateau)" })).toBeDefined();
+    expect(screen.getByText("Roll: 1d20")).toBeDefined();
+    expect(screen.getByRole("button", { name: "Add a d20 (1 in the tray)" })).toBeDefined();
   });
 
-  it("compose le jet avec la palette et le bonus", () => {
+  it("builds the roll with the palette and the bonus", () => {
     render(<DiceRoller roll={vi.fn()} />);
     add(6);
     add(6);
     add(100);
-    press("Augmenter le bonus");
-    press("Augmenter le bonus");
-    expect(screen.getByText("Jet : 2d6 + 1d20 + 1d100 + 2")).toBeDefined();
-    press("Diminuer le bonus");
-    press("Diminuer le bonus");
-    press("Diminuer le bonus");
-    expect(screen.getByText("Jet : 2d6 + 1d20 + 1d100 - 1")).toBeDefined();
+    press("Increase bonus");
+    press("Increase bonus");
+    expect(screen.getByText("Roll: 2d6 + 1d20 + 1d100 + 2")).toBeDefined();
+    press("Decrease bonus");
+    press("Decrease bonus");
+    press("Decrease bonus");
+    expect(screen.getByText("Roll: 2d6 + 1d20 + 1d100 - 1")).toBeDefined();
   });
 
-  it("vide le plateau et désactive alors le lancer", () => {
+  it("clears the tray and then disables rolling", () => {
     render(<DiceRoller roll={vi.fn()} />);
-    press("Vider le plateau");
-    expect(screen.getByText("Aucun dé choisi.")).toBeDefined();
+    press("Clear the tray");
+    expect(screen.getByText("No dice chosen.")).toBeDefined();
     expect(rollButton()).toHaveProperty("disabled", true);
   });
 
-  it("propose l'avantage seulement avec exactement un d20", () => {
+  it("offers advantage only with exactly one d20", () => {
     render(<DiceRoller roll={vi.fn()} />);
-    const advantage = screen.getByRole("button", { name: "Avantage" });
+    const advantage = screen.getByRole("button", { name: "Advantage" });
     expect(advantage).toHaveProperty("disabled", false);
     fireEvent.click(advantage);
     expect(advantage.getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByText("Jet : 2d20kh1")).toBeDefined();
-    press("Désavantage");
-    expect(screen.getByText("Jet : 2d20kl1")).toBeDefined();
+    expect(screen.getByText("Roll: 2d20kh1")).toBeDefined();
+    press("Disadvantage");
+    expect(screen.getByText("Roll: 2d20kl1")).toBeDefined();
     add(20);
-    expect(screen.getByRole("button", { name: "Avantage" })).toHaveProperty("disabled", true);
+    expect(screen.getByRole("button", { name: "Advantage" })).toHaveProperty("disabled", true);
     expect(screen.getByRole("button", { name: "Normal" }).getAttribute("aria-pressed")).toBe(
       "true",
     );
-    expect(screen.getByText("Jet : 2d20")).toBeDefined();
+    expect(screen.getByText("Roll: 2d20")).toBeDefined();
   });
 
-  it("lance le jet composé avec le libellé, puis affiche le résultat", async () => {
+  it("makes the built roll with the label, then shows the result", async () => {
     const roll = vi.fn().mockResolvedValue(ADVANTAGE_ROLL);
     const onRolled = vi.fn();
     render(<DiceRoller roll={roll} onRolled={onRolled} />);
-    press("Avantage");
-    for (let i = 0; i < 5; i += 1) press("Augmenter le bonus");
-    fireEvent.change(screen.getByRole("textbox", { name: "Libellé (facultatif)" }), {
-      target: { value: "  Attaque " },
+    press("Advantage");
+    for (let i = 0; i < 5; i += 1) press("Increase bonus");
+    fireEvent.change(screen.getByRole("textbox", { name: "Label (optional)" }), {
+      target: { value: "  Attack " },
     });
     fireEvent.click(rollButton());
 
-    await waitFor(() => expect(screen.getByText("Total : 20")).toBeDefined());
-    expect(roll).toHaveBeenCalledWith({ expression: "2d20kh1 + 5", label: "Attaque" });
+    await waitFor(() => expect(screen.getByText("Total: 20")).toBeDefined());
+    expect(roll).toHaveBeenCalledWith({ expression: "2d20kh1 + 5", label: "Attack" });
     expect(onRolled).toHaveBeenCalledWith(ADVANTAGE_ROLL);
-    const dice = screen.getByRole("list", { name: "Dés du groupe 2d20" });
-    expect(within(dice).getByText("(écarté)")).toBeDefined();
+    const dice = screen.getByRole("list", { name: "Dice in group 2d20" });
+    expect(within(dice).getByText("(dropped)")).toBeDefined();
   });
 
-  it("n'envoie pas de libellé vide", async () => {
+  it("does not send an empty label", async () => {
     const roll = vi.fn().mockResolvedValue(ADVANTAGE_ROLL);
     render(<DiceRoller roll={roll} initialPool={{ ...EMPTY_POOL, 8: 1 }} />);
     fireEvent.click(rollButton());
     await waitFor(() => expect(roll).toHaveBeenCalledWith({ expression: "1d8" }));
   });
 
-  it("bloque la palette pendant que les dés roulent", async () => {
+  it("locks the palette while the dice roll", async () => {
     let answer: (value: typeof ADVANTAGE_ROLL) => void = () => {};
     render(<DiceRoller roll={() => new Promise((resolve) => (answer = resolve))} />);
     fireEvent.click(rollButton());
-    expect(rollButton().textContent).toBe("Les dés roulent…");
-    expect(screen.getByRole("button", { name: /^Ajouter un d6/ })).toHaveProperty("disabled", true);
+    expect(rollButton().textContent).toBe("Rolling…");
+    expect(screen.getByRole("button", { name: /^Add a d6/ })).toHaveProperty("disabled", true);
     answer(ADVANTAGE_ROLL);
-    await screen.findByText("Total : 20");
-    expect(rollButton().textContent).toBe("Lancer les dés");
+    await screen.findByText("Total: 20");
+    expect(rollButton().textContent).toBe("Roll the dice");
   });
 
-  it("annonce le résultat aux lecteurs d'écran", async () => {
+  it("announces the result to screen readers", async () => {
     render(<DiceRoller roll={vi.fn().mockResolvedValue(ADVANTAGE_ROLL)} />);
     fireEvent.click(rollButton());
     await waitFor(() =>
-      expect(screen.getByRole("status", { name: "Résultat du jet" }).textContent).toBe(
-        "Attaque : 20. 2d20kh1 [15, (9)] + 5 = 20",
+      expect(screen.getByRole("status", { name: "Roll result" }).textContent).toBe(
+        "Attack: 20. 2d20kh1 [15, (9)] + 5 = 20",
       ),
     );
   });
 
-  it("coupe le bruitage et s'en souvient", () => {
+  it("mutes the sound effects and remembers it", () => {
     render(<DiceRoller roll={vi.fn()} />);
-    const toggle = screen.getByRole("button", { name: "Bruitage" });
+    const toggle = screen.getByRole("button", { name: "Sound effects" });
     expect(toggle.getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(toggle);
     expect(toggle.getAttribute("aria-pressed")).toBe("false");
     cleanup();
     render(<DiceRoller roll={vi.fn()} />);
-    expect(screen.getByRole("button", { name: "Bruitage" }).getAttribute("aria-pressed")).toBe(
+    expect(screen.getByRole("button", { name: "Sound effects" }).getAttribute("aria-pressed")).toBe(
       "false",
     );
   });
 
-  it("n'a pas d'historique si la vue n'en donne pas", () => {
+  it("has no history if the view provides none", () => {
     render(<DiceRoller roll={vi.fn()} />);
-    expect(screen.queryByRole("button", { name: "Historique" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "History" })).toBeNull();
   });
 
-  it("ouvre l'historique, relance un jet dans la palette et rend le focus", async () => {
+  it("opens the history, puts a roll back in the palette and returns focus", async () => {
     const history = vi.fn().mockResolvedValue({ rolls: [ADVANTAGE_ROLL], nextCursor: null });
     render(<DiceRoller roll={vi.fn()} history={history} initialPool={{ ...EMPTY_POOL, 6: 2 }} />);
-    const open = screen.getByRole("button", { name: "Historique" });
+    const open = screen.getByRole("button", { name: "History" });
     fireEvent.click(open);
     expect(open.getAttribute("aria-expanded")).toBe("true");
-    const drawer = screen.getByRole("dialog", { name: "Historique des jets" });
-    fireEvent.click(
-      await within(drawer).findByRole("button", { expanded: false, name: /Attaque/ }),
-    );
-    fireEvent.click(within(drawer).getByRole("button", { name: "Relancer ce jet" }));
+    const drawer = screen.getByRole("dialog", { name: "Roll history" });
+    fireEvent.click(await within(drawer).findByRole("button", { expanded: false, name: /Attack/ }));
+    fireEvent.click(within(drawer).getByRole("button", { name: "Roll again" }));
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(screen.getByText("Jet : 2d20kh1 + 5")).toBeDefined();
+    expect(screen.getByText("Roll: 2d20kh1 + 5")).toBeDefined();
     expect(document.activeElement).toBe(open);
   });
 
-  it("ajoute le jet qu'on vient de lancer en haut de l'historique ouvert", async () => {
+  it("adds the roll just made to the top of the open history", async () => {
     const history = vi.fn().mockResolvedValue({ rolls: [], nextCursor: null });
     render(<DiceRoller roll={vi.fn().mockResolvedValue(ADVANTAGE_ROLL)} history={history} />);
-    fireEvent.click(screen.getByRole("button", { name: "Historique" }));
+    fireEvent.click(screen.getByRole("button", { name: "History" }));
     const drawer = screen.getByRole("dialog");
-    await within(drawer).findByText("Aucun jet pour l'instant.");
+    await within(drawer).findByText("No rolls yet.");
     fireEvent.click(rollButton());
-    expect(await within(drawer).findByRole("button", { name: /Attaque/ })).toBeDefined();
+    expect(await within(drawer).findByRole("button", { name: /Attack/ })).toBeDefined();
   });
 
-  it("dit quand le plateau 3D n'est pas disponible", () => {
+  it("says when the 3D dice tray is not available", () => {
     render(<DiceRoller roll={vi.fn()} />);
-    expect(screen.getByText(/Le plateau 3D n'est pas disponible/)).toBeDefined();
+    expect(screen.getByText(/The 3D dice tray is not available/)).toBeDefined();
   });
 
-  it("prévient quand le jet n'a pas pu être lancé", async () => {
+  it("warns when the roll could not be made", async () => {
     render(<DiceRoller roll={vi.fn().mockRejectedValue(new TypeError("fetch failed"))} />);
     fireEvent.click(rollButton());
-    expect((await screen.findByRole("alert")).textContent).toMatch(/n'a pas pu être lancé/);
+    expect((await screen.findByRole("alert")).textContent).toMatch(/could not be made/);
     expect(rollButton()).toHaveProperty("disabled", false);
   });
 
-  it("ne présente aucune violation d'accessibilité détectable, avec un résultat", async () => {
+  it("has no detectable accessibility violations, with a result", async () => {
     const { container } = render(<DiceRoller roll={vi.fn().mockResolvedValue(ADVANTAGE_ROLL)} />);
     fireEvent.click(rollButton());
-    await screen.findByText("Total : 20");
+    await screen.findByText("Total: 20");
     const results = await axe.run(container);
     expect(results.violations).toEqual([]);
   });

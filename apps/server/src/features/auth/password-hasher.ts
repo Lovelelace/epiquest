@@ -1,17 +1,17 @@
 import { hash, verify } from "@node-rs/argon2";
 
-/** Jeton d'injection du hachage des mots de passe : `@Inject(PASSWORD_HASHER)`. */
+/** Injection token for password hashing: `@Inject(PASSWORD_HASHER)`. */
 export const PASSWORD_HASHER = Symbol("PASSWORD_HASHER");
 
-/** Hachage d'un mot de passe et vérification contre une empreinte enregistrée (SEC-04). */
+/** Hashes a password and verifies it against a stored hash (SEC-04). */
 export interface PasswordHasher {
   hash(password: string): Promise<string>;
   verify(passwordHash: string, password: string): Promise<boolean>;
 }
 
 /**
- * argon2id avec les paramètres par défaut de `@node-rs/argon2` (19 Mio, 2 passes, 1 fil), ceux que
- * recommande l'OWASP (ADR 0005). Une empreinte illisible compte comme un mot de passe faux.
+ * argon2id with the default parameters of `@node-rs/argon2` (19 MiB, 2 passes, 1 thread), the ones
+ * OWASP recommends (ADR 0005). An unreadable hash counts as a wrong password.
  */
 export const argon2Hasher: PasswordHasher = {
   hash: (password) => hash(password),

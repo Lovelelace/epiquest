@@ -30,27 +30,27 @@ const build: CharacterBuild = {
   carriedWeight: 10,
 };
 
-describe("contrats du personnage", () => {
-  it("décrit exactement la sortie du moteur de règles", () => {
+describe("character contracts", () => {
+  it("describes exactly the output of the rules engine", () => {
     const statistics = deriveStatistics(build);
     expect(derivedStatisticsSchema.parse(statistics)).toEqual(statistics);
   });
 
-  it("accepte un brouillon vide", () => {
+  it("accepts an empty draft", () => {
     expect(draftChoicesSchema.parse(EMPTY_DRAFT_CHOICES)).toEqual(EMPTY_DRAFT_CHOICES);
   });
 
-  it("refuse une compétence inconnue dans un brouillon", () => {
+  it("rejects an unknown skill in a draft", () => {
     const result = characterDraftUpdateSchema.safeParse({ choices: { chosenSkills: ["cooking"] } });
     expect(result.success).toBe(false);
   });
 
-  it("refuse des dégâts nuls", () => {
+  it("rejects zero damage", () => {
     expect(characterActionSchema.safeParse({ type: "damage", amount: 0 }).success).toBe(false);
     expect(characterActionSchema.safeParse({ type: "damage", amount: 5 }).success).toBe(true);
   });
 
-  it("complète une demande de montée de niveau avec des listes vides", () => {
+  it("fills a level-up request with empty lists", () => {
     expect(levelUpRequestSchema.parse({ hitPointMethod: "average" })).toEqual({
       hitPointMethod: "average",
       abilityScoreImprovement: [],

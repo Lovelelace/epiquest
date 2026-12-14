@@ -23,42 +23,41 @@ function renderForm() {
 }
 
 function fill(email: string, displayName: string, password: string) {
-  fireEvent.change(screen.getByLabelText("Adresse e-mail"), { target: { value: email } });
-  fireEvent.change(screen.getByLabelText("Nom affiché"), { target: { value: displayName } });
-  fireEvent.change(screen.getByLabelText("Mot de passe"), { target: { value: password } });
-  fireEvent.click(screen.getByRole("button", { name: "Créer mon compte" }));
+  fireEvent.change(screen.getByLabelText("Email address"), { target: { value: email } });
+  fireEvent.change(screen.getByLabelText("Display name"), { target: { value: displayName } });
+  fireEvent.change(screen.getByLabelText("Password"), { target: { value: password } });
+  fireEvent.click(screen.getByRole("button", { name: "Create my account" }));
 }
 
-describe("Formulaire d'inscription", () => {
-  it("crée le compte puis renvoie à l'accueil", async () => {
+describe("Sign-up form", () => {
+  it("creates the account, then goes back to the home page", async () => {
     const calls = mockFetch((path) =>
       path === "/auth/me" ? { status: 401 } : { status: 201, body: TEST_ACCOUNT },
     );
     renderForm();
-    fill("mj@epiquest.fr", "Morgane", "une phrase de passe");
+    fill("mj@epiquest.fr", "Morgane", "a long passphrase");
     await waitFor(() => expect(router.push).toHaveBeenCalledWith("/"));
     expect(calls.at(-1)?.body).toEqual({
       email: "mj@epiquest.fr",
       displayName: "Morgane",
-      password: "une phrase de passe",
+      password: "a long passphrase",
     });
   });
 
-  it("explique les règles en français, champ par champ", () => {
+  it("explains the rules field by field", () => {
     const calls = mockFetch(() => ({ status: 401 }));
     renderForm();
-    fill("pas-une-adresse", "  ", "court");
-    expect(screen.getByText(/Saisissez une adresse e-mail valide/)).toBeDefined();
-    expect(screen.getByText("Saisissez le nom affiché à la table.")).toBeDefined();
-    expect(screen.getByText("Le mot de passe fait au moins 10 caractères.")).toBeDefined();
-    // L'aide et l'erreur sont lues avec le champ.
-    const describedBy =
-      screen.getByLabelText("Mot de passe").getAttribute("aria-describedby") ?? "";
+    fill("not-an-address", "  ", "short");
+    expect(screen.getByText(/Enter a valid email address/)).toBeDefined();
+    expect(screen.getByText("Enter the display name shown at the table.")).toBeDefined();
+    expect(screen.getByText("The password must be at least 10 characters long.")).toBeDefined();
+    // The hint and the error are read with the field.
+    const describedBy = screen.getByLabelText("Password").getAttribute("aria-describedby") ?? "";
     expect(describedBy.split(" ")).toHaveLength(2);
     expect(calls.filter((call) => call.path === "/auth/register")).toHaveLength(0);
   });
 
-  it("signale une adresse déjà utilisée sur le champ e-mail", async () => {
+  it("flags an address already in use on the email field", async () => {
     mockFetch((path) =>
       path === "/auth/me"
         ? { status: 401 }
@@ -66,22 +65,22 @@ describe("Formulaire d'inscription", () => {
             status: 409,
             body: {
               code: "EMAIL_TAKEN",
-              message: "Un compte existe déjà avec cette adresse e-mail.",
+              message: "An account already exists with this email address.",
             },
           },
     );
     renderForm();
-    fill("mj@epiquest.fr", "Morgane", "une phrase de passe");
+    fill("mj@epiquest.fr", "Morgane", "a long passphrase");
     await waitFor(() =>
-      expect(screen.getByText("Un compte existe déjà avec cette adresse e-mail.")).toBeDefined(),
+      expect(screen.getByText("An account already exists with this email address.")).toBeDefined(),
     );
     expect(
-      screen.getByLabelText("Adresse e-mail", { selector: "input" }).getAttribute("aria-invalid"),
+      screen.getByLabelText("Email address", { selector: "input" }).getAttribute("aria-invalid"),
     ).toBe("true");
     expect(router.push).not.toHaveBeenCalled();
   });
 
-  it("ne présente aucune violation d'accessibilité détectable automatiquement", async () => {
+  it("has no automatically detectable accessibility violations", async () => {
     mockFetch(() => ({ status: 401 }));
     const { container } = renderForm();
     fill("", "", "");

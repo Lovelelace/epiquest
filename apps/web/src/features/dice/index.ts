@@ -1,9 +1,9 @@
 /**
- * Lanceur de dés, prêt à poser dans n'importe quelle vue.
+ * Dice roller, ready to drop into any view.
  *
- * - `DiceRoller` : le lanceur complet (palette, plateau 3D, résultat). Il remplit son parent.
- * - `DiceTray`, `DicePalette`, `RollResult` : les briques, pour composer une autre mise en page.
- * - Fonctions de `palette` : passer d'une sélection de dés à une expression et aux dés du plateau.
+ * - `DiceRoller`: the full roller (palette, 3D dice tray, result). It fills its parent.
+ * - `DiceTray`, `DicePalette`, `RollResult`: the building blocks, to compose another layout.
+ * - `palette` functions: turn a dice selection into an expression and into the tray's dice.
  */
 export { getDiceRolls, postDiceRoll, RollRefusedError } from "./api";
 export type { DiceHistoryQuery } from "./api";

@@ -3,7 +3,7 @@ import { paletteSetupFor } from "./history";
 import { EMPTY_POOL, buildExpression } from "./palette";
 
 describe("paletteSetupFor", () => {
-  it("recompose les dés et le bonus d'un jet de la palette", () => {
+  it("rebuilds the dice and bonus of a palette roll", () => {
     expect(paletteSetupFor("2d6 + 1d20 + 1d100 + 3")).toEqual({
       pool: { ...EMPTY_POOL, 6: 2, 20: 1, 100: 1 },
       bonus: 3,
@@ -11,7 +11,7 @@ describe("paletteSetupFor", () => {
     });
   });
 
-  it("recompose l'avantage et le désavantage", () => {
+  it("rebuilds advantage and disadvantage", () => {
     expect(paletteSetupFor("2d20kh1 + 5")).toEqual({
       pool: { ...EMPTY_POOL, 20: 1 },
       bonus: 5,
@@ -20,7 +20,7 @@ describe("paletteSetupFor", () => {
     expect(paletteSetupFor("1d4 + 2d20kl1")?.mode).toBe("disadvantage");
   });
 
-  it("additionne les groupes d'un même dé et les constantes", () => {
+  it("adds up groups of the same die and constants", () => {
     expect(paletteSetupFor("1d6 + 2 + 2d6 - 5")).toEqual({
       pool: { ...EMPTY_POOL, 6: 3 },
       bonus: -3,
@@ -33,7 +33,7 @@ describe("paletteSetupFor", () => {
     });
   });
 
-  it("redonne la même expression que la palette avait envoyée", () => {
+  it("gives back the same expression the palette had sent", () => {
     for (const expression of [
       "2d6 + 1d20 + 3",
       "1d8 - 2",
@@ -48,17 +48,17 @@ describe("paletteSetupFor", () => {
   });
 
   it.each([
-    ["2d20ro1kh1 + 5", "relance"],
-    ["4d6kh3", "autre « garder »"],
-    ["1d20 - 1d4", "dé soustrait"],
+    ["2d20ro1kh1 + 5", "reroll"],
+    ["4d6kh3", 'other "keep"'],
+    ["1d20 - 1d4", "subtracted die"],
     ["2 * 1d6", "multiplication"],
     ["1d6 / 2", "division"],
-    ["1d20 + 31", "bonus trop grand"],
-    ["25d6", "plus de 24 dés"],
-    ["2d20kh1 + 1d20", "avantage avec un autre d20"],
-    ["7", "aucun dé"],
-    ["2d7", "expression invalide"],
-  ])("ne sait pas recomposer %s (%s)", (expression) => {
+    ["1d20 + 31", "bonus too large"],
+    ["25d6", "more than 24 dice"],
+    ["2d20kh1 + 1d20", "advantage with another d20"],
+    ["7", "no dice"],
+    ["2d7", "invalid expression"],
+  ])("cannot rebuild %s (%s)", (expression) => {
     expect(paletteSetupFor(expression)).toBeNull();
   });
 });

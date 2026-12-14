@@ -1,7 +1,7 @@
 import { ABILITIES, type Ability, abilityModifier } from "../abilities.js";
 import type { AbilityBonus, AbilityScores } from "./types.js";
 
-/** Valeurs finales : valeurs de base plus tous les bonus (espèce, historique, augmentations). */
+/** Final scores: base scores plus every bonus (species, background, increases). */
 export function finalAbilityScores(
   base: AbilityScores,
   bonuses: readonly AbilityBonus[],
@@ -13,9 +13,9 @@ export function finalAbilityScores(
   return scores;
 }
 
-/** Modificateur de chaque caractéristique. */
+/** Modifier of each ability. */
 export function abilityModifiers(scores: AbilityScores): Record<Ability, number> {
-  const modifiers = {} as Record<Ability, number>; // rempli pour chaque clé juste en dessous
+  const modifiers = {} as Record<Ability, number>; // filled for every key just below
   for (const ability of ABILITIES) {
     modifiers[ability] = abilityModifier(scores[ability]);
   }

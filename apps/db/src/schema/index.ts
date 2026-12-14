@@ -1,9 +1,9 @@
 /**
- * Point d'entrée du schéma Drizzle.
+ * Drizzle schema entry point.
  *
- * Chaque feature déclare ses tables dans son propre fichier, `src/schema/<feature>.ts`,
- * puis on le réexporte ici : `export * from "./<feature>.js";`
- * drizzle-kit lit ce fichier pour générer les migrations.
+ * Each feature declares its tables in its own file, `src/schema/<feature>.ts`,
+ * which is then re-exported here: `export * from "./<feature>.js";`
+ * drizzle-kit reads this file to generate the migrations.
  */
 export * from "./srd/index.js";
 export * from "./characters.js";

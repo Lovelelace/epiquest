@@ -25,7 +25,7 @@ import { CharacterLifeService } from "./character-life.service.js";
 import { CharacterRollsService } from "./character-rolls.service.js";
 import { CharactersService } from "./characters.service.js";
 
-// TODO(#27): vérifier la propriété du personnage quand l'authentification existera (SEC-07).
+// TODO(#27): check character ownership once authentication exists (SEC-07).
 @Controller()
 export class CharactersController {
   constructor(
@@ -35,13 +35,13 @@ export class CharactersController {
     private readonly levelUps: CharacterLevelUpService,
   ) {}
 
-  /** Récapitulatif avant création : erreurs restantes et statistiques calculées. */
+  /** Summary before creation: remaining errors and computed statistics. */
   @Get("character-drafts/:id/preview")
   preview(@Param("id", ParseUUIDPipe) id: string): Promise<CreationPreview> {
     return this.characters.preview(id);
   }
 
-  /** Crée le personnage à partir du brouillon ; refusé (422) si une règle n'est pas respectée. */
+  /** Creates the character from the draft; rejected (422) if a rule is not met. */
   @Post("character-drafts/:id/character")
   @HttpCode(201)
   create(@Param("id", ParseUUIDPipe) id: string): Promise<Character> {
@@ -53,7 +53,7 @@ export class CharactersController {
     return this.characters.get(id);
   }
 
-  /** Jet depuis la fiche : le client envoie le type de jet, le serveur tire et calcule. */
+  /** Roll from the sheet: the client sends the roll type, the server rolls and computes. */
   @Post("characters/:id/rolls")
   @HttpCode(201)
   async roll(
@@ -62,9 +62,9 @@ export class CharactersController {
   ): Promise<CharacterRoll> {
     const roll = await this.rolls.roll(
       id,
-      parseOrReject(characterRollRequestSchema, body, "Jet invalide."),
+      parseOrReject(characterRollRequestSchema, body, "Invalid roll."),
     );
-    if (!roll) throw new Error("Le lanceur d'un jet le reçoit toujours");
+    if (!roll) throw new Error("The roller of a roll always receives it");
     return roll;
   }
 
@@ -73,11 +73,11 @@ export class CharactersController {
     return this.rolls.recent(id);
   }
 
-  /** Vie du personnage : PV, repos, inventaire, argent, notes. Chaque action est historisée. */
+  /** Character life: HP, rests, inventory, money, notes. Every action is logged in the history. */
   @Post("characters/:id/actions")
   @HttpCode(200)
   act(@Param("id", ParseUUIDPipe) id: string, @Body() body: unknown): Promise<Character> {
-    return this.life.act(id, parseOrReject(characterActionSchema, body, "Action invalide."));
+    return this.life.act(id, parseOrReject(characterActionSchema, body, "Invalid action."));
   }
 
   @Get("characters/:id/history")
@@ -85,23 +85,23 @@ export class CharactersController {
     return this.life.history(id);
   }
 
-  /** Gains et choix du niveau suivant ; 422 au niveau maximal. */
+  /** Gains and choices for the next level; 422 at the maximum level. */
   @Get("characters/:id/level-up")
   levelUpOptions(@Param("id", ParseUUIDPipe) id: string): Promise<LevelUpOptions> {
     return this.levelUps.options(id);
   }
 
-  /** Passe au niveau suivant ; le serveur valide les choix et tire le dé de vie. */
+  /** Advances to the next level; the server validates the choices and rolls the hit die. */
   @Post("characters/:id/level-up")
   @HttpCode(200)
   levelUp(@Param("id", ParseUUIDPipe) id: string, @Body() body: unknown): Promise<Character> {
     return this.levelUps.levelUp(
       id,
-      parseOrReject(levelUpRequestSchema, body, "Montée de niveau invalide."),
+      parseOrReject(levelUpRequestSchema, body, "Invalid level-up."),
     );
   }
 
-  /** Fiche en PDF balisé (accessible), à télécharger. */
+  /** Sheet as a tagged (accessible) PDF, for download. */
   @Get("characters/:id/sheet.pdf")
   async sheetPdf(@Param("id", ParseUUIDPipe) id: string): Promise<StreamableFile> {
     const character = await this.characters.get(id);
@@ -111,7 +111,7 @@ export class CharactersController {
         .replace(/[\u0300-\u036f]/g, "")
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, "-")
-        .replace(/^-|-$/g, "") || "personnage";
+        .replace(/^-|-$/g, "") || "character";
     return new StreamableFile(await renderCharacterSheetPdf(character), {
       type: "application/pdf",
       disposition: `attachment; filename="${fileName}.pdf"`,

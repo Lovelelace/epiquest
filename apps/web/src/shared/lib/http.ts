@@ -1,7 +1,7 @@
 import type { z } from "zod";
 import { API_URL } from "./api";
 
-/** Erreur renvoyée par l'API au format `{ code, message, details? }`. */
+/** Error returned by the API in the `{ code, message, details? }` format. */
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -19,7 +19,7 @@ interface ErrorBody {
   details?: unknown;
 }
 
-/** Appelle l'API et valide la réponse avec son contrat partagé. */
+/** Calls the API and validates the response against its shared contract. */
 export async function apiRequest<T extends z.ZodType>(
   schema: T,
   path: string,
@@ -33,11 +33,11 @@ export async function apiRequest<T extends z.ZodType>(
   });
   const payload: unknown = await response.json().catch(() => null);
   if (!response.ok) {
-    const error = (payload ?? {}) as ErrorBody; // forme d'erreur uniforme du serveur (CODE-17)
+    const error = (payload ?? {}) as ErrorBody; // the server's uniform error shape (CODE-17)
     throw new ApiError(
       response.status,
       typeof error.code === "string" ? error.code : "UNKNOWN_ERROR",
-      typeof error.message === "string" ? error.message : "Une erreur est survenue. Réessayez.",
+      typeof error.message === "string" ? error.message : "Something went wrong. Please try again.",
       error.details,
     );
   }

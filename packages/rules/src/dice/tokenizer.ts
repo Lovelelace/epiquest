@@ -3,10 +3,10 @@ import { MAX_EXPRESSION_LENGTH } from "./limits.js";
 
 export type SymbolKind = "d" | "+" | "-" | "*" | "/" | "(" | ")";
 
-/** Modificateurs : `kh` et `kl` (garder les plus hauts, les plus bas), `ro` (relancer une fois). */
+/** Modifiers: `kh` and `kl` (keep highest, keep lowest), `ro` (reroll once). */
 export type ModifierKind = "kh" | "kl" | "ro";
 
-/** Unité de la notation, avec sa position dans le texte saisi. */
+/** Unit of the notation, with its position in the entered text. */
 export type Token =
   | { kind: "number"; value: number; span: Span }
   | { kind: SymbolKind; span: Span }
@@ -28,24 +28,24 @@ const isDigit = (char: string): boolean => char >= "0" && char <= "9";
 const isWhitespace = (char: string): boolean => /\s/u.test(char);
 
 /**
- * Découpe une expression de dés en tokens. Les espaces sont ignorés, et les majuscules valent
- * les minuscules pour `d`, `kh`, `kl` et `ro`.
- * La liste se termine toujours par un token `end`. L'ordre des tokens n'est pas vérifié ici :
- * c'est le rôle du parseur.
+ * Splits a dice expression into tokens. Whitespace is ignored, and uppercase is the same as
+ * lowercase for `d`, `kh`, `kl` and `ro`.
+ * The list always ends with an `end` token. Token order is not checked here: that is the
+ * parser's job.
  *
- * @throws DiceSyntaxError si la saisie est vide, trop longue ou contient un caractère inconnu.
+ * @throws DiceSyntaxError if the input is empty, too long or contains an unknown character.
  */
 export function tokenize(input: string): Token[] {
   if (input.length > MAX_EXPRESSION_LENGTH) {
     throw new DiceSyntaxError(
       "EXPRESSION_TOO_LONG",
-      `L'expression est trop longue : ${input.length} caractères (maximum ${MAX_EXPRESSION_LENGTH}).`,
+      `The expression is too long: ${input.length} characters (maximum ${MAX_EXPRESSION_LENGTH}).`,
       { start: MAX_EXPRESSION_LENGTH, end: input.length },
       { length: input.length, max: MAX_EXPRESSION_LENGTH },
     );
   }
   if (input.trim() === "") {
-    throw new DiceSyntaxError("EMPTY_EXPRESSION", "L'expression est vide.", {
+    throw new DiceSyntaxError("EMPTY_EXPRESSION", "The expression is empty.", {
       start: 0,
       end: input.length,
     });
@@ -55,7 +55,7 @@ export function tokenize(input: string): Token[] {
   let index = 0;
 
   while (index < input.length) {
-    // Un caractère complet, même hors du plan de base Unicode (émoji, par exemple).
+    // A whole character, even outside the Unicode Basic Multilingual Plane (an emoji, for example).
     const char = String.fromCodePoint(input.codePointAt(index) ?? 0);
 
     if (isWhitespace(char)) {
@@ -85,7 +85,7 @@ export function tokenize(input: string): Token[] {
       }
       throw new DiceSyntaxError(
         "INVALID_MODIFIER",
-        `Modificateur « ${char} » incomplet en position ${index + 1} : utilisez « kh » pour garder les dés les plus hauts ou « kl » pour les plus bas (par exemple 4d6kh3).`,
+        `Incomplete modifier "${char}" at position ${index + 1}: use "kh" to keep the highest dice or "kl" to keep the lowest (for example 4d6kh3).`,
         { start: index, end: index + 1 },
         { modifier: char, position: index + 1 },
       );
@@ -99,7 +99,7 @@ export function tokenize(input: string): Token[] {
       }
       throw new DiceSyntaxError(
         "INVALID_MODIFIER",
-        `Modificateur « ${char} » incomplet en position ${index + 1} : utilisez « ro » pour relancer une fois les dés trop faibles (par exemple 2d6ro2).`,
+        `Incomplete modifier "${char}" at position ${index + 1}: use "ro" to reroll low dice once (for example 2d6ro2).`,
         { start: index, end: index + 1 },
         { modifier: char, position: index + 1 },
       );
@@ -114,7 +114,7 @@ export function tokenize(input: string): Token[] {
 
     throw new DiceSyntaxError(
       "UNEXPECTED_CHARACTER",
-      `Caractère inattendu « ${char} » en position ${index + 1}.`,
+      `Unexpected character "${char}" at position ${index + 1}.`,
       { start: index, end: index + char.length },
       { character: char, position: index + 1 },
     );

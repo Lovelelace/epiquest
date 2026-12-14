@@ -6,29 +6,29 @@ import {
 } from "@nestjs/common";
 import type { AttemptVerdict } from "./attempt-limiter.js";
 
-/** Même réponse que l'adresse existe ou non : elle ne révèle pas qui a un compte. */
+/** Same response whether or not the address exists: it does not reveal who has an account. */
 export const invalidCredentials = () =>
   new UnauthorizedException({
     code: "INVALID_CREDENTIALS",
-    message: "Adresse e-mail ou mot de passe incorrect.",
+    message: "Incorrect email address or password.",
   });
 
 export const unauthenticated = () =>
-  new UnauthorizedException({ code: "UNAUTHENTICATED", message: "Vous n'êtes pas connecté." });
+  new UnauthorizedException({ code: "UNAUTHENTICATED", message: "You are not signed in." });
 
 export const emailTaken = () =>
   new ConflictException({
     code: "EMAIL_TAKEN",
-    message: "Un compte existe déjà avec cette adresse e-mail.",
+    message: "An account already exists with this email address.",
   });
 
-/** Trop de tentatives : `retryAfterSeconds` sert aussi à l'en-tête `Retry-After`. */
+/** Too many attempts: `retryAfterSeconds` also feeds the `Retry-After` header. */
 export class TooManyAttemptsException extends HttpException {
   constructor(readonly retryAfterSeconds: number) {
     super(
       {
         code: "TOO_MANY_ATTEMPTS",
-        message: "Trop de tentatives. Réessayez dans quelques minutes.",
+        message: "Too many attempts. Try again in a few minutes.",
         details: { retryAfterSeconds },
       },
       HttpStatus.TOO_MANY_REQUESTS,
@@ -36,7 +36,7 @@ export class TooManyAttemptsException extends HttpException {
   }
 }
 
-/** Refuse la tentative si l'un des verdicts la refuse, avec l'attente la plus longue. */
+/** Rejects the attempt if any verdict refuses it, with the longest wait. */
 export function rejectIfLimited(...verdicts: AttemptVerdict[]): void {
   const waits = verdicts.flatMap((verdict) => (verdict.allowed ? [] : [verdict.retryAfterMs]));
   if (waits.length > 0) throw new TooManyAttemptsException(Math.ceil(Math.max(...waits) / 1000));

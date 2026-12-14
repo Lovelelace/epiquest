@@ -1,9 +1,9 @@
 import type { BinaryOperator, DiceExpression, DiceNode } from "./ast.js";
 
-/** Écriture d'un groupe de dés : `2d6` par défaut, `2d6 [3, 5]` dans le détail d'un jet. */
+/** Rendering of a dice group: `2d6` by default, `2d6 [3, 5]` in the detail of a roll. */
 export type DiceRenderer = (node: DiceNode) => string;
 
-/** Notation canonique d'un groupe de dés : `2d6`, `4d6kh3`, `2d6ro2`, `2d20ro1kh1`. */
+/** Canonical notation of a dice group: `2d6`, `4d6kh3`, `2d6ro2`, `2d20ro1kh1`. */
 export function diceNotation(node: DiceNode): string {
   const reroll = node.reroll ? `ro${node.reroll.threshold}` : "";
   const keep = node.keep ? `${node.keep.mode === "highest" ? "kh" : "kl"}${node.keep.count}` : "";
@@ -12,7 +12,7 @@ export function diceNotation(node: DiceNode): string {
 
 const plainDice: DiceRenderer = diceNotation;
 
-/** Priorité d'un nœud : plus elle est haute, plus il se lie fortement à ses voisins. */
+/** Precedence of a node: the higher it is, the more tightly it binds to its neighbors. */
 function precedence(node: DiceExpression): number {
   switch (node.type) {
     case "binary":
@@ -30,25 +30,25 @@ function binaryPrecedence(operator: BinaryOperator): number {
 }
 
 /**
- * Écrit une expression sous sa forme canonique : `d20` devient `1d20`, `2D6+3` devient
- * `2d6 + 3`, et seules les parenthèses nécessaires sont gardées. C'est la forme enregistrée
- * dans l'historique et affichée aux joueurs. Relire le texte produit redonne le même arbre.
+ * Writes an expression in its canonical form: `d20` becomes `1d20`, `2D6+3` becomes
+ * `2d6 + 3`, and only the necessary parentheses are kept. This is the form stored in the
+ * history and shown to players. Parsing the produced text again gives the same tree.
  */
 export function formatDiceExpression(node: DiceExpression): string {
   return formatWith(node, plainDice);
 }
 
 /**
- * Même mise en forme que `formatDiceExpression`, avec une écriture personnalisée des groupes de
- * dés. Les groupes sont parcourus dans l'ordre du texte, comme lors de l'évaluation.
+ * Same formatting as `formatDiceExpression`, with a custom rendering of dice groups. Groups are
+ * visited in text order, as during evaluation.
  */
 export function formatWith(node: DiceExpression, renderDice: DiceRenderer): string {
   return format(node, true, renderDice);
 }
 
 /**
- * @param leading vrai si le nœud est en tête d'expression ou juste après « ( » : seul endroit
- * où le parseur accepte un moins unaire sans parenthèses.
+ * @param leading true if the node is at the start of an expression or right after "(": the only
+ * place where the parser accepts a unary minus without parentheses.
  */
 function format(node: DiceExpression, leading: boolean, renderDice: DiceRenderer): string {
   switch (node.type) {
@@ -68,8 +68,8 @@ function format(node: DiceExpression, leading: boolean, renderDice: DiceRenderer
 
     case "binary": {
       const own = binaryPrecedence(node.operator);
-      // À gauche, une priorité égale se passe de parenthèses (lecture de gauche à droite) ;
-      // à droite, elle en exige : 10 - (2 - 3) n'est pas 10 - 2 - 3.
+      // On the left, equal precedence needs no parentheses (read left to right);
+      // on the right, it does: 10 - (2 - 3) is not 10 - 2 - 3.
       const left =
         precedence(node.left) < own
           ? `(${format(node.left, true, renderDice)})`

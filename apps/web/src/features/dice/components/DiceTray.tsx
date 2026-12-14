@@ -10,28 +10,28 @@ import { prefersReducedMotion, supportsWebGL } from "../tray/webgl";
 
 export interface DiceTrayHandle {
   /**
-   * Lance `kinds` sur le plateau. Le mouvement se calcule pendant que le serveur tire les dés ;
-   * quand `results` arrive, chaque dé est numéroté pour finir sur sa valeur, puis le jet est joué.
-   * Se résout quand les dés sont arrêtés (tout de suite sans 3D). Rejette si `results` rejette.
+   * Throws `kinds` into the tray. The motion is computed while the server rolls the dice; when
+   * `results` arrives, each die is numbered to land on its value, then the roll is played.
+   * Resolves when the dice have stopped (immediately without 3D). Rejects if `results` rejects.
    */
   roll(kinds: DieKind[], results: Promise<PhysicalResult[] | null>): Promise<void>;
 }
 
 export interface DiceTrayProps {
-  /** Dés posés sur le plateau en attendant le lancer. */
+  /** Dice placed in the tray while waiting for the roll. */
   kinds: DieKind[];
   ref?: Ref<DiceTrayHandle>;
-  /** Bruitage des chocs (tapis, bois, dés). Activé par défaut. */
+  /** Impact sound effects (felt, wood, dice). On by default. */
   sound?: boolean;
-  /** Classes du cadre. Le plateau remplit ce cadre : c'est à la vue qui l'accueille de le dimensionner. */
+  /** Frame classes. The tray fills this frame: the host view is responsible for sizing it. */
   className?: string;
-  /** Éléments posés par-dessus le plateau (bouton de lancer, total…). */
+  /** Elements laid over the tray (roll button, total…). */
   children?: ReactNode;
 }
 
 type Status = "loading" | "ready" | "unavailable";
 
-/** Plateau 3D où l'on voit rouler les dés. Purement visuel : le résultat est annoncé ailleurs. */
+/** 3D dice tray where the dice roll. Purely visual: the result is announced elsewhere. */
 export function DiceTray({ kinds, ref, sound = true, className = "", children }: DiceTrayProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<DiceScene | null>(null);
@@ -48,7 +48,7 @@ export function DiceTray({ kinds, ref, sound = true, className = "", children }:
       return;
     }
     let cancelled = false;
-    // three.js n'est chargé que sur les pages qui montrent le plateau.
+    // three.js is only loaded on pages that show the dice tray.
     import("../tray/scene")
       .then(({ DiceScene }) => {
         if (cancelled) return;
@@ -71,13 +71,13 @@ export function DiceTray({ kinds, ref, sound = true, className = "", children }:
     };
   }, []);
 
-  // Le son se règle à part : le couper ou le remettre ne recrée pas la scène.
+  // Sound is set separately: muting or unmuting it does not recreate the scene.
   useEffect(() => {
     soundRef.current = sound;
     if (soundsRef.current) soundsRef.current.enabled = sound;
   }, [sound]);
 
-  // Pose les dés choisis sur le plateau, sans les lancer.
+  // Places the chosen dice in the tray, without throwing them.
   useEffect(() => {
     if (status !== "ready" || rollingRef.current) return;
     const preview =
@@ -97,7 +97,7 @@ export function DiceTray({ kinds, ref, sound = true, className = "", children }:
     ref,
     () => ({
       async roll(rolled, results) {
-        // Appelé pendant le clic sur « Lancer » : c'est le moment où le navigateur autorise le son.
+        // Called during the click on "Roll": that is when the browser allows sound.
         soundsRef.current?.unlock();
         const scene = sceneRef.current;
         if (!scene) {
@@ -127,11 +127,11 @@ export function DiceTray({ kinds, ref, sound = true, className = "", children }:
 
   const message =
     status === "loading"
-      ? "Préparation du plateau…"
+      ? "Preparing the dice tray…"
       : status === "unavailable"
-        ? "Le plateau 3D n'est pas disponible sur cet appareil : le résultat s'affiche à côté."
+        ? "The 3D dice tray is not available on this device: the result is shown alongside."
         : kinds.length === 0
-          ? "Le plateau est vide : choisissez des dés."
+          ? "The tray is empty: choose some dice."
           : null;
 
   return (

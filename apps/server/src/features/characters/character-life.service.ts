@@ -55,7 +55,7 @@ function hitPointsOf(state: CharacterState) {
   return { current: state.currentHitPoints, temporary: state.temporaryHitPoints };
 }
 
-/** Applique une action au personnage avec les règles du moteur. Fonction pure (dé injecté). */
+/** Applies an action to the character with the engine rules. Pure function (injected die). */
 export function applyAction(
   state: CharacterState,
   action: CharacterAction,
@@ -71,17 +71,17 @@ export function applyAction(
     case "damage":
       return {
         state: withHitPoints(state, applyDamage(hitPointsOf(state), action.amount)),
-        summary: `${action.amount} dégâts subis.`,
+        summary: `Took ${action.amount} damage.`,
       };
     case "heal":
       return {
         state: withHitPoints(state, heal(hitPointsOf(state), action.amount, maximum)),
-        summary: `${action.amount} PV rendus.`,
+        summary: `Healed ${action.amount} HP.`,
       };
     case "temporary-hit-points":
       return {
         state: withHitPoints(state, grantTemporaryHitPoints(hitPointsOf(state), action.amount)),
-        summary: `${action.amount} PV temporaires reçus.`,
+        summary: `Gained ${action.amount} temporary HP.`,
       };
     case "short-rest": {
       const result = shortRest({
@@ -96,7 +96,7 @@ export function applyAction(
       const { hitPoints, ...rest } = result.state;
       return {
         state: withHitPoints({ ...state, ...rest }, hitPoints),
-        summary: `Repos court : ${action.hitDice} dés de vie dépensés, ${healed} PV rendus.`,
+        summary: `Short rest: spent ${action.hitDice} hit dice, healed ${healed} HP.`,
         details: { rolls: result.rolls },
       };
     }
@@ -108,7 +108,7 @@ export function applyAction(
       );
       return {
         state: withHitPoints({ ...state, ...rest }, hitPoints),
-        summary: "Repos long : PV, dés de vie et sorts récupérés.",
+        summary: "Long rest: HP, hit dice and spells recovered.",
       };
     }
     case "add-item": {
@@ -116,7 +116,7 @@ export function applyAction(
       if (!entry) {
         throw new BadRequestException({
           code: "ITEM_NOT_FOUND",
-          message: "Cet objet n'existe pas dans le SRD.",
+          message: "This item does not exist in the SRD.",
         });
       }
       const item = {
@@ -127,18 +127,18 @@ export function applyAction(
       };
       return {
         state: { ...state, inventory: addItem(state.inventory, item) },
-        summary: `${action.quantity} × ${entry.name} ajouté.`,
+        summary: `Added ${action.quantity} × ${entry.name}.`,
       };
     }
     case "remove-item":
       return {
         state: { ...state, inventory: removeItem(state.inventory, action.slug, action.quantity) },
-        summary: `${action.quantity} × ${action.slug} retiré.`,
+        summary: `Removed ${action.quantity} × ${action.slug}.`,
       };
     case "equip-item":
       return {
         state: { ...state, inventory: equipItem(state.inventory, action.slug, action.isEquipped) },
-        summary: `${action.slug} ${action.isEquipped ? "équipé" : "rangé"}.`,
+        summary: `${action.slug} ${action.isEquipped ? "equipped" : "unequipped"}.`,
       };
     case "money": {
       const delta = Object.fromEntries(
@@ -151,11 +151,11 @@ export function applyAction(
         .join(", ");
       return {
         state: { ...state, money: changeMoney(state.money, delta) },
-        summary: `Argent : ${text}.`,
+        summary: `Money: ${text}.`,
       };
     }
     case "notes":
-      return { state: { ...state, notes: action.notes }, summary: "Notes modifiées." };
+      return { state: { ...state, notes: action.notes }, summary: "Notes updated." };
   }
 }
 
@@ -168,7 +168,7 @@ export class CharacterLifeService {
     private readonly references: CharacterReferencesService,
   ) {}
 
-  /** Applique l'action, enregistre le nouvel état et l'historise dans la même transaction. */
+  /** Applies the action, stores the new state and logs it in history in one transaction. */
   async act(id: string, action: CharacterAction): Promise<Character> {
     const { record, row } = await this.characters.findRecord(id);
     const references = await this.references.load(row);

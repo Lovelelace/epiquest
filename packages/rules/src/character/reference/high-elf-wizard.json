@@ -1,7 +1,7 @@
 {
-  "$comment": "Personnage de référence calculé à la main (SRD 5.1). Voir README du dossier.",
+  "$comment": "Reference character calculated by hand (SRD 5.1). See the folder README.",
   "id": "high-elf-wizard",
-  "name": "Haut-elfe magicien (acolyte)",
+  "name": "High elf wizard (acolyte)",
   "levels": {
     "1": {
       "build": {
@@ -50,13 +50,13 @@
         "carriedWeight": 10
       },
       "handCalculation": [
-        "Caractéristiques : base 8/13/14/15/12/10, elfe Dex +2, haut-elfe Int +1 → 8/15/14/16/12/10, modificateurs -1/+2/+2/+3/+1/+0.",
-        "CA : sans armure 10 + Dex 2 = 12.",
-        "PV : d6 max 6 + Con 2 = 8.",
-        "Sauvegardes Int +5, Sag +3.",
-        "Compétences : Perception (Sens aiguisés) +3, Arcanes +5, Investigation +5, Perspicacité +3, Religion +5. Perception passive 13.",
-        "Sorts : DD 8 + 2 + 3 = 13, attaque +5, 2 emplacements du 1er niveau.",
-        "Charge 10 lb, capacité 8 × 15 = 120, encombré au-delà de 40 : non."
+        "Ability scores: base 8/13/14/15/12/10, elf Dex +2, high elf Int +1 → 8/15/14/16/12/10, modifiers -1/+2/+2/+3/+1/+0.",
+        "AC: unarmored 10 + Dex 2 = 12.",
+        "HP: d6 max 6 + Con 2 = 8.",
+        "Saving throws Int +5, Wis +3.",
+        "Skills: Perception (Keen Senses) +3, Arcana +5, Investigation +5, Insight +3, Religion +5. Passive Perception 13.",
+        "Spells: DC 8 + 2 + 3 = 13, attack +5, two 1st-level slots.",
+        "Load 10 lb, capacity 8 × 15 = 120, encumbered above 40: no."
       ],
       "expected": {
         "level": 1,
@@ -255,11 +255,11 @@
         "carriedWeight": 10
       },
       "handCalculation": [
-        "Augmentation au niveau 4 : Int +2 → 18 (+4). Maîtrise +3.",
-        "PV : 8 + 4 × (moyenne d6 4 + Con 2) = 8 + 24 = 32.",
-        "Sauvegardes Int +7, Sag +4.",
-        "Compétences : Arcanes +7, Investigation +7, Religion +7, Perception +4, Perspicacité +4. Perception passive 14.",
-        "Sorts : DD 8 + 3 + 4 = 15, attaque +7, emplacements 4/3/2."
+        "Level 4 increase: Int +2 → 18 (+4). Proficiency +3.",
+        "HP: 8 + 4 × (d6 average 4 + Con 2) = 8 + 24 = 32.",
+        "Saving throws Int +7, Wis +4.",
+        "Skills: Arcana +7, Investigation +7, Religion +7, Perception +4, Insight +4. Passive Perception 14.",
+        "Spells: DC 8 + 3 + 4 = 15, attack +7, slots 4/3/2."
       ],
       "expected": {
         "level": 5,

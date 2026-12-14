@@ -7,13 +7,13 @@ import {
 } from "@epiquest/schemas";
 import { RollRefusedError } from "@/features/dice";
 
-/** Intitulé d'un jet lancé sans libellé : la table en exige un. */
-export const DEFAULT_ROLL_LABEL = "Jet de dés";
+/** Title of a roll made without a label: the table requires one. */
+export const DEFAULT_ROLL_LABEL = "Dice roll";
 
 /**
- * Fonction de lancer du `DiceRoller` pour la table : le jet part par la socket (`table:roll`),
- * le serveur le tire, le range dans l'historique de la table et le diffuse. L'accusé de
- * réception porte le jet, que le plateau montre ensuite.
+ * `DiceRoller` roll function for the table: the roll goes through the socket (`table:roll`),
+ * the server rolls it, stores it in the table's history and broadcasts it. The acknowledgement
+ * carries the roll, which the tray then shows.
  */
 export function rollAtTable(
   send: Send,
@@ -32,8 +32,8 @@ export function rollAtTable(
 }
 
 /**
- * Fonction de lancer du `DiceRoller` pour un joueur (`table:player-roll`) : toujours public, le
- * serveur le diffuse au MJ et aux joueurs avec le nom de celui qui a lancé.
+ * `DiceRoller` roll function for a player (`table:player-roll`): always public, the server
+ * broadcasts it to the GM and the players with the name of whoever rolled.
  */
 export function rollAsPlayer(
   send: Send,
@@ -51,10 +51,10 @@ export function rollAsPlayer(
 
 type Send = (event: string, payload: unknown) => Promise<TableAck>;
 
-/** Le jet tiré par le serveur, au format du lanceur ; un refus devient une `RollRefusedError`. */
+/** The roll made by the server, in the roller's format; a refusal becomes a `RollRefusedError`. */
 function rolledFrom(ack: TableAck): DiceRoll {
   if (!ack.ok) throw new RollRefusedError(ack.error.message);
-  if (ack.roll === undefined) throw new Error("Jet accepté sans résultat");
+  if (ack.roll === undefined) throw new Error("Roll accepted without a result");
   const { id, label, expression, total, groups, detail, rolledAt } = ack.roll;
   return { id, label, expression, total, groups, detail, rolledAt };
 }

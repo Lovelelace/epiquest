@@ -1,7 +1,7 @@
 import { defineConfig } from "vitest/config";
 
-// PostgreSQL embarqué (PGlite) : démarrer la base et rejouer toutes les migrations prend
-// plusieurs secondes quand `pnpm test` lance tous les packages en parallèle.
+// Embedded PostgreSQL (PGlite): starting the database and replaying every migration takes
+// several seconds when `pnpm test` runs all packages in parallel.
 const PGLITE_TIMEOUT_MS = 30_000;
 
 export default defineConfig({

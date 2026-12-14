@@ -10,7 +10,7 @@ interface OptionDetailProps {
   onLoaded?: (detail: SrdOptionDetail) => void;
 }
 
-/** Détail de l'option sélectionnée : faits clés et texte de règles du SRD. */
+/** Details of the selected option: key facts and SRD rules text. */
 export function OptionDetail({ entity, slug, onLoaded }: OptionDetailProps) {
   const [detail, setDetail] = useState<SrdOptionDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -26,7 +26,7 @@ export function OptionDetail({ entity, slug, onLoaded }: OptionDetailProps) {
         onLoaded?.(loaded);
       })
       .catch(() => {
-        if (isCurrent) setError("Impossible de charger le détail. Réessayez plus tard.");
+        if (isCurrent) setError("Could not load the details. Try again later.");
       });
     return () => {
       isCurrent = false;
@@ -34,7 +34,7 @@ export function OptionDetail({ entity, slug, onLoaded }: OptionDetailProps) {
   }, [entity, slug, onLoaded]);
 
   if (error) return <p role="alert">{error}</p>;
-  if (!detail) return <p>Chargement du détail…</p>;
+  if (!detail) return <p>Loading details…</p>;
   const facts = detailFacts(entity, detail.data);
   return (
     <section aria-labelledby={`detail-${slug}`} className="rounded border border-slate-300 p-4">

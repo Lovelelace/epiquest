@@ -6,19 +6,19 @@ function signed(value: number): string {
   return value >= 0 ? `+${value}` : `−${Math.abs(value)}`;
 }
 
-/** Statistiques principales calculées par le moteur. */
+/** Main statistics computed by the rules engine. */
 export function StatisticsSummary({ statistics }: { statistics: DerivedStatisticsContract }) {
   const facts: [string, string][] = [
-    ["Classe d'armure", String(statistics.armorClass)],
-    ["Points de vie", String(statistics.hitPointMaximum)],
+    ["Armor Class", String(statistics.armorClass)],
+    ["Hit points", String(statistics.hitPointMaximum)],
     ["Initiative", signed(statistics.initiative)],
-    ["Vitesse", `${statistics.speed} pieds`],
-    ["Bonus de maîtrise", signed(statistics.proficiencyBonus)],
-    ["Perception passive", String(statistics.passivePerception)],
+    ["Speed", `${statistics.speed} feet`],
+    ["Proficiency bonus", signed(statistics.proficiencyBonus)],
+    ["Passive Perception", String(statistics.passivePerception)],
   ];
   if (statistics.spellcasting) {
-    facts.push(["DD des sorts", String(statistics.spellcasting.saveDc)]);
-    facts.push(["Attaque des sorts", signed(statistics.spellcasting.attackBonus)]);
+    facts.push(["Spell save DC", String(statistics.spellcasting.saveDc)]);
+    facts.push(["Spell attack", signed(statistics.spellcasting.attackBonus)]);
   }
   return (
     <div className="grid gap-4">
@@ -31,13 +31,13 @@ export function StatisticsSummary({ statistics }: { statistics: DerivedStatistic
         ))}
       </dl>
       <table className="w-full text-left">
-        <caption className="text-left font-semibold">Caractéristiques</caption>
+        <caption className="text-left font-semibold">Ability scores</caption>
         <thead>
           <tr>
-            <th scope="col">Caractéristique</th>
-            <th scope="col">Valeur</th>
-            <th scope="col">Modificateur</th>
-            <th scope="col">Sauvegarde</th>
+            <th scope="col">Ability</th>
+            <th scope="col">Score</th>
+            <th scope="col">Modifier</th>
+            <th scope="col">Saving throw</th>
           </tr>
         </thead>
         <tbody>
@@ -48,7 +48,7 @@ export function StatisticsSummary({ statistics }: { statistics: DerivedStatistic
               <td>{formatModifier(statistics.abilityScores[ability])}</td>
               <td>
                 {signed(statistics.savingThrows[ability].modifier)}
-                {statistics.savingThrows[ability].proficiency !== "none" && " (maîtrisée)"}
+                {statistics.savingThrows[ability].proficiency !== "none" && " (proficient)"}
               </td>
             </tr>
           ))}

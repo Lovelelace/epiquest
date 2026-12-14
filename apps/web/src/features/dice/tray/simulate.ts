@@ -10,49 +10,49 @@ import {
 } from "cannon-es";
 import { polyhedron, shapeOf, upward, type DieKind, type DieShape } from "./polyhedra";
 
-/** Taille du fond du plateau, en unités de dé (un dé fait environ 2 de large). */
+/** Size of the tray floor, in die units (a die is about 2 wide). */
 export const TRAY = { width: 16, depth: 10 } as const;
-/** Une image par pas de simulation. */
+/** One frame per simulation step. */
 export const STEP_SECONDS = 1 / 60;
-/** Position `x, y, z` puis quaternion `x, y, z, w` de chaque dé, pour chaque image. */
+/** Position `x, y, z` then quaternion `x, y, z, w` of each die, for each frame. */
 export const FRAME_STRIDE = 7;
 
 const MAX_STEPS = 900;
 const MAX_ATTEMPTS = 8;
-/** Choc assez fort pour s'entendre. */
+/** Impact strong enough to be heard. */
 const AUDIBLE_SPEED = 0.8;
-/** Images minimum entre deux chocs d'une même paire, pour ne pas compter deux fois un rebond. */
+/** Minimum frames between two impacts of the same pair, so a bounce is not counted twice. */
 const IMPACT_GAP = 5;
-/** Face du haut assez à plat pour être lue sans hésiter. */
+/** Top face flat enough to be read without doubt. */
 const FLAT = 0.97;
 
 export interface SimulationRequest {
   kinds: DieKind[];
-  /** `throw` : les dés sont lancés depuis la gauche. `drop` : ils sont posés là où on les ajoute. */
+  /** `throw`: the dice are thrown from the left. `drop`: they are placed where they are added. */
   mode: "throw" | "drop";
-  /** Graine du mouvement. Le mouvement ne décide pas du résultat, qui vient du serveur. */
+  /** Motion seed. The motion does not decide the result, which comes from the server. */
   seed: number;
 }
 
-/** Ce que heurte un dé : le tapis, le bois du bord, ou un autre dé. */
+/** What a die hits: the felt, the wooden rim, or another die. */
 export type Surface = "felt" | "wood" | "dice";
 
-/** Choc d'un dé, pour le bruitage. */
+/** A die impact, for the sound effects. */
 export interface Impact {
-  /** Image où le choc a lieu. */
+  /** Frame where the impact happens. */
   frame: number;
   surface: Surface;
-  /** Vitesse du choc, en unités du plateau par seconde. */
+  /** Impact speed, in tray units per second. */
   speed: number;
 }
 
 export interface Simulation {
   frameCount: number;
-  /** `frameCount × dés × FRAME_STRIDE` nombres. */
+  /** `frameCount × dice × FRAME_STRIDE` numbers. */
   frames: Float32Array;
-  /** Face (ou sommet, pour le d4) du haut de chaque dé à la fin. */
+  /** Top face (or vertex, for the d4) of each die at the end. */
   tops: number[];
-  /** Chocs, dans l'ordre des images. */
+  /** Impacts, in frame order. */
   impacts: Impact[];
 }
 
@@ -75,7 +75,7 @@ function shapeFor(kind: DieKind): ConvexPolyhedron {
 interface Tray {
   world: World;
   diceMaterial: Material;
-  /** Surface de chaque corps fixe, par identifiant. */
+  /** Surface of each static body, by id. */
   surfaces: Map<number, Surface>;
 }
 
@@ -125,7 +125,7 @@ function place(body: Body, unit: Unit, position: number[], velocity: number[], s
   body.wakeUp();
 }
 
-/** Positions de départ : dés lancés depuis le bord gauche, ou posés en grille. */
+/** Starting positions: dice thrown from the left edge, or placed in a grid. */
 function start(bodies: Body[], mode: SimulationRequest["mode"], unit: Unit) {
   const between = (a: number, b: number) => a + unit() * (b - a);
   if (mode === "throw") {
@@ -166,9 +166,9 @@ function start(bodies: Body[], mode: SimulationRequest["mode"], unit: Unit) {
 }
 
 /**
- * Fait avancer la simulation jusqu'à l'arrêt des dés. Note aussi les chocs : à chaque pas, la
- * vitesse d'approche la plus forte de chaque paire en contact (dé et tapis, dé et bord, deux dés).
- * Un dé qui bascule sur une autre face frappe le tapis sans le quitter : il compte aussi.
+ * Steps the simulation until the dice stop. Also records impacts: at each step, the highest
+ * approach speed of each pair in contact (die and felt, die and rim, two dice). A die that tips
+ * over onto another face hits the felt without leaving it: that counts too.
  */
 function run(
   tray: Tray,
@@ -221,11 +221,11 @@ function run(
 }
 
 /**
- * Calcule le mouvement des dés jusqu'à ce qu'ils s'arrêtent. Même requête, même mouvement.
+ * Computes the dice motion until they stop. Same request, same motion.
  *
- * Pour un lancer, un dé peut finir penché contre un autre ou contre un bord : sa face du haut
- * serait douteuse. On recommence alors avec un autre lancer (8 essais au plus), et on garde
- * celui qui laisse le moins de dés penchés.
+ * For a throw, a die can end up tilted against another die or against the rim: its top face would
+ * be ambiguous. We then try again with another throw (8 attempts at most), and keep the one that
+ * leaves the fewest tilted dice.
  */
 export function simulate({ kinds, mode, seed }: SimulationRequest): Simulation {
   const roll = createSeededRandom(seed);
@@ -265,7 +265,7 @@ export function simulate({ kinds, mode, seed }: SimulationRequest): Simulation {
   return best ?? { frames: new Float32Array(0), frameCount: 0, tops: [], impacts: [] };
 }
 
-/** Dernière orientation d'un dé dans une simulation, en quaternion `[x, y, z, w]`. */
+/** Final orientation of a die in a simulation, as a quaternion `[x, y, z, w]`. */
 export function finalQuaternion(
   simulation: Simulation,
   dieIndex: number,

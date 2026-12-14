@@ -1,28 +1,28 @@
 import type { DiceGroupRoll } from "@epiquest/schemas";
 import { labelForValue, type DieKind } from "./tray/polyhedra";
 
-/** Dés proposés par la palette. */
+/** Dice offered by the palette. */
 export const PALETTE_DICE = [4, 6, 8, 10, 12, 20, 100] as const;
 export type PaletteDie = (typeof PALETTE_DICE)[number];
 
-/** Nombre de dés de chaque sorte posés sur le plateau. */
+/** Number of dice of each kind placed in the tray. */
 export type DicePool = Record<PaletteDie, number>;
 
 export type RollMode = "normal" | "advantage" | "disadvantage";
 
 export const EMPTY_POOL: DicePool = { 4: 0, 6: 0, 8: 0, 10: 0, 12: 0, 20: 0, 100: 0 };
-/** Bonus de -30 à +30 : assez pour tous les jets de 5e. */
+/** Bonus from -30 to +30: enough for every 5e roll. */
 export const MAX_BONUS = 30;
-/** Dés physiques sur le plateau au plus (un d100 en compte deux). Au-delà, le plateau déborde. */
+/** Maximum physical dice in the tray (a d100 counts as two). Beyond that, the tray overflows. */
 export const MAX_TRAY_DICE = 24;
 
-/** Groupe de dés du jet, dans l'ordre de l'expression envoyée au serveur. */
+/** A dice group of the roll, in the order of the expression sent to the server. */
 export interface PlannedGroup {
   count: number;
   sides: PaletteDie;
 }
 
-/** Avantage et désavantage ne valent que pour un seul d20 (règle 5e). */
+/** Advantage and disadvantage only apply to a single d20 (5e rule). */
 export function canUseAdvantage(pool: DicePool): boolean {
   return pool[20] === 1;
 }
@@ -39,7 +39,7 @@ export function plannedGroups(pool: DicePool, mode: RollMode): PlannedGroup[] {
   }));
 }
 
-/** Expression envoyée au serveur, par exemple `2d20kh1 + 1d6 + 3`. Vide sans dé. */
+/** Expression sent to the server, for example `2d20kh1 + 1d6 + 3`. Empty without dice. */
 export function buildExpression(pool: DicePool, bonus: number, mode: RollMode): string {
   const chosen = effectiveMode(pool, mode);
   const parts = plannedGroups(pool, mode).map(({ count, sides }) => {
@@ -51,7 +51,7 @@ export function buildExpression(pool: DicePool, bonus: number, mode: RollMode): 
   return `${parts.join(" + ")} ${bonus > 0 ? "+" : "-"} ${Math.abs(bonus)}`;
 }
 
-/** Dés physiques à lancer : un d100 devient deux d10 (dizaines et unités). */
+/** Physical dice to throw: a d100 becomes two d10s (tens and units). */
 export function physicalKinds(groups: readonly PlannedGroup[]): DieKind[] {
   return groups.flatMap(({ count, sides }) =>
     Array.from({ length: count }, (): DieKind[] => (sides === 100 ? ["pct", 10] : [sides])).flat(),
@@ -63,17 +63,17 @@ export function canAddDie(pool: DicePool, die: PaletteDie, mode: RollMode): bool
   return physicalKinds(plannedGroups(next, mode)).length <= MAX_TRAY_DICE;
 }
 
-/** Ce que montre chaque dé physique après le jet. */
+/** What each physical die shows after the roll. */
 export interface PhysicalResult {
   kind: DieKind;
-  /** Texte de la face (ou du sommet) du haut. */
+  /** Text on the top face (or top vertex). */
   label: string;
   kept: boolean;
 }
 
 /**
- * Résultats du serveur, dé par dé, dans l'ordre de `physicalKinds`. `null` si les groupes ne
- * correspondent pas au jet prévu : le plateau ne montre alors pas d'animation.
+ * Server results, die by die, in `physicalKinds` order. `null` if the groups don't match the
+ * planned roll: the tray then shows no animation.
  */
 export function physicalResults(
   planned: readonly PlannedGroup[],

@@ -39,7 +39,7 @@ function initialScores(draft: CharacterDraft): PartialScores {
   return draft.choices.abilityMethod === "point-buy" ? POINT_BUY_START : EMPTY_SCORES;
 }
 
-/** Étape des caractéristiques : achat de points, tableau standard ou 4d6 tiré par le serveur. */
+/** Ability scores step: point buy, standard array or 4d6 rolled by the server. */
 export function AbilitiesStep({ draft, update, roll }: AbilitiesStepProps) {
   const method = draft.choices.abilityMethod;
   const [scores, setScores] = useState<PartialScores>(() => initialScores(draft));
@@ -62,7 +62,7 @@ export function AbilitiesStep({ draft, update, roll }: AbilitiesStepProps) {
     if (method && isComplete(next) && isValidAssignment(method, draft, next)) {
       update({ baseAbilityScores: next });
     } else if (draft.choices.baseAbilityScores !== null) {
-      // Une répartition invalide n'est pas enregistrée : l'étape suivante reste bloquée.
+      // An invalid assignment is not saved: the next step stays locked.
       update({ baseAbilityScores: null });
     }
   }
@@ -74,7 +74,7 @@ export function AbilitiesStep({ draft, update, roll }: AbilitiesStepProps) {
   return (
     <div className="grid gap-6">
       <fieldset>
-        <legend className="text-lg font-semibold">Méthode</legend>
+        <legend className="text-lg font-semibold">Method</legend>
         <div className="mt-2 flex flex-wrap gap-4">
           {METHODS.map((item) => (
             <label key={item} className="flex items-center gap-2">
@@ -94,27 +94,27 @@ export function AbilitiesStep({ draft, update, roll }: AbilitiesStepProps) {
       {method === "rolled" && !draft.abilityRolls && (
         <div>
           <p>
-            Le serveur tire six fois 4d6 et garde les 3 meilleurs dés. Un seul tirage par
-            personnage.
+            The server rolls 4d6 six times and keeps the highest 3 dice. Only one roll per
+            character.
           </p>
           <button
             type="button"
             className="mt-2 rounded bg-blue-800 px-4 py-2 text-white"
             onClick={roll}
           >
-            Lancer les dés
+            Roll the dice
           </button>
         </div>
       )}
       {method === "rolled" && draft.abilityRolls && (
         <section aria-labelledby="rolls-title">
           <h3 id="rolls-title" className="font-semibold">
-            Tirages du serveur
+            Server rolls
           </h3>
           <ol className="mt-1 list-decimal pl-6">
             {draft.abilityRolls.map((item, index) => (
               <li key={index}>
-                Dés {item.dice.join(", ")} : total {item.total}
+                Dice {item.dice.join(", ")}: total {item.total}
               </li>
             ))}
           </ol>
@@ -124,30 +124,30 @@ export function AbilitiesStep({ draft, update, roll }: AbilitiesStepProps) {
       {method === "point-buy" && (
         <p role="status" className="font-medium">
           {left === null
-            ? "Chaque valeur doit être comprise entre 8 et 15."
+            ? "Each value must be between 8 and 15."
             : left >= 0
-              ? `Points restants : ${left} sur ${POINT_BUY_BUDGET}.`
-              : `Budget dépassé de ${-left} points.`}
+              ? `Points left: ${left} of ${POINT_BUY_BUDGET}.`
+              : `Budget exceeded by ${-left} points.`}
         </p>
       )}
       {(method === "standard-array" || (method === "rolled" && draft.abilityRolls)) && (
         <p role="status">
           {remaining.length > 0
-            ? `Valeurs à répartir : ${remaining.join(", ")}.`
-            : "Toutes les valeurs sont réparties."}
+            ? `Values to assign: ${remaining.join(", ")}.`
+            : "All values are assigned."}
         </p>
       )}
 
       {method && (method !== "rolled" || draft.abilityRolls) && (
         <table className="w-full border-collapse text-left">
-          <caption className="sr-only">Répartition des caractéristiques</caption>
+          <caption className="sr-only">Ability score assignment</caption>
           <thead>
             <tr>
-              <th scope="col">Caractéristique</th>
-              <th scope="col">Valeur de base</th>
-              <th scope="col">Bonus d&apos;espèce</th>
-              <th scope="col">Valeur finale</th>
-              <th scope="col">Modificateur</th>
+              <th scope="col">Ability</th>
+              <th scope="col">Base score</th>
+              <th scope="col">Species bonus</th>
+              <th scope="col">Final score</th>
+              <th scope="col">Modifier</th>
             </tr>
           </thead>
           <tbody>
@@ -181,7 +181,7 @@ export function AbilitiesStep({ draft, update, roll }: AbilitiesStepProps) {
                         }
                         className="rounded border border-slate-500 px-2 py-1"
                       >
-                        <option value="">À choisir</option>
+                        <option value="">Choose</option>
                         {[...new Set(base === null ? remaining : [base, ...remaining])]
                           .sort((a, b) => b - a)
                           .map((value) => (

@@ -5,7 +5,7 @@ import { AuthController } from "./auth.controller.js";
 import { AUTH_CLOCK, AuthService, type Clock } from "./auth.service.js";
 import { argon2Hasher, PASSWORD_HASHER } from "./password-hasher.js";
 
-/** Comptes utilisateurs et sessions en cookie (ADR 0005). */
+/** User accounts and cookie sessions (ADR 0005). */
 @Module({
   controllers: [AuthController],
   providers: [

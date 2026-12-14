@@ -1,17 +1,17 @@
 @import "tailwindcss";
 
-/* Hauteur du menu principal, retirée des pages en plein écran (lanceur de dés). */
+/* Main menu height, subtracted from full-screen pages (dice roller). */
 :root {
   --main-menu-height: 3.5rem;
 }
 
-/* Focus toujours visible (A11Y-07). */
+/* Focus always visible (A11Y-07). */
 :focus-visible {
   outline: 3px solid currentColor;
   outline-offset: 2px;
 }
 
-/* Animations désactivées si l'utilisateur le demande (A11Y-15). */
+/* Animations disabled when the user asks for it (A11Y-15). */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

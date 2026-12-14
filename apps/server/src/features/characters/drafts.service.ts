@@ -18,7 +18,7 @@ const { characterDrafts } = schema;
 
 type DraftChoicesUpdate = NonNullable<CharacterDraftUpdate["choices"]>;
 
-/** Choix qui dépendent d'un autre choix : ils sont effacés quand celui-ci change. */
+/** Choices that depend on another choice: they are cleared when that one changes. */
 const DEPENDENT_CHOICES: Partial<Record<keyof DraftChoices, (keyof DraftChoices)[]>> = {
   species: ["chosenSkills", "expertise"],
   background: ["chosenSkills", "expertise"],
@@ -26,12 +26,12 @@ const DEPENDENT_CHOICES: Partial<Record<keyof DraftChoices, (keyof DraftChoices)
   abilityMethod: ["baseAbilityScores"],
 };
 
-/** Applique une mise à jour partielle et efface les choix devenus incohérents. */
+/** Applies a partial update and clears choices that became inconsistent. */
 export function mergeChoices(current: DraftChoices, update: DraftChoicesUpdate): DraftChoices {
-  // Les clés absentes de la mise à jour gardent leur valeur ; zod n'ajoute pas de clé indéfinie.
+  // Keys missing from the update keep their value; zod does not add undefined keys.
   const merged = { ...current, ...update } as DraftChoices;
   for (const [key, dependents] of Object.entries(DEPENDENT_CHOICES)) {
-    const field = key as keyof DraftChoices; // clés de DEPENDENT_CHOICES, typées ci-dessus
+    const field = key as keyof DraftChoices; // keys of DEPENDENT_CHOICES, typed above
     if (field in update && update[field] !== current[field]) {
       for (const dependent of dependents ?? []) {
         if (!(dependent in update))
@@ -45,7 +45,7 @@ export function mergeChoices(current: DraftChoices, update: DraftChoicesUpdate):
 type DraftRow = typeof characterDrafts.$inferSelect;
 
 function toDraft(row: DraftRow): CharacterDraft {
-  // Le contrat valide aussi ce qui sort de la base.
+  // The contract also validates what comes out of the database.
   return characterDraftSchema.parse({
     id: row.id,
     step: row.step,
@@ -68,7 +68,7 @@ export class DraftsService {
       .insert(characterDrafts)
       .values({ choices: EMPTY_DRAFT_CHOICES })
       .returning();
-    if (!row) throw new Error("Création du brouillon sans ligne renvoyée");
+    if (!row) throw new Error("Draft creation returned no row");
     return toDraft(row);
   }
 
@@ -77,13 +77,13 @@ export class DraftsService {
     if (!row) {
       throw new NotFoundException({
         code: "DRAFT_NOT_FOUND",
-        message: "Ce brouillon n'existe pas.",
+        message: "This draft does not exist.",
       });
     }
     return toDraft(row);
   }
 
-  /** Vérifie que les entrées du SRD choisies existent (404 sinon). */
+  /** Checks that the chosen SRD entries exist (404 otherwise). */
   private async checkReferences(update: DraftChoicesUpdate): Promise<void> {
     if (update.species) await this.srd.get("species", update.species);
     if (update.class) await this.srd.get("classes", update.class);
@@ -107,22 +107,22 @@ export class DraftsService {
     if (!row)
       throw new NotFoundException({
         code: "DRAFT_NOT_FOUND",
-        message: "Ce brouillon n'existe pas.",
+        message: "This draft does not exist.",
       });
     return toDraft(row);
   }
 
   /**
-   * Tire les six valeurs (4d6, on garde les 3 meilleurs) côté serveur. Un seul tirage par
-   * brouillon : on ne relance pas jusqu'à obtenir de bonnes valeurs. Les tirages restent
-   * enregistrés dans le brouillon, puis dans l'historique du personnage à sa création.
+   * Rolls the six values (4d6, keep the 3 highest) server-side. Only one roll per draft:
+   * no rerolling until good values come up. The rolls stay stored in the draft, then in the
+   * character's history when it is created.
    */
   async rollAbilities(id: string): Promise<CharacterDraft> {
     const current = await this.get(id);
     if (current.abilityRolls) {
       throw new ConflictException({
         code: "ABILITIES_ALREADY_ROLLED",
-        message: "Les caractéristiques de ce brouillon ont déjà été tirées.",
+        message: "The ability scores of this draft have already been rolled.",
       });
     }
     const abilityRolls = rollAbilityScores(this.rollDie);
@@ -139,7 +139,7 @@ export class DraftsService {
     if (!row)
       throw new NotFoundException({
         code: "DRAFT_NOT_FOUND",
-        message: "Ce brouillon n'existe pas.",
+        message: "This draft does not exist.",
       });
     return toDraft(row);
   }

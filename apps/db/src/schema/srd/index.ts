@@ -1,4 +1,4 @@
-/** Entités du SRD 5.1, une par fichier. */
+/** SRD 5.1 entities, one per file. */
 export * from "./backgrounds.js";
 export * from "./classes.js";
 export * from "./common.js";

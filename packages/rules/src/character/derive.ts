@@ -8,7 +8,7 @@ import { speed } from "./speed.js";
 import { type SpellSlots, spellSlots } from "./spell-slots.js";
 import type { AbilityScores, CharacterBuild } from "./types.js";
 
-/** Base fixe du DD des sorts et de la Perception passive. */
+/** Fixed base of the spell save DC and of passive Perception. */
 export const SPELL_SAVE_DC_BASE = 8;
 export const PASSIVE_CHECK_BASE = 10;
 
@@ -54,13 +54,13 @@ function check(modifier: number, proficiency: ProficiencyLevel, bonus: number): 
   return { modifier: modifier + PROFICIENCY_MULTIPLIER[proficiency] * bonus, proficiency };
 }
 
-/** Modificateur des jets de sauvegarde, maîtrisés selon la classe. */
+/** Saving throw modifiers, with proficiency according to the class. */
 export function savingThrows(
   modifiers: Record<Ability, number>,
   proficient: readonly Ability[],
   bonus: number,
 ): Record<Ability, CheckModifier> {
-  const result = {} as Record<Ability, CheckModifier>; // rempli pour chaque caractéristique
+  const result = {} as Record<Ability, CheckModifier>; // filled for every ability
   for (const ability of ABILITIES) {
     result[ability] = check(
       modifiers[ability],
@@ -71,14 +71,14 @@ export function savingThrows(
   return result;
 }
 
-/** Modificateur de chaque compétence ; l'expertise double le bonus de maîtrise. */
+/** Modifier of each skill; expertise doubles the proficiency bonus. */
 export function skillModifiers(
   modifiers: Record<Ability, number>,
   proficient: readonly Skill[],
   expertise: readonly Skill[],
   bonus: number,
 ): Record<Skill, CheckModifier> {
-  const result = {} as Record<Skill, CheckModifier>; // rempli pour chaque compétence
+  const result = {} as Record<Skill, CheckModifier>; // filled for every skill
   for (const skill of SKILLS) {
     const level: ProficiencyLevel = expertise.includes(skill)
       ? "expertise"
@@ -90,7 +90,7 @@ export function skillModifiers(
   return result;
 }
 
-/** DD de sauvegarde et bonus d'attaque des sorts : 8 + maîtrise + modificateur. */
+/** Spell save DC and spell attack bonus: 8 + proficiency + modifier. */
 export function spellcastingStatistics(
   build: CharacterBuild,
   modifiers: Record<Ability, number>,
@@ -107,7 +107,7 @@ export function spellcastingStatistics(
   };
 }
 
-/** Calcule toutes les statistiques dérivées d'un personnage. Fonction pure. */
+/** Computes every derived statistic of a character. Pure function. */
 export function deriveStatistics(build: CharacterBuild): DerivedStatistics {
   const scores = finalAbilityScores(build.baseAbilityScores, build.abilityBonuses);
   const modifiers = abilityModifiers(scores);

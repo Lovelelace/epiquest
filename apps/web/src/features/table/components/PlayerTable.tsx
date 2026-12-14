@@ -9,8 +9,8 @@ import { TableMap } from "./TableMap";
 import { WallList } from "./WallList";
 
 /**
- * Vue joueurs. Le joueur peut lancer des dés (jets publics) ; aucune autre commande ne modifie la
- * partie. Elle n'affiche que ce que le serveur a envoyé, déjà filtré par `projectForPlayers`.
+ * Player view. The player can roll dice (public rolls); no other control changes the game. It
+ * only shows what the server sent, already filtered by `projectForPlayers`.
  */
 export function PlayerTable({
   view,
@@ -23,14 +23,14 @@ export function PlayerTable({
   status: ConnectionStatus;
   refusal: string | null;
   announcements: readonly string[];
-  /** Envoi des jets du joueur au serveur. */
+  /** Sends the player's rolls to the server. */
   send: SendAction;
 }) {
   return (
     <main className="mx-auto max-w-5xl space-y-6 px-4 py-6">
       <header className="space-y-2">
         <h1 className="text-2xl font-bold">
-          {view === null ? "Vue joueurs" : `Vue joueurs : ${view.map.name}`}
+          {view === null ? "Player view" : `Player view: ${view.map.name}`}
         </h1>
         <ConnectionStatusBadge status={status} refusal={refusal} />
       </header>
@@ -42,12 +42,12 @@ export function PlayerTable({
       </div>
 
       {view === null ? (
-        <p>Chargement de la table…</p>
+        <p>Loading the table…</p>
       ) : (
         <>
           <section aria-labelledby="player-map-title" className="space-y-3">
             <h2 id="player-map-title" className="text-xl font-semibold">
-              Carte
+              Map
             </h2>
             <TableMap
               map={view.map}
@@ -61,7 +61,7 @@ export function PlayerTable({
           <PlayerDiceRoller campaignId={view.campaignId} send={send} />
           <section aria-labelledby="player-rolls-title" className="space-y-3">
             <h2 id="player-rolls-title" className="text-xl font-semibold">
-              Jets publics
+              Public rolls
             </h2>
             <RollLog rolls={view.rolls} />
           </section>

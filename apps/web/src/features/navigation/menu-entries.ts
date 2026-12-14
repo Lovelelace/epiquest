@@ -1,103 +1,102 @@
-/** Une entrée du menu principal. Les features pas encore faites ont une page « bientôt disponible ». */
+/** An entry of the main menu. Features that are not built yet have a "coming soon" page. */
 export interface MenuEntry {
   label: string;
   href: string;
-  /** Phrase courte qui dit à quoi sert la section (accueil, page « bientôt disponible »). */
+  /** Short sentence that says what the section is for (home page, "coming soon" page). */
   summary: string;
   isAvailable: boolean;
-  /** Issue qui suit la feature, pour celles qui ne sont pas encore faites. */
+  /** Issue that tracks the feature, for those that are not built yet. */
   issue?: number;
 }
 
-/** Sections du produit, dans l'ordre du menu. Seule source de vérité pour le menu et l'accueil. */
+/** Product sections, in menu order. Single source of truth for the menu and the home page. */
 export const MENU_ENTRIES: readonly MenuEntry[] = [
   {
-    label: "Parties",
-    href: "/parties",
-    summary: "Retrouver ses campagnes et ouvrir la table, côté MJ ou côté joueurs.",
+    label: "Games",
+    href: "/games",
+    summary: "Find your campaigns and open the table, in the GM view or the player view.",
     isAvailable: true,
   },
   {
-    label: "Personnages",
-    href: "/personnages",
-    summary: "Créer un personnage pas à pas et consulter sa fiche.",
+    label: "Characters",
+    href: "/characters",
+    summary: "Create a character step by step and view their character sheet.",
     isAvailable: true,
   },
   {
-    label: "Dés",
-    href: "/des",
-    summary: "Lancer des dés en notation 5e, avec l'historique et les probabilités.",
+    label: "Dice",
+    href: "/dice",
+    summary: "Roll dice in 5e notation, with the history and the odds.",
     isAvailable: true,
   },
   {
-    label: "Bestiaire",
-    href: "/bestiaire",
-    summary: "Chercher un monstre du SRD par nom, type ou facteur de puissance et lire sa fiche.",
+    label: "Bestiary",
+    href: "/bestiary",
+    summary: "Search SRD monsters by name, type or challenge rating and read their stat block.",
     isAvailable: false,
     issue: 101,
   },
   {
-    label: "Rencontres",
-    href: "/rencontres",
-    summary: "Composer une rencontre et connaître sa difficulté pour le groupe.",
+    label: "Encounters",
+    href: "/encounters",
+    summary: "Build an encounter and see how difficult it is for the party.",
     isAvailable: false,
     issue: 102,
   },
   {
-    label: "Cartes",
-    href: "/cartes",
-    summary: "Dessiner une carte avec murs, portes et image de fond, et gérer le brouillard.",
+    label: "Maps",
+    href: "/maps",
+    summary: "Draw a map with walls, doors and a background image, and manage the fog of war.",
     isAvailable: false,
     issue: 89,
   },
   {
     label: "Combat",
     href: "/combat",
-    summary:
-      "Suivre l'initiative, résoudre les attaques et appliquer les effets, le MJ gardant la main.",
+    summary: "Track initiative, resolve attacks and apply effects, with the GM always in control.",
     isAvailable: false,
     issue: 104,
   },
   {
-    label: "Règles",
-    href: "/regles",
-    summary: "Consulter les sorts, objets et règles du SRD 5.1.",
+    label: "Rules",
+    href: "/rules",
+    summary: "Look up the spells, items and rules of the SRD 5.1.",
     isAvailable: false,
     issue: 11,
   },
 ];
 
-/** Liens vers le compte, affichés à part dans le menu. */
+/** Account links, shown separately in the menu. */
 export const ACCOUNT_ENTRIES: readonly MenuEntry[] = [
   {
-    label: "Se connecter",
-    href: "/connexion",
-    summary: "Se connecter pour retrouver ses parties et ses personnages.",
+    label: "Sign in",
+    href: "/sign-in",
+    summary: "Sign in to find your games and your characters.",
     isAvailable: true,
   },
   {
-    label: "Créer un compte",
-    href: "/inscription",
-    summary: "Créer un compte pour lancer des parties et inviter ses joueurs.",
+    label: "Create an account",
+    href: "/sign-up",
+    summary: "Create an account to start games and invite your players.",
     isAvailable: true,
   },
 ];
 
 const ISSUES_URL = "https://github.com/Lovelelace/epiquest/issues";
 
-/** Adresse de l'issue qui suit une feature. */
+/** URL of the issue that tracks a feature. */
 export function issueUrl(issue: number): string {
   return `${ISSUES_URL}/${issue}`;
 }
 
-/** Vrai si `pathname` est la page de l'entrée ou une de ses sous-pages. */
+/** True if `pathname` is the entry's page or one of its sub-pages. */
 export function isCurrentSection(entryHref: string, pathname: string): boolean {
   return pathname === entryHref || pathname.startsWith(`${entryHref}/`);
 }
 
-/** Retrouve une entrée par son adresse, pour les pages « bientôt disponible ». */
+/** Finds an entry by its URL, for the "coming soon" pages. */
 export function menuEntry(href: string): MenuEntry {
   const entry = [...MENU_ENTRIES, ...ACCOUNT_ENTRIES].find((candidate) => candidate.href === href);
-  if (!entry) throw new Error(`Aucune entrée de menu pour ${href}`);
+  if (!entry) throw new Error(`No menu entry for ${href}`);
   return entry;
 }

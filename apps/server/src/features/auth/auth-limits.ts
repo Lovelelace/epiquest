@@ -2,17 +2,17 @@ import { AttemptLimiter } from "./attempt-limiter.js";
 
 const MINUTE = 60 * 1000;
 
-/** Limiteurs des routes d'authentification (SEC-06, ADR 0005). */
+/** Rate limiters for the authentication routes (SEC-06, ADR 0005). */
 export interface AuthLimiters {
-  /** Connexions par adresse e-mail : ralentit l'essai de mots de passe sur un compte. */
+  /** Sign-ins per email address: slows down password guessing on one account. */
   loginPerEmail: AttemptLimiter;
-  /** Connexions par adresse IP : ralentit l'essai d'un mot de passe sur beaucoup de comptes. */
+  /** Sign-ins per IP address: slows down trying one password on many accounts. */
   loginPerIp: AttemptLimiter;
-  /** Inscriptions par adresse IP. */
+  /** Sign-ups per IP address. */
   registerPerIp: AttemptLimiter;
 }
 
-/** Jeton d'injection des limiteurs, remplacés dans les tests pour choisir l'horloge. */
+/** Injection token for the limiters, replaced in tests to choose the clock. */
 export const AUTH_LIMITERS = Symbol("AUTH_LIMITERS");
 
 export function createAuthLimiters(now: () => number = Date.now): AuthLimiters {

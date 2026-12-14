@@ -1,12 +1,12 @@
 import { sql, type SQL } from "drizzle-orm";
 import { customType, jsonb, pgEnum, text, uuid } from "drizzle-orm/pg-core";
 
-/** Type PostgreSQL `tsvector`, utilisé pour la recherche plein texte. */
+/** PostgreSQL `tsvector` type, used for full-text search. */
 const tsvector = customType<{ data: string }>({
   dataType: () => "tsvector",
 });
 
-/** Tailles de créature du SRD, communes aux espèces et aux monstres. */
+/** SRD creature sizes, shared by species and monsters. */
 export const srdSize = pgEnum("srd_size", [
   "tiny",
   "small",
@@ -17,15 +17,15 @@ export const srdSize = pgEnum("srd_size", [
 ]);
 
 /**
- * Colonnes partagées par toutes les entités du SRD.
+ * Columns shared by every SRD entity.
  *
- * - `slug` : identifiant stable de l'entrée dans la source (« acid-arrow »). Il sert de clé
- *   naturelle à l'import, qui peut ainsi être rejoué sans doublon (DATA-14).
- * - `raw` : l'entrée source complète, conservée pour ne rien perdre de ce qui n'a pas de colonne.
- * - `search` : vecteur de recherche calculé par PostgreSQL à partir du nom et de la description.
+ * - `slug`: stable identifier of the entry in the source ("acid-arrow"). It is the natural key
+ *   of the import, which can therefore be replayed without duplicates (DATA-14).
+ * - `raw`: the full source entry, kept so that nothing without a column is lost.
+ * - `search`: search vector computed by PostgreSQL from the name and the description.
  *
- * Une fonction plutôt qu'un objet : chaque table reçoit ses propres instances de colonnes.
- * Le type de retour est déduit, car les types des colonnes Drizzle sont trop verbeux à écrire.
+ * A function rather than an object: each table gets its own column instances.
+ * The return type is inferred, because Drizzle column types are too verbose to write out.
  */
 export function srdColumns() {
   return {

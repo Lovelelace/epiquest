@@ -1,4 +1,4 @@
-/** Règle de limitation : au plus `max` tentatives par fenêtre de `windowMs` millisecondes. */
+/** Rate-limiting rule: at most `max` attempts per window of `windowMs` milliseconds. */
 export interface AttemptRule {
   max: number;
   windowMs: number;
@@ -12,9 +12,9 @@ interface Window {
 }
 
 /**
- * Compteur de tentatives par clé (adresse IP, adresse e-mail), sur une fenêtre fixe (SEC-06).
- * L'horloge est injectée (ARCH-10). Les compteurs vivent en mémoire de cette instance de l'API :
- * voir les conséquences de l'ADR 0005.
+ * Per-key attempt counter (IP address, email address) over a fixed window (SEC-06).
+ * The clock is injected (ARCH-10). The counters live in the memory of this API instance:
+ * see the consequences in ADR 0005.
  */
 export class AttemptLimiter {
   private readonly windows = new Map<string, Window>();
@@ -25,7 +25,7 @@ export class AttemptLimiter {
     private readonly now: () => number = Date.now,
   ) {}
 
-  /** Compte une tentative pour `key`, et dit si elle est permise. */
+  /** Counts an attempt for `key` and tells whether it is allowed. */
   hit(key: string): AttemptVerdict {
     const now = this.now();
     this.forgetExpired(now);
@@ -40,12 +40,12 @@ export class AttemptLimiter {
     return { allowed: true };
   }
 
-  /** Oublie les tentatives de `key` : après une connexion réussie, par exemple. */
+  /** Forgets the attempts for `key`: after a successful sign-in, for example. */
   reset(key: string): void {
     this.windows.delete(key);
   }
 
-  /** Vide les fenêtres terminées, au plus une fois par fenêtre, pour borner la mémoire. */
+  /** Clears finished windows, at most once per window, to bound memory use. */
   private forgetExpired(now: number): void {
     if (now - this.lastSweep < this.rule.windowMs) return;
     this.lastSweep = now;

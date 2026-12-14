@@ -14,7 +14,7 @@ function byName(entries: SrdEntry[]): Map<string, SrdEntry> {
   return new Map(entries.map((entry) => [entry.slug, entry]));
 }
 
-/** Charge depuis le SRD les données nécessaires pour calculer la fiche d'un personnage. */
+/** Loads from the SRD the data needed to compute a character's sheet. */
 @Injectable()
 export class CharacterReferencesService {
   constructor(private readonly srd: SrdService) {}

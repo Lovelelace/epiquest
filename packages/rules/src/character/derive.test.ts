@@ -12,7 +12,7 @@ const WIZARD: ClassData = {
 };
 
 describe("deriveStatistics", () => {
-  it("applique les bonus de caractéristique avant les modificateurs", () => {
+  it("applies ability bonuses before modifiers", () => {
     const stats = deriveStatistics(
       makeBuild({
         baseAbilityScores: { str: 15, dex: 10, con: 13, int: 10, wis: 10, cha: 10 },
@@ -27,14 +27,14 @@ describe("deriveStatistics", () => {
     expect(stats.hitPointMaximum).toBe(12);
   });
 
-  it("ajoute la maîtrise aux sauvegardes de la classe seulement", () => {
+  it("adds proficiency to the class saving throws only", () => {
     const stats = deriveStatistics(makeBuild({ level: 5, hitPointGains: [6, 6, 6, 6] }));
     expect(stats.proficiencyBonus).toBe(3);
     expect(stats.savingThrows.str).toEqual({ modifier: 3, proficiency: "proficient" });
     expect(stats.savingThrows.dex).toEqual({ modifier: 0, proficiency: "none" });
   });
 
-  it("double la maîtrise avec l'expertise", () => {
+  it("doubles proficiency with expertise", () => {
     const stats = deriveStatistics(
       makeBuild({ skillProficiencies: ["stealth", "perception"], skillExpertise: ["stealth"] }),
     );
@@ -43,7 +43,7 @@ describe("deriveStatistics", () => {
     expect(stats.passivePerception).toBe(12);
   });
 
-  it("calcule le DD et l'attaque des sorts d'un lanceur", () => {
+  it("computes the spell save DC and spell attack of a caster", () => {
     const stats = deriveStatistics(
       makeBuild({
         classData: WIZARD,
@@ -58,18 +58,18 @@ describe("deriveStatistics", () => {
     });
   });
 
-  it("n'a pas de statistiques de sorts sans incantation", () => {
+  it("has no spell statistics without Spellcasting", () => {
     expect(deriveStatistics(makeBuild()).spellcasting).toBeNull();
   });
 
-  it("signale le désavantage en Discrétion et la vitesse réduite de l'armure lourde", () => {
+  it("reports Stealth disadvantage and the reduced speed of heavy armor", () => {
     const stats = deriveStatistics(makeBuild({ armor: CHAIN_MAIL, carriedWeight: 55 }));
     expect(stats.hasStealthDisadvantage).toBe(true);
     expect(stats.carrying.encumbrance).toBe("encumbered");
     expect(stats.speed).toBe(10);
   });
 
-  it("utilise la Dextérité pour l'initiative", () => {
+  it("uses Dexterity for initiative", () => {
     const stats = deriveStatistics(
       makeBuild({ baseAbilityScores: { str: 10, dex: 17, con: 10, int: 10, wis: 10, cha: 10 } }),
     );

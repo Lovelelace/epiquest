@@ -18,7 +18,7 @@ import { TextField } from "./TextField";
 
 type Field = "email" | "displayName" | "password";
 
-/** Formulaire d'inscription : le compte créé est aussitôt connecté. */
+/** Sign-up form: the new account is signed in right away. */
 export function SignUpForm(): React.JSX.Element {
   const router = useRouter();
   const { signedIn } = useAccount();
@@ -41,7 +41,7 @@ export function SignUpForm(): React.JSX.Element {
     const parsed = registerRequestSchema.safeParse({ email, displayName, password });
     if (!parsed.success) {
       setErrors(fieldErrors<Field>(parsed.error));
-      fail("Le formulaire contient des erreurs. Corrigez les champs signalés.");
+      fail("The form contains errors. Fix the highlighted fields.");
       return;
     }
     setErrors({});
@@ -52,9 +52,13 @@ export function SignUpForm(): React.JSX.Element {
     } catch (error) {
       if (error instanceof ApiError && error.code === "EMAIL_TAKEN") {
         setErrors({ email: error.message });
-        fail("Cette adresse e-mail a déjà un compte. Connectez-vous ou choisissez-en une autre.");
+        fail("This email address already has an account. Sign in or choose another one.");
       } else {
-        fail(error instanceof ApiError ? error.message : "Inscription impossible. Réessayez.");
+        fail(
+          error instanceof ApiError
+            ? error.message
+            : "Could not create the account. Please try again.",
+        );
       }
       setIsSubmitting(false);
     }
@@ -63,12 +67,12 @@ export function SignUpForm(): React.JSX.Element {
   return (
     <form noValidate onSubmit={submit} className="grid gap-4" aria-labelledby="sign-up-title">
       <h1 id="sign-up-title" className="text-3xl font-bold">
-        Créer un compte
+        Create an account
       </h1>
       <FormAlert ref={alertRef} message={alert} />
       <TextField
-        label="Adresse e-mail"
-        hint="Elle sert à vous connecter."
+        label="Email address"
+        hint="You use it to sign in."
         type="email"
         name="email"
         autoComplete="email"
@@ -78,8 +82,8 @@ export function SignUpForm(): React.JSX.Element {
         error={errors.email}
       />
       <TextField
-        label="Nom affiché"
-        hint={`Ce que les autres joueurs voient à la table, ${MAX_DISPLAY_NAME_LENGTH} caractères au plus.`}
+        label="Display name"
+        hint={`What the other players see at the table, at most ${MAX_DISPLAY_NAME_LENGTH} characters.`}
         name="displayName"
         autoComplete="nickname"
         required
@@ -89,8 +93,8 @@ export function SignUpForm(): React.JSX.Element {
         error={errors.displayName}
       />
       <TextField
-        label="Mot de passe"
-        hint={`De ${MIN_PASSWORD_LENGTH} à ${MAX_PASSWORD_LENGTH} caractères. Une phrase facile à retenir convient très bien.`}
+        label="Password"
+        hint={`${MIN_PASSWORD_LENGTH} to ${MAX_PASSWORD_LENGTH} characters. An easy-to-remember sentence works great.`}
         type={showPassword ? "text" : "password"}
         name="password"
         autoComplete="new-password"
@@ -105,19 +109,19 @@ export function SignUpForm(): React.JSX.Element {
           checked={showPassword}
           onChange={(event) => setShowPassword(event.target.checked)}
         />
-        Afficher le mot de passe
+        Show password
       </label>
       <button
         type="submit"
         disabled={isSubmitting}
         className="justify-self-start rounded bg-slate-900 px-4 py-2 font-semibold text-white disabled:opacity-60"
       >
-        {isSubmitting ? "Création du compte…" : "Créer mon compte"}
+        {isSubmitting ? "Creating the account…" : "Create my account"}
       </button>
       <p>
-        Déjà un compte ?{" "}
-        <Link href="/connexion" className="text-blue-800 underline">
-          Se connecter
+        Already have an account?{" "}
+        <Link href="/sign-in" className="text-blue-800 underline">
+          Sign in
         </Link>
       </p>
     </form>

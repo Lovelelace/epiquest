@@ -1,6 +1,6 @@
 import type { ArmorData, CharacterBuild, ClassData } from "./types.js";
 
-/** Données de test reprises du SRD 5.1. */
+/** Test data taken from SRD 5.1. */
 export const FIGHTER: ClassData = {
   index: "fighter",
   hitDie: 10,
@@ -33,7 +33,7 @@ export const LEATHER: ArmorData = {
   hasStealthDisadvantage: false,
 };
 
-/** Personnage de niveau 1 neutre, à surcharger dans chaque test. */
+/** Neutral level 1 character, to override in each test. */
 export function makeBuild(overrides: Partial<CharacterBuild> = {}): CharacterBuild {
   return {
     level: 1,

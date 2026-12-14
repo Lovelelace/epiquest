@@ -2,7 +2,7 @@
   "name": "@epiquest/rules",
   "version": "0.0.0",
   "private": true,
-  "description": "Moteur de règles partagé : calculs 5e, dés, ligne de vue",
+  "description": "Shared rules engine: 5e calculations, dice, line of sight",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

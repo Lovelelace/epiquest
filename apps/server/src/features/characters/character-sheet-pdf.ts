@@ -5,18 +5,18 @@ import PDFDocument from "pdfkit";
 const MARGIN = 50;
 const BODY_SIZE = 10;
 const HEADING_SIZES = { 1: 20, 2: 14 } as const;
-const COIN_LABELS = { cp: "pc", sp: "pa", ep: "pe", gp: "po", pp: "pp" } as const;
+const COIN_LABELS = { cp: "cp", sp: "sp", ep: "ep", gp: "gp", pp: "pp" } as const;
 const ENCUMBRANCE_LABELS = {
-  none: "non encombré",
-  encumbered: "encombré",
-  "heavily-encumbered": "lourdement encombré",
-  overloaded: "surchargé",
+  none: "not encumbered",
+  encumbered: "encumbered",
+  "heavily-encumbered": "heavily encumbered",
+  overloaded: "overloaded",
 } as const;
-const PROFICIENCY_LABELS = { none: "", proficient: " (maîtrise)", expertise: " (expertise)" };
+const PROFICIENCY_LABELS = { none: "", proficient: " (proficient)", expertise: " (expertise)" };
 
-/** Attribution exigée par la licence du SRD 5.1. */
+/** Attribution required by the SRD 5.1 license. */
 export const SRD_ATTRIBUTION =
-  "Contenu de jeu issu du System Reference Document 5.1, sous licence Creative Commons " +
+  "Game content from the System Reference Document 5.1, licensed under the Creative Commons " +
   "Attribution 4.0 International (CC BY 4.0).";
 
 function signed(value: number): string {
@@ -24,29 +24,29 @@ function signed(value: number): string {
 }
 
 export interface PdfOptions {
-  /** Désactive la compression des flux (tests : structure lisible dans le fichier). */
+  /** Disables stream compression (tests: structure readable in the file). */
   compress?: boolean;
 }
 
 /**
- * Fiche de personnage en PDF balisé (Tagged PDF) : texte sélectionnable, titres H1/H2,
- * paragraphes et listes dans l'ordre de lecture, langue et titre du document déclarés.
- * Aucune marque ni logo : seulement les données du personnage et l'attribution du SRD.
+ * Character sheet as a Tagged PDF: selectable text, H1/H2 headings, paragraphs and lists in
+ * reading order, declared document language and title.
+ * No branding or logo: only the character's data and the SRD attribution.
  */
 export function renderCharacterSheetPdf(
   character: Character,
   options: PdfOptions = {},
 ): Promise<Buffer> {
-  const title = `Fiche de personnage : ${character.name}`;
+  const title = `Character sheet: ${character.name}`;
   const doc = new PDFDocument({
     size: "A4",
     margin: MARGIN,
     pdfVersion: "1.7",
     tagged: true,
-    lang: "fr-FR",
+    lang: "en-US",
     displayTitle: true,
     compress: options.compress ?? true,
-    info: { Title: title, Subject: "Fiche de personnage" },
+    info: { Title: title, Subject: "Character sheet" },
   });
   const chunks: Buffer[] = [];
   doc.on("data", (chunk: Buffer) => chunks.push(chunk));
@@ -68,7 +68,7 @@ export function renderCharacterSheetPdf(
     doc.font("Helvetica").fontSize(BODY_SIZE).text(text, { structParent: root, structType: "P" });
   };
   const list = (items: string[]) => {
-    if (items.length === 0) return paragraph("Aucun.");
+    if (items.length === 0) return paragraph("None.");
     doc.font("Helvetica").fontSize(BODY_SIZE).list(items, { structParent: root });
   };
 
@@ -76,9 +76,9 @@ export function renderCharacterSheetPdf(
   heading(1, character.name);
   paragraph(
     [
-      `${character.species.name}, ${character.class.name} niveau ${character.level}`,
+      `${character.species.name}, level ${character.level} ${character.class.name}`,
       character.subclass ? `(${character.subclass.name})` : "",
-      `- historique : ${character.background.name}.`,
+      `- background: ${character.background.name}.`,
     ]
       .filter(Boolean)
       .join(" "),
@@ -86,92 +86,92 @@ export function renderCharacterSheetPdf(
 
   heading(2, "Combat");
   list([
-    `Classe d'armure : ${statistics.armorClass}${statistics.hasStealthDisadvantage ? " (désavantage en Discrétion)" : ""}`,
-    `Points de vie : ${state.currentHitPoints} sur ${statistics.hitPointMaximum}, ${state.temporaryHitPoints} temporaires`,
-    `Dés de vie : ${state.hitDiceRemaining} sur ${statistics.hitDice.count} (d${statistics.hitDice.die})`,
-    `Initiative : ${signed(statistics.initiative)}`,
-    `Vitesse : ${statistics.speed} pieds`,
-    `Bonus de maîtrise : ${signed(statistics.proficiencyBonus)}`,
-    `Perception passive : ${statistics.passivePerception}`,
+    `Armor Class: ${statistics.armorClass}${statistics.hasStealthDisadvantage ? " (disadvantage on Stealth)" : ""}`,
+    `Hit points: ${state.currentHitPoints} of ${statistics.hitPointMaximum}, ${state.temporaryHitPoints} temporary`,
+    `Hit dice: ${state.hitDiceRemaining} of ${statistics.hitDice.count} (d${statistics.hitDice.die})`,
+    `Initiative: ${signed(statistics.initiative)}`,
+    `Speed: ${statistics.speed} feet`,
+    `Proficiency bonus: ${signed(statistics.proficiencyBonus)}`,
+    `Passive Perception: ${statistics.passivePerception}`,
   ]);
 
-  heading(2, "Caractéristiques");
+  heading(2, "Ability scores");
   list(
     ABILITIES.map(
       (ability) =>
-        `${ABILITY_LABELS[ability]} : ${statistics.abilityScores[ability]} (${signed(statistics.abilityModifiers[ability])})`,
+        `${ABILITY_LABELS[ability]}: ${statistics.abilityScores[ability]} (${signed(statistics.abilityModifiers[ability])})`,
     ),
   );
 
-  heading(2, "Jets de sauvegarde");
+  heading(2, "Saving throws");
   list(
     ABILITIES.map((ability) => {
       const save = statistics.savingThrows[ability];
-      return `${ABILITY_LABELS[ability]} : ${signed(save.modifier)}${PROFICIENCY_LABELS[save.proficiency]}`;
+      return `${ABILITY_LABELS[ability]}: ${signed(save.modifier)}${PROFICIENCY_LABELS[save.proficiency]}`;
     }),
   );
 
-  heading(2, "Compétences");
+  heading(2, "Skills");
   list(
     [...SKILLS]
-      .sort((left, right) => SKILL_LABELS[left].localeCompare(SKILL_LABELS[right], "fr"))
+      .sort((left, right) => SKILL_LABELS[left].localeCompare(SKILL_LABELS[right], "en"))
       .flatMap((skill) => {
         const check = statistics.skills[skill];
         return check
           ? [
-              `${SKILL_LABELS[skill]} : ${signed(check.modifier)}${PROFICIENCY_LABELS[check.proficiency]}`,
+              `${SKILL_LABELS[skill]}: ${signed(check.modifier)}${PROFICIENCY_LABELS[check.proficiency]}`,
             ]
           : [];
       }),
   );
 
-  heading(2, "Attaques");
+  heading(2, "Attacks");
   list(
     character.attacks.map(
       (attack) =>
-        `${attack.name} : ${signed(attack.attackBonus)} pour toucher, ${attack.damage} ${attack.damageType}`,
+        `${attack.name}: ${signed(attack.attackBonus)} to hit, ${attack.damage} ${attack.damageType}`,
     ),
   );
 
   if (statistics.spellcasting) {
     const spellcasting = statistics.spellcasting;
-    heading(2, "Sorts");
+    heading(2, "Spells");
     paragraph(
-      `Caractéristique : ${ABILITY_LABELS[spellcasting.ability]}, DD des sauvegardes ${spellcasting.saveDc}, attaque de sort ${signed(spellcasting.attackBonus)}.`,
+      `Spellcasting ability: ${ABILITY_LABELS[spellcasting.ability]}, spell save DC ${spellcasting.saveDc}, spell attack ${signed(spellcasting.attackBonus)}.`,
     );
     const slots = spellcasting.slots.slots.map(
       (count, index) =>
-        `niveau ${index + 1} : ${count - (state.spellSlotsUsed[index] ?? 0)} sur ${count}`,
+        `level ${index + 1}: ${count - (state.spellSlotsUsed[index] ?? 0)} of ${count}`,
     );
     if (spellcasting.slots.pact) {
       const pact = spellcasting.slots.pact;
       slots.push(
-        `magie de pacte (niveau ${pact.slotLevel}) : ${pact.count - state.pactSlotsUsed} sur ${pact.count}`,
+        `pact magic (level ${pact.slotLevel}): ${pact.count - state.pactSlotsUsed} of ${pact.count}`,
       );
     }
-    paragraph(`Emplacements restants : ${slots.length > 0 ? slots.join(" ; ") : "aucun"}.`);
-    paragraph("Sorts mineurs :");
+    paragraph(`Remaining spell slots: ${slots.length > 0 ? slots.join("; ") : "none"}.`);
+    paragraph("Cantrips:");
     list(character.cantrips.map((spell) => spell.name));
-    paragraph("Sorts connus ou préparés :");
-    list(character.spells.map((spell) => `${spell.name} (niveau ${spell.level})`));
+    paragraph("Known or prepared spells:");
+    list(character.spells.map((spell) => `${spell.name} (level ${spell.level})`));
   }
 
-  heading(2, "Capacités");
-  list(character.features.map((feature) => `${feature.name} (niveau ${feature.level})`));
+  heading(2, "Features");
+  list(character.features.map((feature) => `${feature.name} (level ${feature.level})`));
 
-  heading(2, "Inventaire");
+  heading(2, "Inventory");
   list(
     state.inventory.map(
       (item) =>
-        `${item.quantity} x ${item.name}, ${item.weight * item.quantity} lb${item.isEquipped ? ", équipé" : ""}`,
+        `${item.quantity} x ${item.name}, ${item.weight * item.quantity} lb${item.isEquipped ? ", equipped" : ""}`,
     ),
   );
   paragraph(
-    `Poids porté : ${statistics.carrying.weight} lb sur ${statistics.carrying.capacity} lb (${ENCUMBRANCE_LABELS[statistics.carrying.encumbrance]}).`,
+    `Carried weight: ${statistics.carrying.weight} lb of ${statistics.carrying.capacity} lb (${ENCUMBRANCE_LABELS[statistics.carrying.encumbrance]}).`,
   );
   paragraph(
-    `Argent : ${Object.entries(COIN_LABELS)
-      .map(([coin, label]) => `${state.money[coin as keyof typeof COIN_LABELS]} ${label}`) // clés de COIN_LABELS
+    `Money: ${Object.entries(COIN_LABELS)
+      .map(([coin, label]) => `${state.money[coin as keyof typeof COIN_LABELS]} ${label}`) // keys of COIN_LABELS
       .join(", ")}.`,
   );
 

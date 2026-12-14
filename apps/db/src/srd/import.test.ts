@@ -21,7 +21,7 @@ const entityTables = {
   conditions: schema.srdConditions,
 };
 
-// Import complet du SRD sur PostgreSQL embarqué (PGlite).
+// Full SRD import on embedded PostgreSQL (PGlite).
 describe("importSrd", () => {
   const client = new PGlite();
   const db = drizzle(client, { schema });
@@ -30,7 +30,7 @@ describe("importSrd", () => {
   async function dumpEntities(): Promise<Record<string, string[]>> {
     const dump: Record<string, string[]> = {};
     for (const [name, table] of Object.entries(entityTables)) {
-      // Trié : l'ordre physique des lignes change après une mise à jour.
+      // Sorted: the physical row order changes after an update.
       const rows = await db.select().from(table);
       dump[name] = rows.map((row) => JSON.stringify(row)).sort();
     }
@@ -46,7 +46,7 @@ describe("importSrd", () => {
     await client.close();
   });
 
-  it("importe chaque entrée de la source", async () => {
+  it("imports every entry of the source", async () => {
     const dump = await dumpEntities();
     expect(dump.species).toHaveLength(source.races.length + source.subraces.length);
     expect(dump.classes).toHaveLength(source.classes.length);
@@ -56,12 +56,12 @@ describe("importSrd", () => {
     expect(dump.conditions).toHaveLength(source.conditions.length);
   });
 
-  it("relie les sorts à leurs classes", async () => {
+  it("links spells to their classes", async () => {
     const [fireball] = await db
       .select()
       .from(schema.srdSpells)
       .where(eq(schema.srdSpells.slug, "fireball"));
-    if (!fireball) throw new Error("Fireball attendu");
+    if (!fireball) throw new Error("expected Fireball");
     const classes = await db
       .select({ slug: schema.srdClasses.slug })
       .from(schema.srdSpellClasses)
@@ -71,13 +71,13 @@ describe("importSrd", () => {
     expect(classes.map((row) => row.slug).sort()).toEqual(["sorcerer", "wizard"]);
   });
 
-  it("donne la même base quand on le relance", async () => {
+  it("yields the same database when run again", async () => {
     const before = await dumpEntities();
     await importSrd(db, source);
     expect(await dumpEntities()).toEqual(before);
   }, 60_000);
 
-  it("enregistre la version importée", async () => {
+  it("records the imported version", async () => {
     expect(await getImportedSrdVersion(db)).toMatchObject(SRD_SOURCE);
     expect(await db.select().from(schema.srdImports)).toHaveLength(1);
   });

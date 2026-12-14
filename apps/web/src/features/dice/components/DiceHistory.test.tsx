@@ -8,7 +8,7 @@ import { DiceHistory, HISTORY_PAGE_SIZE } from "./DiceHistory";
 
 afterEach(cleanup);
 
-/** Jet de l'historique, numéroté pour avoir un identifiant et un total distincts. */
+/** History roll, numbered to get a distinct id and total. */
 function rollNumber(n: number, overrides: Partial<DiceRoll> = {}): DiceRoll {
   return {
     ...ADVANTAGE_ROLL,
@@ -39,58 +39,56 @@ const items = () =>
     .concat(within(screen.getByRole("dialog")).queryAllByRole("button", { expanded: true }));
 
 describe("DiceHistory", () => {
-  it("charge la première page à l'ouverture et met le focus sur son titre", async () => {
+  it("loads the first page on open and focuses its heading", async () => {
     const load = vi.fn().mockResolvedValue(page([rollNumber(3), rollNumber(2)]));
     setup(load);
     expect(load).toHaveBeenCalledWith({ limit: HISTORY_PAGE_SIZE });
-    expect(document.activeElement).toBe(
-      screen.getByRole("heading", { name: "Historique des jets" }),
-    );
+    expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Roll history" }));
     await screen.findByText("3");
     expect(screen.getByText("2")).toBeDefined();
   });
 
-  it("montre le libellé, sinon l'expression", async () => {
-    setup(vi.fn().mockResolvedValue(page([rollNumber(1, { label: "Attaque" }), rollNumber(2)])));
-    expect(await screen.findByText("Attaque")).toBeDefined();
+  it("shows the label, otherwise the expression", async () => {
+    setup(vi.fn().mockResolvedValue(page([rollNumber(1, { label: "Attack" }), rollNumber(2)])));
+    expect(await screen.findByText("Attack")).toBeDefined();
     expect(screen.getByText("2d20kh1 + 5")).toBeDefined();
   });
 
-  it("charge la suite avec « Voir plus », jusqu'à la dernière page", async () => {
+  it('loads more with "Show more", up to the last page', async () => {
     const first = page([rollNumber(4), rollNumber(3)], rollNumber(3).id);
     const second = page([rollNumber(2), rollNumber(1)]);
     const load = vi.fn().mockResolvedValueOnce(first).mockResolvedValueOnce(second);
     setup(load);
-    fireEvent.click(await screen.findByRole("button", { name: "Voir plus" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Show more" }));
     await screen.findByText("1");
     expect(load).toHaveBeenLastCalledWith({ limit: HISTORY_PAGE_SIZE, before: rollNumber(3).id });
-    expect(screen.queryByRole("button", { name: "Voir plus" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Show more" })).toBeNull();
   });
 
-  it("dit quand il n'y a encore aucun jet", async () => {
+  it("says when there are no rolls yet", async () => {
     setup(vi.fn().mockResolvedValue(page([])));
-    expect(await screen.findByText("Aucun jet pour l'instant.")).toBeDefined();
+    expect(await screen.findByText("No rolls yet.")).toBeDefined();
   });
 
-  it("prévient si l'historique ne se charge pas, et permet de réessayer", async () => {
+  it("warns if the history fails to load, and allows trying again", async () => {
     const load = vi
       .fn()
       .mockRejectedValueOnce(new TypeError("fetch failed"))
       .mockResolvedValueOnce(page([rollNumber(7)]));
     setup(load);
     const alert = await screen.findByRole("alert");
-    fireEvent.click(within(alert).getByRole("button", { name: "Réessayer" }));
+    fireEvent.click(within(alert).getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("7")).toBeDefined();
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("montre le détail d'un jet et propose de le relancer", async () => {
+  it("shows a roll's details and offers to roll it again", async () => {
     const { onReroll } = setup(vi.fn().mockResolvedValue(page([ADVANTAGE_ROLL])));
-    const item = await screen.findByRole("button", { expanded: false, name: /Attaque/ });
+    const item = await screen.findByRole("button", { expanded: false, name: /Attack/ });
     fireEvent.click(item);
     expect(item.getAttribute("aria-expanded")).toBe("true");
     expect(screen.getByRole("heading", { level: 3, name: /2d20kh1 \+ 5/ })).toBeDefined();
-    fireEvent.click(screen.getByRole("button", { name: "Relancer ce jet" }));
+    fireEvent.click(screen.getByRole("button", { name: "Roll again" }));
     expect(onReroll).toHaveBeenCalledWith({
       pool: { ...EMPTY_POOL, 20: 1 },
       bonus: 5,
@@ -98,16 +96,16 @@ describe("DiceHistory", () => {
     });
   });
 
-  it("explique pourquoi un jet venu d'ailleurs ne peut pas être relancé", async () => {
+  it("explains why a roll from elsewhere cannot be rolled again", async () => {
     setup(vi.fn().mockResolvedValue(page([REROLL_ROLL])));
-    fireEvent.click(await screen.findByRole("button", { expanded: false, name: /Attaque/ }));
-    const button = screen.getByRole("button", { name: "Relancer ce jet" });
+    fireEvent.click(await screen.findByRole("button", { expanded: false, name: /Attack/ }));
+    const button = screen.getByRole("button", { name: "Roll again" });
     expect(button).toHaveProperty("disabled", true);
     expect(button.getAttribute("aria-describedby")).not.toBeNull();
-    expect(screen.getByText(/ne sait pas recomposer ce jet/)).toBeDefined();
+    expect(screen.getByText(/cannot rebuild this roll/)).toBeDefined();
   });
 
-  it("ajoute en haut le jet qu'on vient de lancer", async () => {
+  it("adds the roll just made to the top", async () => {
     const load = vi.fn().mockResolvedValue(page([rollNumber(1)]));
     const { rerender } = render(
       <DiceHistory load={load} latest={null} onReroll={vi.fn()} onClose={vi.fn()} />,
@@ -120,13 +118,13 @@ describe("DiceHistory", () => {
     expect(load).toHaveBeenCalledTimes(1);
   });
 
-  it("se ferme avec Échap", async () => {
+  it("closes with Escape", async () => {
     const { onClose } = setup(vi.fn().mockResolvedValue(page([])));
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
     expect(onClose).toHaveBeenCalled();
   });
 
-  it("ne présente aucune violation d'accessibilité détectable", async () => {
+  it("has no detectable accessibility violations", async () => {
     const { container } = setup(vi.fn().mockResolvedValue(page([ADVANTAGE_ROLL, REROLL_ROLL])));
     fireEvent.click((await screen.findAllByRole("button", { expanded: false }))[0]!);
     await waitFor(async () => expect((await axe.run(container)).violations).toEqual([]));

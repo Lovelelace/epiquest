@@ -1,6 +1,6 @@
 import type { Ability } from "../abilities.js";
 
-/** Les 18 compétences du SRD et la caractéristique associée. */
+/** The 18 SRD skills and their associated ability. */
 export const SKILL_ABILITIES = {
   acrobatics: "dex",
   "animal-handling": "wis",
@@ -24,31 +24,31 @@ export const SKILL_ABILITIES = {
 
 export type Skill = keyof typeof SKILL_ABILITIES;
 
-/** Liste des compétences dans un ordre stable. */
-export const SKILLS = Object.keys(SKILL_ABILITIES) as Skill[]; // clés littérales de l'objet ci-dessus
+/** List of skills in a stable order. */
+export const SKILLS = Object.keys(SKILL_ABILITIES) as Skill[]; // literal keys of the object above
 
 export function isSkill(value: string): value is Skill {
   return Object.hasOwn(SKILL_ABILITIES, value);
 }
 
-/** Noms français des compétences, pour les libellés affichés (le SRD est en anglais). */
+/** Official SRD skill names, for display labels. */
 export const SKILL_LABELS: Record<Skill, string> = {
-  acrobatics: "Acrobaties",
-  "animal-handling": "Dressage",
-  arcana: "Arcanes",
-  athletics: "Athlétisme",
-  deception: "Tromperie",
-  history: "Histoire",
-  insight: "Perspicacité",
+  acrobatics: "Acrobatics",
+  "animal-handling": "Animal Handling",
+  arcana: "Arcana",
+  athletics: "Athletics",
+  deception: "Deception",
+  history: "History",
+  insight: "Insight",
   intimidation: "Intimidation",
   investigation: "Investigation",
-  medicine: "Médecine",
+  medicine: "Medicine",
   nature: "Nature",
   perception: "Perception",
-  performance: "Représentation",
+  performance: "Performance",
   persuasion: "Persuasion",
   religion: "Religion",
-  "sleight-of-hand": "Escamotage",
-  stealth: "Discrétion",
-  survival: "Survie",
+  "sleight-of-hand": "Sleight of Hand",
+  stealth: "Stealth",
+  survival: "Survival",
 };

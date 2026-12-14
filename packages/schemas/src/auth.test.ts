@@ -10,39 +10,39 @@ import {
 const valid = { email: "lea@example.com", displayName: "Léa", password: "correct horse battery" };
 
 describe("registerRequestSchema", () => {
-  it("met l'adresse e-mail en minuscules et retire les espaces autour", () => {
+  it("lowercases the email address and trims surrounding spaces", () => {
     const parsed = registerRequestSchema.parse({ ...valid, email: "  Lea@Example.COM " });
     expect(parsed.email).toBe("lea@example.com");
   });
 
-  it("garde le mot de passe tel quel, espaces compris", () => {
-    const password = "  espaces autour  ";
+  it("keeps the password as is, spaces included", () => {
+    const password = "  surrounding spaces  ";
     expect(registerRequestSchema.parse({ ...valid, password }).password).toBe(password);
   });
 
-  it("refuse un mot de passe trop court ou trop long", () => {
+  it("rejects a password that is too short or too long", () => {
     const tooShort = "a".repeat(MIN_PASSWORD_LENGTH - 1);
     const tooLong = "a".repeat(MAX_PASSWORD_LENGTH + 1);
     expect(registerRequestSchema.safeParse({ ...valid, password: tooShort }).success).toBe(false);
     expect(registerRequestSchema.safeParse({ ...valid, password: tooLong }).success).toBe(false);
   });
 
-  it("refuse une adresse invalide et un nom vide", () => {
+  it("rejects an invalid address and an empty name", () => {
     expect(registerRequestSchema.safeParse({ ...valid, email: "lea" }).success).toBe(false);
     expect(registerRequestSchema.safeParse({ ...valid, displayName: "   " }).success).toBe(false);
   });
 });
 
 describe("loginRequestSchema", () => {
-  it("accepte un mot de passe court : il sera simplement refusé comme faux", () => {
-    expect(loginRequestSchema.safeParse({ email: valid.email, password: "court" }).success).toBe(
+  it("accepts a short password: it will simply be rejected as wrong", () => {
+    expect(loginRequestSchema.safeParse({ email: valid.email, password: "short" }).success).toBe(
       true,
     );
   });
 });
 
 describe("accountSchema", () => {
-  it("retire tout champ en trop, comme une empreinte de mot de passe", () => {
+  it("strips any extra field, such as a password hash", () => {
     const account = accountSchema.parse({
       id: "6f1c4c55-0a3c-4b8e-9a4c-2d1f7e1b9c10",
       email: valid.email,

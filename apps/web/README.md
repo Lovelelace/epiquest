@@ -1,63 +1,63 @@
 # @epiquest/web
 
-Client web du produit : création et fiche de personnage, vue MJ et vue joueurs (second écran),
-avec [Next.js](https://nextjs.org) (App Router) et [Tailwind CSS](https://tailwindcss.com).
-Next.js ne contient aucune logique serveur : toutes les données passent par l'API NestJS
-(`NEXT_PUBLIC_API_URL`).
+The product's web client: character creation and character sheet, GM view and player view
+(second screen), built with [Next.js](https://nextjs.org) (App Router) and
+[Tailwind CSS](https://tailwindcss.com). Next.js holds no server logic: all data goes through the
+NestJS API (`NEXT_PUBLIC_API_URL`).
 
-## Organisation
+## Layout
 
 ```text
 src/
-├── app/               routes (App Router), minces : elles assemblent les composants des features
-├── features/          un dossier par feature (voir features/README.md)
+├── app/               routes (App Router), kept thin: they assemble the features' components
+├── features/          one folder per feature (see features/README.md)
 └── shared/
-    ├── components/    composants d'interface accessibles réutilisables
-    └── lib/           utilitaires transverses (URL de l'API…)
+    ├── components/    reusable accessible UI components
+    └── lib/           cross-cutting utilities (API URL…)
 ```
 
-## Commandes
+## Commands
 
-| Commande                            | Rôle                                               |
-| ----------------------------------- | -------------------------------------------------- |
-| `pnpm --filter @epiquest/web dev`   | Serveur de développement sur http://localhost:3001 |
-| `pnpm --filter @epiquest/web test`  | Tests (Vitest, Testing Library, contrôle axe)      |
-| `pnpm --filter @epiquest/web build` | Build de production                                |
-| `pnpm --filter @epiquest/web start` | Lance le build de production                       |
+| Command                             | Purpose                                     |
+| ----------------------------------- | ------------------------------------------- |
+| `pnpm --filter @epiquest/web dev`   | Development server on http://localhost:3001 |
+| `pnpm --filter @epiquest/web test`  | Tests (Vitest, Testing Library, axe checks) |
+| `pnpm --filter @epiquest/web build` | Production build                            |
+| `pnpm --filter @epiquest/web start` | Starts the production build                 |
 
-Variables d'environnement : `NEXT_PUBLIC_API_URL` (voir `.env.example`).
+Environment variables: `NEXT_PUBLIC_API_URL` (see `.env.example`).
 
-## Lanceur de dés
+## Dice roller
 
-La page `/des` est un plateau de dés en 3D : on choisit ses dés dans une palette, on règle le bonus
-et l'avantage, puis « Lancer les dés » les fait rouler. Le serveur tire les dés
-(`POST /dice/rolls`) et le plateau les fait s'arrêter sur ces valeurs (voir
-`docs/technique/des.md`). Le plateau utilise three.js et cannon-es, chargés seulement sur cette page.
+The `/dice` page is a 3D dice tray: you pick your dice from a palette, set the bonus and
+advantage, then "Roll the dice" sets them rolling. The server rolls the dice (`POST /dice/rolls`)
+and the tray makes them stop on those values (see `docs/technical/dice.md`). The tray uses
+three.js and cannon-es, loaded only on this page.
 
-La page `/des` affiche le lanceur en plein écran. Tout passe par `@/features/dice`, qui exporte le
-lanceur complet et ses briques ; une autre vue (la vue MJ, par exemple) l'importe sans rien copier.
+The `/dice` page shows the dice roller full screen. Everything goes through `@/features/dice`,
+which exports the complete dice roller and its building blocks; another view (the GM view, for
+example) imports it without copying anything.
 
-### Le lanceur complet
+### The complete dice roller
 
-`DiceRoller` contient la palette, le plateau 3D, le bouton de lancer, le bouton « Bruitage » et le
-résultat. Il remplit son
-parent : la vue qui l'accueille lui donne sa taille. Sa mise en page suit la largeur de ce cadre
-(requêtes de conteneur), pas celle de l'écran : à partir de 48rem, la palette est à gauche du
-plateau ; plus étroit, elle passe au-dessus.
+`DiceRoller` contains the palette, the 3D dice tray, the roll button, the "Sound effects" button
+and the result. It fills its parent: the hosting view gives it its size. Its layout follows the
+width of that frame (container queries), not the width of the screen: from 48rem, the palette is
+to the left of the tray; when narrower, it moves above it.
 
-Il reçoit en propriété la fonction qui lance le jet (`roll`), sans savoir comment elle le fait. La
-page `/des` lui passe l'appel HTTP `postDiceRoll` ; une vue de campagne pourra passer son propre
-envoi.
+It receives the function that makes the roll (`roll`) as a prop, without knowing how that function
+works. The `/dice` page passes it the `postDiceRoll` HTTP call; a campaign view can pass its own
+sender.
 
 ```tsx
 import { DiceRoller, EMPTY_POOL, getDiceRolls, postDiceRoll } from "@/features/dice";
 
-// Plein écran, avec l'historique
+// Full screen, with the history
 <main className="h-dvh">
   <DiceRoller roll={postDiceRoll} history={getDiceRolls} />
 </main>
 
-// Dans un panneau de la vue MJ, avec deux d6 au départ
+// In a GM view panel, starting with two d6
 <section className="h-[600px]">
   <DiceRoller
     roll={postDiceRoll}
@@ -67,21 +67,21 @@ import { DiceRoller, EMPTY_POOL, getDiceRolls, postDiceRoll } from "@/features/d
 </section>
 ```
 
-### Les briques
+### The building blocks
 
-Pour une autre mise en page, les morceaux s'utilisent seuls :
+For another layout, the pieces can be used on their own:
 
-- `DiceTray` : le plateau 3D, avec son bruitage (`sound`, activé par défaut). Il remplit son cadre
-  (`className`), accepte des éléments par-dessus (`children`) et expose `roll(kinds, results)` par
-  sa `ref`.
-- `DicePalette` : les boutons de dés, le bonus et l'avantage, contrôlés par la vue.
-- `DiceOdds` : les probabilités d'une expression (graphique, chance d'atteindre une valeur,
-  tableau), calculées dans un Web Worker.
-- `DiceHistory` : le tiroir de l'historique, avec `getDiceRolls` pour le charger et
-  `paletteSetupFor` pour remettre un jet dans la palette.
-- `RollResult` : le détail d'un jet, dé par dé.
-- `buildExpression`, `plannedGroups`, `physicalKinds`, `physicalResults` : passer d'une sélection de
-  dés à l'expression envoyée au serveur, puis aux dés à montrer sur le plateau.
+- `DiceTray`: the 3D dice tray, with its sound effects (`sound`, on by default). It fills its frame
+  (`className`), accepts elements on top of it (`children`) and exposes `roll(kinds, results)`
+  through its `ref`.
+- `DicePalette`: the dice buttons, the bonus and advantage, controlled by the view.
+- `DiceOdds`: the odds of an expression (chart, chance of reaching a value, table), computed in a
+  Web Worker.
+- `DiceHistory`: the history drawer, with `getDiceRolls` to load it and `paletteSetupFor` to put
+  a roll back into the palette.
+- `RollResult`: the details of a roll, die by die.
+- `buildExpression`, `plannedGroups`, `physicalKinds`, `physicalResults`: go from a dice selection
+  to the expression sent to the server, then to the dice to show on the tray.
 
 ```tsx
 const tray = useRef<DiceTrayHandle>(null);
@@ -100,21 +100,20 @@ async function launch() {
 <DiceTray ref={tray} kinds={kinds} className="h-80 rounded-2xl" />;
 ```
 
-Accessibilité : le plateau est purement visuel ; la palette et le bouton se pilotent au clavier, le
-résultat est annoncé dans une zone `role="status"` une fois les dés arrêtés, et les dés écartés sont
-décrits en toutes lettres. Avec « réduire les animations », les dés apparaissent directement à leur
-place.
+Accessibility: the tray is purely visual; the palette and the button work with the keyboard, the
+result is announced in a `role="status"` region once the dice have stopped, and dropped dice are
+described in words. With "reduce motion", the dice appear directly in their final position.
 
-## Table de jeu (vue MJ et vue joueurs)
+## Game table (GM view and player view)
 
-- `/campagnes/<id>/mj` : vue MJ (état complet). Le lien « Ouvrir la vue joueurs » ouvre
-  `/campagnes/<id>/joueurs` dans une seconde fenêtre, à placer sur un écran partagé.
-- Commandes du MJ, toutes au clavier : sélection d'un jeton, déplacement (boutons, ou flèches
-  quand un bouton de déplacement a le focus), visibilité, PV, brouillard par zone rectangulaire
-  (ou clic sur une case), jets publics ou secrets. Le serveur valide et diffuse chaque action.
-- `/campagnes/<id>/joueurs` : vue joueurs en lecture seule, mise à jour en direct par
-  Socket.IO. Elle n'affiche que ce que le serveur envoie, déjà filtré.
+- `/campaigns/<id>/gm`: GM view (full state). The "Open the player view" link opens
+  `/campaigns/<id>/players` in a second window, to be placed on a shared screen.
+- GM commands, all keyboard accessible: token selection, movement (buttons, or arrow keys when a
+  movement button has focus), visibility, HP, fog of war by rectangular area (or by clicking a
+  cell), public or secret rolls. The server validates and broadcasts every action.
+- `/campaigns/<id>/players`: read-only player view, updated live through Socket.IO. It only shows
+  what the server sends, already filtered.
 
-Provisoire, en attendant les comptes : l'utilisateur est choisi dans l'URL avec
-`?utilisateur=` (`demo-gm` par défaut, ou `demo-player-1`, `demo-player-2`). La page d'accueil
-mène à la campagne de démonstration du serveur.
+Temporary, until accounts are wired in: the user is picked in the URL with `?utilisateur=`
+(`demo-gm` by default, or `demo-player-1`, `demo-player-2`). The home page leads to the server's
+demo campaign.
