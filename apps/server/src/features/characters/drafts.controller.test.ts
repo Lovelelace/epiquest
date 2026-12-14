@@ -4,7 +4,7 @@ import { mergeChoices } from "./drafts.service.js";
 import { createTestApp, type TestApp } from "./test-app.js";
 import { EMPTY_DRAFT_CHOICES } from "@epiquest/schemas";
 
-describe("API des brouillons de personnage", () => {
+describe("Character drafts API", () => {
   let testApp: TestApp;
   const http = () => request(testApp.app.getHttpServer());
 
@@ -22,7 +22,7 @@ describe("API des brouillons de personnage", () => {
     return response.body.id as string;
   }
 
-  it("crée un brouillon vide à la première étape", async () => {
+  it("creates an empty draft at the first step", async () => {
     const response = await http().post("/character-drafts");
     expect(response.body).toMatchObject({
       step: "species",
@@ -31,7 +31,7 @@ describe("API des brouillons de personnage", () => {
     });
   });
 
-  it("enregistre les choix et l'étape, puis les relit", async () => {
+  it("saves the choices and the step, then reads them back", async () => {
     const id = await createDraft();
     await http()
       .patch(`/character-drafts/${id}`)
@@ -44,7 +44,7 @@ describe("API des brouillons de personnage", () => {
     });
   });
 
-  it("efface les choix de classe quand la classe change", async () => {
+  it("clears class choices when the class changes", async () => {
     const id = await createDraft();
     await http()
       .patch(`/character-drafts/${id}`)
@@ -59,7 +59,7 @@ describe("API des brouillons de personnage", () => {
     });
   });
 
-  it("refuse une entrée du SRD qui n'existe pas", async () => {
+  it("rejects an SRD entry that does not exist", async () => {
     const id = await createDraft();
     const response = await http()
       .patch(`/character-drafts/${id}`)
@@ -68,7 +68,7 @@ describe("API des brouillons de personnage", () => {
     expect(response.body.code).toBe("SRD_ENTRY_NOT_FOUND");
   });
 
-  it("refuse un brouillon invalide avec le détail", async () => {
+  it("rejects an invalid draft with the details", async () => {
     const id = await createDraft();
     const response = await http().patch(`/character-drafts/${id}`).send({ step: "nowhere" });
     expect(response.status).toBe(400);
@@ -78,7 +78,7 @@ describe("API des brouillons de personnage", () => {
     });
   });
 
-  it("renvoie 404 pour un brouillon inconnu", async () => {
+  it("returns 404 for an unknown draft", async () => {
     const response = await http().get("/character-drafts/00000000-0000-4000-8000-000000000000");
     expect(response.status).toBe(404);
     expect(response.body.code).toBe("DRAFT_NOT_FOUND");
@@ -86,12 +86,12 @@ describe("API des brouillons de personnage", () => {
 });
 
 describe("mergeChoices", () => {
-  it("garde les choix dépendants si le choix parent ne change pas", () => {
+  it("keeps dependent choices if the parent choice does not change", () => {
     const current = { ...EMPTY_DRAFT_CHOICES, class: "wizard", cantrips: ["light"] };
     expect(mergeChoices(current, { class: "wizard" }).cantrips).toEqual(["light"]);
   });
 
-  it("efface les valeurs de base quand la méthode change", () => {
+  it("clears the base scores when the method changes", () => {
     const current = {
       ...EMPTY_DRAFT_CHOICES,
       abilityMethod: "standard-array" as const,

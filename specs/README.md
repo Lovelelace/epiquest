@@ -1,28 +1,28 @@
-# Specs — règles générales de développement
+# Specs — general development rules
 
-Ce dossier contient les règles que **tout développement** doit respecter, quelle que soit la feature, et qui que soit l'auteur : membre du groupe, nouveau contributeur ou assistant IA. Les spécifications propres à chaque feature sont rédigées à part.
+This folder contains the rules that **all development** must follow, whatever the feature and whoever the author: group member, new contributor or AI assistant. Feature-specific specifications are written separately.
 
-`CONTRIBUTING.md` décrit le déroulé pratique d'une contribution. Ce dossier en fixe les règles.
+`CONTRIBUTING.md` describes the practical steps of a contribution. This folder sets its rules.
 
-## Comment lire ces règles
+## How to read these rules
 
-- **DOIT / NE DOIT PAS** : règle obligatoire. Une PR qui ne la respecte pas n'est pas mergée.
-- **DEVRAIT** : règle par défaut. On peut s'en écarter en le justifiant dans la description de la PR.
-- Chaque règle porte un identifiant (`ARCH-03`, `SEC-01`…) à citer en revue de code.
+- **MUST / MUST NOT**: mandatory rule. A PR that does not follow it is not merged.
+- **SHOULD**: default rule. You may deviate from it by justifying it in the PR description.
+- Each rule has an identifier (`ARCH-03`, `SEC-01`…) to cite in code review.
 
-## Sommaire
+## Contents
 
-| Fichier                                                | Contenu                                                                    |
-| ------------------------------------------------------ | -------------------------------------------------------------------------- |
-| [01-architecture.md](01-architecture.md)               | Organisation du code, frontières entre modules, sens des dépendances       |
-| [02-donnees-et-contrats.md](02-donnees-et-contrats.md) | Types partagés, validation, base de données, migrations                    |
-| [03-workflow-git.md](03-workflow-git.md)               | Issues, branches, commits, pull requests, revue, définition de « terminé » |
-| [04-code.md](04-code.md)                               | Conventions TypeScript, nommage, erreurs, logs, dépendances                |
-| [05-tests.md](05-tests.md)                             | Ce qu'on teste, comment, et quand                                          |
-| [06-securite.md](06-securite.md)                       | Serveur qui fait autorité, permissions, données cachées, secrets           |
-| [07-accessibilite.md](07-accessibilite.md)             | Règles WCAG 2.2 AA pour le web et le mobile                                |
-| [08-documentation.md](08-documentation.md)             | Documentation utilisateur et technique, ADR                                |
+| File                                                 | Content                                                                |
+| ---------------------------------------------------- | ---------------------------------------------------------------------- |
+| [01-architecture.md](01-architecture.md)             | Code layout, boundaries between modules, dependency direction          |
+| [02-data-and-contracts.md](02-data-and-contracts.md) | Shared types, validation, database, migrations                         |
+| [03-git-workflow.md](03-git-workflow.md)             | Issues, branches, commits, pull requests, review, definition of "done" |
+| [04-code.md](04-code.md)                             | TypeScript conventions, naming, errors, logs, dependencies             |
+| [05-tests.md](05-tests.md)                           | What we test, how, and when                                            |
+| [06-security.md](06-security.md)                     | Authoritative server, permissions, hidden data, secrets                |
+| [07-accessibility.md](07-accessibility.md)           | WCAG 2.2 AA rules for the web and mobile                               |
+| [08-documentation.md](08-documentation.md)           | User and technical documentation, ADRs                                 |
 
-## Modifier une règle
+## Changing a rule
 
-Une règle se change par une PR dédiée, qui ne touche que `specs/` et qui est approuvée par les deux membres du groupe. Si le changement est structurant, il s'accompagne d'un ADR (voir `08-documentation.md`).
+A rule is changed through a dedicated PR that only touches `specs/` and is approved by both group members. If the change is structural, it comes with an ADR (see `08-documentation.md`).

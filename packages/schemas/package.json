@@ -2,7 +2,7 @@
   "name": "@epiquest/schemas",
   "version": "0.0.0",
   "private": true,
-  "description": "Contrats zod partag\u00e9s entre le serveur, le web et le mobile",
+  "description": "Zod contracts shared by the server, the web app and the mobile app",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

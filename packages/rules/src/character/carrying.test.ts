@@ -11,11 +11,11 @@ describe("carryingStatus", () => {
     [101, "heavily-encumbered"],
     [150, "heavily-encumbered"],
     [151, "overloaded"],
-  ] as const)("Force 10 et %i livres → %s", (weight, expected) => {
+  ] as const)("Strength 10 and %i pounds → %s", (weight, expected) => {
     expect(carryingStatus(10, weight)).toEqual({ weight, capacity: 150, encumbrance: expected });
   });
 
-  it("refuse un poids négatif", () => {
+  it("rejects a negative weight", () => {
     expect(() => carryingStatus(10, -1)).toThrow(RangeError);
   });
 });
@@ -23,27 +23,27 @@ describe("carryingStatus", () => {
 describe("speed", () => {
   const input = { baseSpeed: 30, strength: 15, armor: null, encumbrance: "none" as const };
 
-  it("garde la vitesse de l'espèce par défaut", () => {
+  it("keeps the species speed by default", () => {
     expect(speed(input)).toBe(30);
   });
 
-  it("retire 10 pieds en armure lourde sans la Force requise", () => {
+  it("removes 10 feet in heavy armor without the required Strength", () => {
     expect(speed({ ...input, armor: CHAIN_MAIL, strength: 12 })).toBe(20);
     expect(speed({ ...input, armor: CHAIN_MAIL, strength: 13 })).toBe(30);
   });
 
-  it("cumule armure lourde et encombrement", () => {
+  it("stacks heavy armor and encumbrance", () => {
     expect(speed({ ...input, armor: CHAIN_MAIL, strength: 12, encumbrance: "encumbered" })).toBe(
       10,
     );
     expect(speed({ ...input, encumbrance: "heavily-encumbered" })).toBe(10);
   });
 
-  it("tombe à 5 pieds au-delà de la capacité de charge", () => {
+  it("drops to 5 feet beyond carrying capacity", () => {
     expect(speed({ ...input, encumbrance: "overloaded" })).toBe(5);
   });
 
-  it("ne descend pas sous 0", () => {
+  it("does not go below 0", () => {
     expect(
       speed({
         ...input,

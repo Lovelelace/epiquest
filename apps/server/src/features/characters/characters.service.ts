@@ -49,7 +49,7 @@ const startingGoldSchema = z.looseObject({
 
 type CharacterRow = typeof characters.$inferSelect;
 
-/** Personnage prêt à être enregistré, assemblé depuis un brouillon. */
+/** Character ready to be stored, assembled from a draft. */
 interface AssembledCharacter {
   violations: ValidationError[];
   record: Omit<CharacterRecord, "id" | "createdAt" | "updatedAt"> | null;
@@ -57,7 +57,7 @@ interface AssembledCharacter {
 }
 
 function violation(code: string, message: string, path: string): ValidationError {
-  // Codes propres à la création, hors de la liste du moteur (nom, équipement).
+  // Creation-specific codes, outside the engine's list (name, equipment).
   return { code, message, path } as ValidationError;
 }
 
@@ -67,7 +67,7 @@ function equipmentViolations(draft: CharacterDraft, origin: ResolvedOrigin): Val
     return [
       violation(
         "EQUIPMENT_INCOMPLETE",
-        "Choisissez une option pour chaque équipement de départ.",
+        "Choose an option for each starting equipment choice.",
         "equipment",
       ),
     ];
@@ -78,7 +78,7 @@ function equipmentViolations(draft: CharacterDraft, origin: ResolvedOrigin): Val
       : [
           violation(
             "EQUIPMENT_NOT_ALLOWED",
-            "Cette option d'équipement n'existe pas.",
+            "This equipment option does not exist.",
             `equipment.${index}`,
           ),
         ],
@@ -107,25 +107,21 @@ export class CharactersService {
     private readonly references: CharacterReferencesService,
   ) {}
 
-  /** Assemble le personnage d'un brouillon et liste ce qui l'empêche d'être créé. */
+  /** Assembles the character from a draft and lists what prevents it from being created. */
   private async assemble(draft: CharacterDraft): Promise<AssembledCharacter> {
     const { choices } = draft;
     const violations: ValidationError[] = [];
     if (!choices.name)
-      violations.push(violation("NAME_REQUIRED", "Donnez un nom à votre personnage.", "name"));
+      violations.push(violation("NAME_REQUIRED", "Give your character a name.", "name"));
     if (!choices.species || !choices.class || !choices.background) {
       violations.push(
-        violation(
-          "ORIGIN_INCOMPLETE",
-          "Choisissez une espèce, une classe et un historique.",
-          "species",
-        ),
+        violation("ORIGIN_INCOMPLETE", "Choose a species, a class and a background.", "species"),
       );
       return { violations, record: null, statistics: null };
     }
     if (!choices.abilityMethod || !choices.baseAbilityScores) {
       violations.push(
-        violation("ABILITIES_REQUIRED", "Répartissez les caractéristiques.", "baseAbilityScores"),
+        violation("ABILITIES_REQUIRED", "Assign the ability scores.", "baseAbilityScores"),
       );
       return { violations, record: null, statistics: null };
     }
@@ -191,13 +187,13 @@ export class CharactersService {
     return { violations, record, statistics };
   }
 
-  /** Récapitulatif : erreurs restantes et statistiques calculées par le moteur. */
+  /** Summary: remaining errors and statistics computed by the engine. */
   async preview(draftId: string): Promise<CreationPreview> {
     const { violations, statistics } = await this.assemble(await this.drafts.get(draftId));
     return creationPreviewSchema.parse({ violations, statistics });
   }
 
-  /** Crée le personnage si les choix sont valides (le serveur fait autorité), puis supprime le brouillon. */
+  /** Creates the character if its choices are valid (server decides), then removes the draft. */
   async createFromDraft(draftId: string): Promise<Character> {
     const draft = await this.drafts.get(draftId);
     const { violations, record } = await this.assemble(draft);
@@ -210,7 +206,7 @@ export class CharactersService {
     ) {
       throw new UnprocessableEntityException({
         code: "CHARACTER_INVALID",
-        message: "Le personnage ne respecte pas les règles : corrigez les points signalés.",
+        message: "The character does not follow the rules: fix the reported issues.",
         details: violations,
       });
     }
@@ -228,11 +224,11 @@ export class CharactersService {
           state: record.state,
         })
         .returning({ id: characters.id });
-      if (!row) throw new Error("Création du personnage sans ligne renvoyée");
+      if (!row) throw new Error("Character creation returned no row");
       await tx.insert(characterHistory).values({
         characterId: row.id,
         type: "created",
-        summary: `Création de ${record.name} au niveau 1.`,
+        summary: `Created ${record.name} at level 1.`,
         payload: { abilityMethod: record.choices.abilityMethod, abilityRolls: draft.abilityRolls },
       });
       await tx.delete(characterDrafts).where(eq(characterDrafts.id, draftId));
@@ -246,7 +242,7 @@ export class CharactersService {
     if (!row)
       throw new NotFoundException({
         code: "CHARACTER_NOT_FOUND",
-        message: "Ce personnage n'existe pas.",
+        message: "This character does not exist.",
       });
     return { record: toRecord(row), row };
   }

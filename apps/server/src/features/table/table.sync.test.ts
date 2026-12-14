@@ -15,11 +15,11 @@ import {
 
 const demo = createDemoTableState();
 const tokenNamed = (name: string) => demo.tokens.find((token) => token.name === name)!;
-const GOBLIN = tokenNamed("Gobelin éclaireur");
-const CHIEF = tokenNamed("Chef gobelin");
+const GOBLIN = tokenNamed("Goblin Scout");
+const CHIEF = tokenNamed("Goblin Boss");
 const campaignId = DEMO_CAMPAIGN_ID;
 
-describe("TableGateway : synchronisation des actions du MJ", () => {
+describe("TableGateway: synchronizing GM actions", () => {
   let table: TableTestApp;
   let gm: Socket;
   let player: Socket;
@@ -39,7 +39,7 @@ describe("TableGateway : synchronisation des actions du MJ", () => {
     await table.close();
   });
 
-  it("diffuse un déplacement au MJ et aux joueurs", async () => {
+  it("broadcasts a move to the GM and the players", async () => {
     const gmUpdate = nextGmState(gm);
     const playerUpdate = nextPlayerView(player);
     const ack = await emitWithAck(gm, TABLE_EVENTS.moveToken, {
@@ -56,8 +56,8 @@ describe("TableGateway : synchronisation des actions du MJ", () => {
     });
   });
 
-  it("montre aux joueurs une créature dont la case vient d'être révélée", async () => {
-    const wolf = tokenNamed("Loup");
+  it("shows players a creature whose cell was just revealed", async () => {
+    const wolf = tokenNamed("Wolf");
     const playerUpdate = nextPlayerView(player);
     await emitWithAck(gm, TABLE_EVENTS.setFog, {
       campaignId,
@@ -67,7 +67,7 @@ describe("TableGateway : synchronisation des actions du MJ", () => {
     expect((await playerUpdate).tokens.map((token) => token.id)).toContain(wolf.id);
   });
 
-  it("envoie aux joueurs un état de santé approximatif, jamais les PV exacts", async () => {
+  it("sends players an approximate health status, never the exact HP", async () => {
     const playerUpdate = nextPlayerView(player);
     await emitWithAck(gm, TABLE_EVENTS.setHitPoints, {
       campaignId,
@@ -78,7 +78,7 @@ describe("TableGateway : synchronisation des actions du MJ", () => {
     expect(goblin?.health).toEqual({ type: "approximate", status: "bloodied" });
   });
 
-  it("diffuse un jet public tiré par le serveur", async () => {
+  it("broadcasts a public roll made by the server", async () => {
     const playerUpdate = nextPlayerView(player);
     const ack = await emitWithAck(gm, TABLE_EVENTS.roll, {
       campaignId,
@@ -89,7 +89,7 @@ describe("TableGateway : synchronisation des actions du MJ", () => {
     expect(ack).toMatchObject({ ok: true, roll: { label: "Initiative", visibility: "public" } });
     const [roll] = (await playerUpdate).rolls;
     expect(roll?.label).toBe("Initiative");
-    // L'accusé porte le jet tel qu'il est rangé dans l'historique.
+    // The acknowledgement carries the roll as it is stored in the history.
     expect({ ...roll, visibility: "public" }).toEqual((ack as { roll: TableRoll }).roll);
     expect(roll?.expression).toBe("1d20 + 2");
     const die = roll?.groups[0]?.rolls[0] ?? 0;
@@ -97,11 +97,11 @@ describe("TableGateway : synchronisation des actions du MJ", () => {
     expect(roll?.detail).toBe(`1d20 [${die}] + 2 = ${die + 2}`);
   });
 
-  it("lance toute la notation du moteur : avantage, dés gardés", async () => {
+  it("rolls the engine's full notation: advantage, kept dice", async () => {
     const playerUpdate = nextPlayerView(player);
     await emitWithAck(gm, TABLE_EVENTS.roll, {
       campaignId,
-      label: "Attaque",
+      label: "Attack",
       expression: "2d20kh1 + 5",
       visibility: "public",
     });
@@ -110,19 +110,19 @@ describe("TableGateway : synchronisation des actions du MJ", () => {
     expect(roll?.groups[0]?.kept.filter(Boolean)).toHaveLength(1);
   });
 
-  it("n'envoie jamais un jet secret aux joueurs, ni même un signal", async () => {
+  it("never sends a secret roll to players, not even a signal", async () => {
     const received = recordMessages(player);
     const gmSecret = nextGmState(gm);
     await emitWithAck(gm, TABLE_EVENTS.roll, {
       campaignId,
-      label: "JET-SECRET Discrétion",
+      label: "SECRET-ROLL Stealth",
       expression: "1d20+6",
       visibility: "gm",
     });
-    expect((await gmSecret).rolls.map((roll) => roll.label)).toEqual(["JET-SECRET Discrétion"]);
+    expect((await gmSecret).rolls.map((roll) => roll.label)).toEqual(["SECRET-ROLL Stealth"]);
 
-    // Une action publique ensuite (révision 2) : les messages d'une connexion arrivent dans
-    // l'ordre, donc tout message causé par le jet secret serait reçu avant celui-ci.
+    // Then a public action (revision 2): a connection's messages arrive in order, so any
+    // message caused by the secret roll would be received before this one.
     const publicUpdate = playerViewAtRevision(player, 2);
     await emitWithAck(gm, TABLE_EVENTS.moveToken, {
       campaignId,
@@ -131,10 +131,10 @@ describe("TableGateway : synchronisation des actions du MJ", () => {
     });
     await publicUpdate;
     expect(received.map((message) => revisionOf(message.payload))).toEqual([2]);
-    expect(JSON.stringify(received)).not.toContain("JET-SECRET");
+    expect(JSON.stringify(received)).not.toContain("SECRET-ROLL");
   });
 
-  it("n'envoie rien aux joueurs quand un jeton caché se déplace", async () => {
+  it("sends nothing to players when a hidden token moves", async () => {
     const received = recordMessages(player);
     await emitWithAck(gm, TABLE_EVENTS.moveToken, {
       campaignId,
@@ -152,9 +152,9 @@ describe("TableGateway : synchronisation des actions du MJ", () => {
     expect(view.tokens.map((token) => token.id)).not.toContain(CHIEF.id);
   });
 
-  it("diffuse un mur posé dans la zone révélée, et rien pour un mur dans le brouillard", async () => {
+  it("broadcasts a wall placed in the revealed area, and nothing for a wall in the fog", async () => {
     const received = recordMessages(player);
-    // Case (11, 8) et ses voisines sont dans le brouillard : les joueurs ne doivent rien recevoir.
+    // Cell (11, 8) and its neighbors are in the fog: players must receive nothing.
     const hiddenWall = { orientation: "vertical", column: 11, row: 8 } as const;
     expect(
       await emitWithAck(gm, TABLE_EVENTS.setWalls, {
@@ -177,7 +177,7 @@ describe("TableGateway : synchronisation des actions du MJ", () => {
     expect(view.map.walls).not.toContainEqual(hiddenWall);
   });
 
-  it("refuse à un joueur de poser un mur", async () => {
+  it("refuses to let a player place a wall", async () => {
     const ack = await emitWithAck(player, TABLE_EVENTS.setWalls, {
       campaignId,
       walls: [{ orientation: "vertical", column: 1, row: 1 }],
@@ -186,7 +186,7 @@ describe("TableGateway : synchronisation des actions du MJ", () => {
     expect(ack).toMatchObject({ ok: false, error: { code: "FORBIDDEN" } });
   });
 
-  it("refuse une action à un joueur", async () => {
+  it("refuses an action from a player", async () => {
     const ack = await emitWithAck(player, TABLE_EVENTS.moveToken, {
       campaignId,
       tokenId: GOBLIN.id,
@@ -195,7 +195,7 @@ describe("TableGateway : synchronisation des actions du MJ", () => {
     expect(ack).toMatchObject({ ok: false, error: { code: "FORBIDDEN" } });
   });
 
-  it("refuse une action depuis la seconde fenêtre du MJ, en lecture seule", async () => {
+  it("refuses an action from the GM's read-only second window", async () => {
     const secondWindow = await table.connect(DEMO_USERS.gameMaster);
     await emitWithAck(secondWindow, TABLE_EVENTS.join, { campaignId, audience: "players" });
     const ack = await emitWithAck(secondWindow, TABLE_EVENTS.setFog, {
@@ -206,7 +206,7 @@ describe("TableGateway : synchronisation des actions du MJ", () => {
     expect(ack).toMatchObject({ ok: false, error: { code: "FORBIDDEN" } });
   });
 
-  it("refuse une action sur une table que la connexion n'a pas rejointe", async () => {
+  it("refuses an action on a table the connection has not joined", async () => {
     const other = await table.connect(DEMO_USERS.gameMaster);
     const ack = await emitWithAck(other, TABLE_EVENTS.moveToken, {
       campaignId,
@@ -216,7 +216,7 @@ describe("TableGateway : synchronisation des actions du MJ", () => {
     expect(ack).toMatchObject({ ok: false, error: { code: "NOT_JOINED" } });
   });
 
-  it("refuse un message mal formé", async () => {
+  it("rejects a malformed message", async () => {
     const ack = await emitWithAck(gm, TABLE_EVENTS.setHitPoints, {
       campaignId,
       tokenId: GOBLIN.id,
@@ -225,20 +225,20 @@ describe("TableGateway : synchronisation des actions du MJ", () => {
     expect(ack).toMatchObject({ ok: false, error: { code: "INVALID_MESSAGE" } });
   });
 
-  it("refuse une expression invalide avec le message du moteur", async () => {
+  it("rejects an invalid expression with the engine's message", async () => {
     const ack = await emitWithAck(gm, TABLE_EVENTS.roll, {
       campaignId,
-      label: "Jet",
+      label: "Roll",
       expression: "3d7",
       visibility: "public",
     });
     expect(ack).toMatchObject({ ok: false, error: { code: "INVALID_DICE_NOTATION" } });
     expect(ack).not.toMatchObject({
-      error: { message: "Cette expression de dés n'est pas valide." },
+      error: { message: "This dice expression is not valid." },
     });
   });
 
-  it("renvoie l'erreur métier de l'action refusée", async () => {
+  it("returns the domain error of the rejected action", async () => {
     const ack = await emitWithAck(gm, TABLE_EVENTS.moveToken, {
       campaignId,
       tokenId: GOBLIN.id,
@@ -252,7 +252,7 @@ function revisionOf(payload: unknown): number {
   return playerTableViewSchema.parse(payload).revision;
 }
 
-describe("TableGateway : jets des joueurs", () => {
+describe("TableGateway: player rolls", () => {
   let table: TableTestApp;
   let gm: Socket;
   let player: Socket;
@@ -272,21 +272,21 @@ describe("TableGateway : jets des joueurs", () => {
     await table.close();
   });
 
-  it("tire le jet d'un joueur, le rend dans l'accusé et le diffuse à tous avec son auteur", async () => {
+  it("makes a player's roll, returns it in the acknowledgement and broadcasts it to all with its author", async () => {
     const gmUpdate = nextGmState(gm);
     const playerUpdate = nextPlayerView(player);
     const ack = await emitWithAck(player, TABLE_EVENTS.playerRoll, {
       campaignId,
-      label: "Attaque",
+      label: "Attack",
       expression: "2d20kh1 + 5",
     });
     expect(ack).toMatchObject({
       ok: true,
       roll: {
-        label: "Attaque",
+        label: "Attack",
         expression: "2d20kh1 + 5",
         visibility: "public",
-        author: { id: DEMO_USERS.firstPlayer, name: "Joueur 1" },
+        author: { id: DEMO_USERS.firstPlayer, name: "Player 1" },
       },
     });
     const sent = (ack as { roll: TableRoll }).roll;
@@ -305,39 +305,39 @@ describe("TableGateway : jets des joueurs", () => {
     ]);
   });
 
-  it("refuse à un joueur le jet du MJ (secret possible)", async () => {
+  it("refuses the GM roll (which can be secret) to a player", async () => {
     const ack = await emitWithAck(player, TABLE_EVENTS.roll, {
       campaignId,
-      label: "Triche",
+      label: "Cheat",
       expression: "1d20",
       visibility: "gm",
     });
     expect(ack).toMatchObject({ ok: false, error: { code: "FORBIDDEN" } });
   });
 
-  it("refuse le jet d'un joueur qui n'a pas rejoint la table", async () => {
+  it("rejects a roll from a player who has not joined the table", async () => {
     const other = await table.connect(DEMO_USERS.secondPlayer);
     const ack = await emitWithAck(other, TABLE_EVENTS.playerRoll, {
       campaignId,
-      label: "Jet",
+      label: "Roll",
       expression: "1d20",
     });
     expect(ack).toMatchObject({ ok: false, error: { code: "NOT_JOINED" } });
   });
 
-  it("refuse une expression invalide avec le message du moteur", async () => {
+  it("rejects an invalid expression with the engine's message", async () => {
     const ack = await emitWithAck(player, TABLE_EVENTS.playerRoll, {
       campaignId,
-      label: "Jet",
+      label: "Roll",
       expression: "1d6 / 0",
     });
     expect(ack).toMatchObject({ ok: false, error: { code: "INVALID_DICE_NOTATION" } });
   });
 
-  it("refuse un message de joueur qui choisit sa visibilité", async () => {
+  it("rejects a player message that chooses its own visibility", async () => {
     const ack = await emitWithAck(player, TABLE_EVENTS.playerRoll, {
       campaignId,
-      label: "Jet",
+      label: "Roll",
       expression: "1d20",
       visibility: "gm",
     });

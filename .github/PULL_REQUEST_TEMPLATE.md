@@ -1,23 +1,23 @@
-## Issue liée
+## Linked issue
 
 Closes #
 
-## Changements
+## Changes
 
-<!-- Ce que fait cette PR, en quelques lignes. -->
+<!-- What this PR does, in a few lines. -->
 
-## Comment tester
+## How to test
 
-<!-- Étapes pour vérifier le changement. -->
+<!-- Steps to verify the change. -->
 
 ## Checklist
 
-- [ ] Les tests passent en local (`pnpm test`)
-- [ ] Des tests couvrent le changement
-- [ ] La documentation est à jour (`/docs`, README)
-- [ ] Le changement est accessible (clavier, lecteur d'écran, contrastes) s'il touche l'interface
-- [ ] Aucun secret ni contenu sous licence non libre n'est ajouté
+- [ ] Tests pass locally (`pnpm test`)
+- [ ] Tests cover the change
+- [ ] Documentation is up to date (`/docs`, README)
+- [ ] The change is accessible (keyboard, screen reader, contrast) if it touches the interface
+- [ ] No secrets or non-free licensed content are added
 
-## Usage de l'IA
+## AI usage
 
-- [ ] Une partie notable de cette PR a été produite avec un outil d'IA (préciser lequel et pour quoi) :
+- [ ] A significant part of this PR was produced with an AI tool (specify which one and for what):

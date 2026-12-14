@@ -1,57 +1,61 @@
 # Changelog
 
-Toutes les évolutions notables sont consignées ici. Le format suit
-[Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le projet respecte le
-[versionnage sémantique](https://semver.org/lang/fr/).
+All notable changes are recorded here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project adheres to
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Non publié]
+## [Unreleased]
 
-### Ajouté
+### Added
 
-- Murs sur la carte de la table (ADR 0004) : le MJ pose ou retire un mur au clic (côté de case le plus proche, mode « murs ») ou au clavier (zone de cases et côté), message `table:set-walls`. Un mur bloque le pas d'un jeton vers la case voisine, et un déplacement plus long sans chemin libre. La vue joueurs ne reçoit que les murs qui bordent une case révélée. Liste des murs en texte sur les deux vues ; murs de démonstration autour des ruines.
-- Avantage et désavantage sur les jets de la fiche de personnage (tests, sauvegardes, compétences, attaques, initiative), pour un jet à la fois.
-- Jets des joueurs depuis la vue joueurs (`table:player-roll`) : lanceur de dés 3D, jets toujours publics, résultat diffusé en direct au MJ et aux autres joueurs, avec une annonce pour les lecteurs d'écran.
-- Auteur de chaque jet de la table, affiché dans le journal des jets (« Joueur 1 · Initiative (1d20) : 14 »).
-- Probabilités du jet composé sur la page `/des` : barres ou courbe selon la taille du jet, chance d'atteindre une valeur (CA, DD) avec la zone colorée, info-bulle au survol et tableau des valeurs ; calcul dans un Web Worker.
-- Historique des jets sur la page `/des` : tiroir « Historique » par-dessus le plateau, 20 jets puis « Voir plus », détail dé par dé et bouton « Relancer ce jet » qui remet le jet dans la palette.
-- Historique des jets de dés page par page (`GET /dice/rolls?limit=20&before=<curseur>`, réponse `{ rolls, nextCursor }`), sans saut ni doublon même pour des jets au même instant.
-- Lanceur de dés en plein écran (`/des`, lien sur l'accueil) : palette de dés (d4 à d100), bonus de -30 à +30, avantage et désavantage sur un d20 seul ; les dés roulent sur un plateau 3D et s'arrêtent sur les valeurs tirées par le serveur, sans qu'aucune face ne trahisse le résultat ; total en grand et détail dé par dé, annoncés aux lecteurs d'écran ; « réduire les animations » respecté.
-- Bruitage des dés sur le plateau (chocs sur le tapis, contre le bois et entre dés, synchronisés avec l'animation), avec un bouton pour le couper.
-- Lanceur de dés réutilisable dans d'autres vues (`DiceRoller`, `DiceTray`, `DicePalette`, `RollResult` dans `@/features/dice`).
-- Jets de dés côté serveur (`POST /dice/rolls`) : le serveur tire les dés avec un générateur sûr et enregistre chaque jet dans l'historique (table `dice_rolls`) ; erreurs du moteur renvoyées avec leur code et leur position.
-- Moteur de dés (`@epiquest/rules`) : notation (`2d6 + 3`, `4d6kh3`, `2d20kl1`, `2d6ro2`, parenthèses, multiplication et division), erreurs précises avec leur position, jet complet avec le détail de chaque dé, et probabilités exactes (ou simulées au-delà d'un budget de calcul).
-- Table en temps réel : vue MJ et vue joueurs en lecture seule dans une seconde fenêtre, sur la campagne de démonstration.
-- Commandes du MJ synchronisées avec la vue joueurs : déplacements, brouillard, visibilité des jetons, PV (état approximatif pour les joueurs), jets publics et secrets.
-- Export de la fiche de personnage en PDF balisé (`GET /characters/:id/sheet.pdf`, lien « Exporter la fiche en PDF » sur la fiche) : statistiques, sauvegardes, compétences, attaques, sorts, capacités, inventaire, argent et notes ; texte sélectionnable, titres et listes balisés, langue et titre déclarés, attribution CC BY 4.0 du SRD.
-- Montée de niveau du niveau 2 au niveau 5 (`GET` et `POST /characters/:id/level-up`) : PV à la moyenne ou tirés par le serveur, sous-classe, augmentation de caractéristique (+2 ou +1/+1), expertise, nouveaux sorts mineurs et sorts ; choix validés par le moteur au nouveau niveau, montée historisée. Formulaire sur la fiche.
-- Vie du personnage : dégâts, soins et PV temporaires, repos court (dés de vie tirés par le serveur) et long, inventaire avec poids porté et encombrement recalculés, argent avec rendu de monnaie, notes ; chaque modification est enregistrée et historisée (`POST /characters/:id/actions`, `GET /characters/:id/history`).
-- Fiche de personnage interactive (`/personnages/[id]`) : un clic ou Entrée sur une compétence, une sauvegarde, une caractéristique, l'initiative ou une attaque lance le jet côté serveur (`POST /characters/:id/rolls`) ; visibilité publique, privée ou cachée ; résultat annoncé aux lecteurs d'écran.
-- Assistant de création : étapes compétences (et expertise), équipement de départ, sorts, récapitulatif avec les statistiques du moteur ; création refusée par le serveur si une règle n'est pas respectée. Documentation utilisateur : `docs/utilisateur/creer-un-personnage.md`.
-- Assistant de création : étape des caractéristiques (achat de points avec budget restant, tableau standard, 4d6 tiré par le serveur), bonus d'espèce affichés ; options de création résolues depuis le SRD (`GET /character-drafts/:id/options`).
-- Assistant de création de personnage (web) : choix de l'espèce et de la sous-espèce, de la classe et de l'historique avec leur détail ; brouillon sauvegardé côté serveur (`/character-drafts`).
-- Contrats partagés du personnage (`@epiquest/schemas`) : brouillon de création, options de création, fiche, jets, actions de vie du personnage et montée de niveau.
-- Moteur de personnage (`@epiquest/rules`) : calcul des statistiques dérivées (caractéristiques, maîtrise, sauvegardes, compétences, CA, PV, emplacements de sorts, vitesse, encombrement).
-- API de consultation du SRD (`GET /srd/<entité>`, `GET /srd/<entité>/<slug>`, `GET /srd/version`) : pagination, recherche plein texte et filtres par entité.
-- Conversion automatique des attaques de monstres du SRD vers le format des effets pendant l'import (527 attaques sur 534), avec rapport des attaques non converties.
-- Format des effets de jeu (attaque, sauvegarde, dégâts, soins, état, modificateur) en schémas zod dans `@epiquest/schemas`, ADR 0003.
-- Import du SRD 5.1 (`pnpm --filter @epiquest/db srd:import`) : source figée dans le dépôt, validée, rejouable sans doublon, version importée enregistrée en base. Lancé automatiquement par Docker Compose.
-- Base de données : tables des entités du SRD 5.1 (espèces, classes, sous-classes, historiques, sorts, objets, monstres, états) avec recherche plein texte.
-- Squelettes des applications : `apps/server` (NestJS, Socket.IO, `GET /health`), `apps/web` (Next.js App Router, Tailwind), `apps/mobile` (Expo Router, Android), `apps/db` (Drizzle, migration initiale, script de migration).
-- Paquet `@epiquest/schemas` : contrats zod partagés.
-- Docker Compose : service `migrate` (migrations automatiques), API et web exposés en mode watch sur les ports 3000 et 3001.
-- ADR 0002 : stack des applications et rangement du code par feature.
-- Monorepo pnpm + Turborepo, TypeScript strict, ESLint, Prettier.
-- Hooks Git : lint-staged et commitlint (Conventional Commits).
-- Pipelines CI (PR vers `develop` et `main`) et CD (push sur `main`).
-- Paquet `@epiquest/rules` : modificateur de caractéristique et bonus de maîtrise, avec tests.
-- Docker : `Dockerfile` multi-étapes (dev, build) et `compose.yaml` (PostgreSQL 16 + conteneur de dev), build de l'image vérifié en CI.
-- Mode watch : `docker compose watch` (sources synchronisées, rebuild et tests relancés à chaque modification) et `pnpm dev` en local.
-- Fichiers de projet : README, CONTRIBUTING, code de conduite, licence, mentions SRD, modèles.
+- Sign-in and sign-up on the website (`/sign-in`, `/sign-up`): labeled forms usable with the keyboard, clear error messages linked to each field and announced to screen readers, "Show password" option. The menu shows the signed-in account's name and a "Sign out" button; the home page offers "My games" once signed in.
+- User accounts in the API (ADR 0005): sign-up, sign-in, sign-out and current account (`/auth/register`, `/auth/login`, `/auth/logout`, `/auth/me`). Passwords hashed with argon2id, 30-day session in an `HttpOnly`, `Secure`, `SameSite=Lax` cookie, rate limiting on sign-in and sign-up attempts.
+- Main menu on every web page: Games, Characters, Dice, Bestiary, Encounters, Maps, Combat and Rules sections, plus Sign in and Create an account; current section highlighted, collapsible menu on small screens, "Skip to content" link. New home page presenting each section, `/games` page (demo campaign, GM view and player view) and `/characters` page. Features not built yet have a "Coming soon" page that links to their issue.
+- Walls on the table map (ADR 0004): the GM places or removes a wall by clicking (nearest cell side, "walls" mode) or with the keyboard (area of cells and side), `table:set-walls` message. A wall blocks a token's step to the neighboring cell, and a longer move with no free path. The player view only receives walls bordering a revealed cell. Text list of walls on both views; demo walls around the ruins.
+- Advantage and disadvantage on character sheet rolls (checks, saving throws, skills, attacks, initiative), for one roll at a time.
+- Player rolls from the player view (`table:player-roll`): 3D dice roller, rolls always public, result broadcast live to the GM and the other players, with an announcement for screen readers.
+- Author of each table roll, shown in the roll log ("Player 1 · Initiative (1d20): 14").
+- Odds of the composed roll on the `/dice` page: bars or curve depending on the size of the roll, chance to reach a value (AC, DC) with the highlighted area, tooltip on hover and table of values; computed in a Web Worker.
+- Roll history on the `/dice` page: "History" drawer over the dice tray, 20 rolls then "Show more", die-by-die detail and a "Roll again" button that puts the roll back into the palette.
+- Paginated dice roll history (`GET /dice/rolls?limit=20&before=<cursor>`, response `{ rolls, nextCursor }`), with no gaps or duplicates even for rolls made at the same instant.
+- Full-screen dice roller (`/dice`, link on the home page): dice palette (d4 to d100), bonus from -30 to +30, advantage and disadvantage on a single d20; the dice roll on a 3D tray and stop on the values rolled by the server, without any face giving the result away; large total and die-by-die detail, announced to screen readers; "reduce motion" respected.
+- Dice sound effects on the dice tray (impacts on the felt, against the wood and between dice, synchronized with the animation), with a button to mute them.
+- Dice roller reusable in other views (`DiceRoller`, `DiceTray`, `DicePalette`, `RollResult` in `@/features/dice`).
+- Server-side dice rolls (`POST /dice/rolls`): the server rolls the dice with a secure generator and records each roll in the history (`dice_rolls` table); engine errors returned with their code and position.
+- Dice engine (`@epiquest/rules`): notation (`2d6 + 3`, `4d6kh3`, `2d20kl1`, `2d6ro2`, parentheses, multiplication and division), precise errors with their position, full roll with the detail of each die, and exact probabilities (or simulated beyond a computation budget).
+- Real-time table: GM view and read-only player view in a second window, on the demo campaign.
+- GM commands synchronized with the player view: movement, fog, token visibility, HP (approximate condition for players), public and secret rolls.
+- Character sheet export to tagged PDF (`GET /characters/:id/sheet.pdf`, "Export the sheet as PDF" link on the sheet): statistics, saving throws, skills, attacks, spells, features, inventory, money and notes; selectable text, tagged headings and lists, declared language and title, CC BY 4.0 attribution of the SRD.
+- Leveling up from level 2 to level 5 (`GET` and `POST /characters/:id/level-up`): HP at the average or rolled by the server, subclass, Ability Score Improvement (+2 or +1/+1), expertise, new cantrips and spells; choices validated by the engine at the new level, level-up recorded in the history. Form on the character sheet.
+- Character life: damage, healing and temporary HP, short rest (hit dice rolled by the server) and long rest, inventory with carried weight and encumbrance recomputed, money with change making, notes; each change is saved and recorded in the history (`POST /characters/:id/actions`, `GET /characters/:id/history`).
+- Interactive character sheet (`/characters/[id]`): a click or Enter on a skill, a saving throw, an ability score, initiative or an attack makes the roll on the server (`POST /characters/:id/rolls`); public, private or hidden visibility; result announced to screen readers.
+- Creation wizard: skills (and expertise), starting equipment, spells and summary steps with the engine's statistics; creation rejected by the server if a rule is not met. User documentation: `docs/user/create-a-character.md`.
+- Creation wizard: ability scores step (point buy with remaining budget, standard array, 4d6 rolled by the server), species bonuses shown; creation options resolved from the SRD (`GET /character-drafts/:id/options`).
+- Character creation wizard (web): choice of species and subspecies, class and background with their details; draft saved on the server (`/character-drafts`).
+- Shared character contracts (`@epiquest/schemas`): creation draft, creation options, character sheet, rolls, character life actions and level-up.
+- Character engine (`@epiquest/rules`): computation of derived statistics (ability scores, proficiency, saving throws, skills, AC, HP, spell slots, speed, encumbrance).
+- SRD browsing API (`GET /srd/<entity>`, `GET /srd/<entity>/<slug>`, `GET /srd/version`): pagination, full-text search and per-entity filters.
+- Automatic conversion of SRD monster attacks to the effects format during import (527 attacks out of 534), with a report of the attacks not converted.
+- Game effects format (attack, saving throw, damage, healing, condition, modifier) as zod schemas in `@epiquest/schemas`, ADR 0003.
+- SRD 5.1 import (`pnpm --filter @epiquest/db srd:import`): source pinned in the repository, validated, replayable without duplicates, imported version recorded in the database. Run automatically by Docker Compose.
+- Database: tables for the SRD 5.1 entities (species, classes, subclasses, backgrounds, spells, items, monsters, conditions) with full-text search.
+- Application skeletons: `apps/server` (NestJS, Socket.IO, `GET /health`), `apps/web` (Next.js App Router, Tailwind), `apps/mobile` (Expo Router, Android), `apps/db` (Drizzle, initial migration, migration script).
+- `@epiquest/schemas` package: shared zod contracts.
+- Docker Compose: `migrate` service (automatic migrations), API and web exposed in watch mode on ports 3000 and 3001.
+- ADR 0002: application stack and organizing code by feature.
+- pnpm + Turborepo monorepo, strict TypeScript, ESLint, Prettier.
+- Git hooks: lint-staged and commitlint (Conventional Commits).
+- CI (PRs to `develop` and `main`) and CD (push to `main`) pipelines.
+- `@epiquest/rules` package: ability modifier and proficiency bonus, with tests.
+- Docker: multi-stage `Dockerfile` (dev, build) and `compose.yaml` (PostgreSQL 16 + dev container), image build checked in CI.
+- Watch mode: `docker compose watch` (synchronized sources, rebuild and tests rerun on every change) and `pnpm dev` locally.
+- Project files: README, CONTRIBUTING, code of conduct, license, SRD notices, templates.
 
-### Modifié
+### Changed
 
-- Jets de la table (MJ) lancés par le moteur de dés : toute la notation (`2d20kh1 + 5`, `4d6kh3`, `2d6ro2`…), détail de chaque dé dans le journal des jets, message précis pour une expression invalide. Le message `table:roll` envoie `expression` au lieu de `notation`.
-- Vue MJ : le formulaire de jet est remplacé par le lanceur de dés 3D (palette, plateau, probabilités), avec le choix entre jet public et jet secret.
-- Jets de la fiche de personnage lancés par le moteur de dés : détail de chaque dé (`1d20 [11] + 5 = 16`), dégâts dans toute la notation. La réponse de `POST /characters/:id/rolls` donne `groups` et `detail` au lieu de `dice` et `modifier` ; les jets enregistrés dans l'ancien format sont supprimés (migration `0008`).
-- Tirage 4d6 de la création de personnage lancé par le moteur de dés (`4d6kh3`).
-- Les dés des effets du SRD (`diceNotationSchema`) sont validés par l'analyseur du moteur de dés.
+- Table rolls (GM) made by the dice engine: the full notation (`2d20kh1 + 5`, `4d6kh3`, `2d6ro2`…), detail of each die in the roll log, precise message for an invalid expression. The `table:roll` message sends `expression` instead of `notation`.
+- GM view: the roll form is replaced by the 3D dice roller (palette, dice tray, odds), with the choice between a public roll and a secret roll.
+- Character sheet rolls made by the dice engine: detail of each die (`1d20 [11] + 5 = 16`), damage in the full notation. The `POST /characters/:id/rolls` response gives `groups` and `detail` instead of `dice` and `modifier`; rolls stored in the old format are deleted (migration `0008`).
+- 4d6 roll of character creation made by the dice engine (`4d6kh3`).
+- SRD effect dice (`diceNotationSchema`) are validated by the dice engine's parser.
+- The product's text, documentation and specs are now written in English, and the web routes are in English (`/sign-in`, `/sign-up`, `/games`, `/characters`, `/dice`, `/campaigns/[campaignId]/gm`…).

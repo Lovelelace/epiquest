@@ -5,17 +5,17 @@ import { loadSrdSource } from "./source.js";
 
 const source = loadSrdSource();
 
-/** Action d'un monstre du SRD, convertie. */
+/** Converted action of an SRD monster. */
 function convert(monster: string, action: string) {
   const found = source.monsters
     .find((candidate) => candidate.index === monster)
     ?.actions.find((candidate) => candidate.name === action);
-  if (!found) throw new Error(`Action introuvable : ${monster} / ${action}`);
+  if (!found) throw new Error(`Action not found: ${monster} / ${action}`);
   return convertMonsterAction(found);
 }
 
 describe("convertMonsterAction", () => {
-  it("convertit une attaque au corps à corps (gobelin, cimeterre)", () => {
+  it("converts a melee attack (goblin, scimitar)", () => {
     expect(convert("goblin", "Scimitar")).toMatchObject({
       conversion: "full",
       effects: {
@@ -33,14 +33,14 @@ describe("convertMonsterAction", () => {
     });
   });
 
-  it("convertit une attaque à distance avec portée longue (gobelin, arc court)", () => {
+  it("converts a ranged attack with long range (goblin, shortbow)", () => {
     expect(convert("goblin", "Shortbow").effects?.effects[0]).toMatchObject({
       kind: "ranged_weapon",
       range: { normal: 80, long: 320 },
     });
   });
 
-  it("convertit une arme de lancer (garde, lance)", () => {
+  it("converts a thrown weapon (guard, spear)", () => {
     expect(convert("guard", "Spear").effects?.effects[0]).toMatchObject({
       kind: "melee_or_ranged_weapon",
       reach: 5,
@@ -48,7 +48,7 @@ describe("convertMonsterAction", () => {
     });
   });
 
-  it("garde tous les dégâts d'une attaque à dégâts multiples (balor, épée longue)", () => {
+  it("keeps all damage of a multi-damage attack (balor, longsword)", () => {
     const longsword = convert("balor", "Longsword");
     expect(longsword.effects?.effects[0]).toMatchObject({
       onHit: [
@@ -58,15 +58,15 @@ describe("convertMonsterAction", () => {
     });
   });
 
-  it("signale un effet en plus dans le texte comme conversion partielle (ankheg, morsure)", () => {
+  it("flags an extra effect in the text as a partial conversion (ankheg, bite)", () => {
     expect(convert("ankheg", "Bite").conversion).toBe("partial");
   });
 
-  it("accepte l'allonge nulle des nuées", () => {
+  it("accepts the zero reach of swarms", () => {
     expect(convert("swarm-of-rats", "Bites").effects?.effects[0]).toMatchObject({ reach: 0 });
   });
 
-  it("n'ajoute pas au coup les dégâts qui dépendent d'une sauvegarde", () => {
+  it("does not add damage that depends on a saving throw to the hit", () => {
     const converted = convertMonsterAction({
       name: "Poisoned Bolt",
       desc: "Ranged Weapon Attack: +6 to hit, range 80/320 ft., one target. Hit: 7 (1d8 + 3) piercing damage, and the target must make a DC 15 Constitution saving throw, taking 24 (7d6) poison damage on a failed save.",
@@ -82,18 +82,18 @@ describe("convertMonsterAction", () => {
     });
   });
 
-  it("garde la première option des dégâts au choix, en conversion partielle (garde, lance)", () => {
+  it("keeps the first option of a damage choice, as a partial conversion (guard, spear)", () => {
     expect(convert("guard", "Spear")).toMatchObject({
       conversion: "partial",
       effects: { effects: [{ onHit: [{ dice: "1d6+1", damageType: "piercing" }] }] },
     });
   });
 
-  it("laisse en texte seul une action qui n'est pas une attaque (balor, multiattaque)", () => {
+  it("leaves an action that is not an attack as text only (balor, multiattack)", () => {
     expect(convert("balor", "Multiattack")).toMatchObject({ conversion: "none", effects: null });
   });
 
-  it("produit des effets valides pour toutes les attaques converties du SRD", () => {
+  it("produces valid effects for every converted SRD attack", () => {
     for (const monster of source.monsters) {
       for (const action of monster.actions) {
         const { effects } = convertMonsterAction(action);
@@ -104,12 +104,12 @@ describe("convertMonsterAction", () => {
 });
 
 describe("reportMonsterAttacks", () => {
-  it("compte les attaques converties et liste celles qui ne le sont pas", () => {
+  it("counts converted attacks and lists those that are not", () => {
     const report = reportMonsterAttacks(source.monsters);
     expect(report.attacks).toBe(534);
     expect(report.full + report.partial + report.unconverted.length).toBe(report.attacks);
     expect(report.unconverted.map((entry) => entry.action)).toContain("Ink Cloud");
-    // Seuil de non-régression : plus de 90 % des attaques du SRD sont converties.
+    // Regression threshold: more than 90% of SRD attacks are converted.
     expect((report.full + report.partial) / report.attacks).toBeGreaterThan(0.9);
   });
 });

@@ -17,12 +17,12 @@ import { reportMonsterAttacks, type MonsterAttackReport } from "./monster-attack
 import { loadSrdSource, type SrdSource } from "./source.js";
 import { SRD_SOURCE } from "./version.js";
 
-/** Bilan d'un import du SRD. */
+/** Summary of an SRD import. */
 export interface SrdImportReport {
   monsterAttacks: MonsterAttackReport;
 }
 
-/** Toute base Drizzle PostgreSQL (postgres.js en production, PGlite dans les tests). */
+/** Any Drizzle PostgreSQL database (postgres.js in production, PGlite in tests). */
 export type SrdDatabase = PgDatabase<PgQueryResultHKT, typeof schema>;
 type Transaction = Parameters<Parameters<SrdDatabase["transaction"]>[0]>[0];
 
@@ -40,8 +40,8 @@ const {
 } = schema;
 
 /**
- * Colonnes à réécrire quand une entrée existe déjà : toutes sauf l'identifiant, le slug et les
- * colonnes calculées. L'UUID d'une entrée ne change donc jamais d'un import à l'autre.
+ * Columns to overwrite when an entry already exists: all of them except the id, the slug and the
+ * generated columns. An entry's UUID therefore never changes from one import to the next.
  */
 function updateOnConflict(table: PgTable): Record<string, SQL> {
   const set: Record<string, SQL> = {};
@@ -52,14 +52,14 @@ function updateOnConflict(table: PgTable): Record<string, SQL> {
   return set;
 }
 
-/** Associe chaque slug à l'UUID de sa ligne. */
+/** Maps each slug to the UUID of its row. */
 function idsBySlug(rows: { id: string; slug: string }[]): Map<string, string> {
   return new Map(rows.map((row) => [row.slug, row.id]));
 }
 
 function requireId(ids: Map<string, string>, slug: string, context: string): string {
   const id = ids.get(slug);
-  if (!id) throw new Error(`Référence inconnue dans le SRD : ${context} → « ${slug} »`);
+  if (!id) throw new Error(`Unknown reference in the SRD: ${context} → "${slug}"`);
   return id;
 }
 
@@ -108,12 +108,12 @@ async function importSpells(tx: Transaction, source: SrdSource, classIds: Map<st
     .returning({ id: srdSpells.id, slug: srdSpells.slug });
   const spellIds = idsBySlug(spells);
 
-  // Les liens sont recréés pour refléter exactement la source.
+  // Links are recreated to mirror the source exactly.
   await tx.delete(srdSpellClasses).where(inArray(srdSpellClasses.spellId, [...spellIds.values()]));
   await tx.insert(srdSpellClasses).values(
     source.spells.flatMap((spell) =>
       spell.classes.map((srdClass) => ({
-        spellId: requireId(spellIds, spell.index, "sort"),
+        spellId: requireId(spellIds, spell.index, "spell"),
         classId: requireId(classIds, srdClass.index, spell.index),
       })),
     ),
@@ -141,10 +141,10 @@ async function importStandalone(tx: Transaction, source: SrdSource): Promise<voi
 }
 
 /**
- * Importe le SRD dans une seule transaction : tout ou rien. Rejouable sans doublon (DATA-14) :
- * chaque entrée est insérée ou mise à jour selon son slug, et la version importée est enregistrée.
- * Les entrées absentes de la source ne sont pas supprimées, pour ne pas casser les données qui
- * pourraient y faire référence. Renvoie le bilan de la conversion des attaques de monstres.
+ * Imports the SRD in a single transaction: all or nothing. Replayable without duplicates
+ * (DATA-14): each entry is inserted or updated by its slug, and the imported version is recorded.
+ * Entries missing from the source are not deleted, so as not to break data that might reference
+ * them. Returns the summary of the monster attack conversion.
  */
 export async function importSrd(
   db: SrdDatabase,
@@ -166,7 +166,7 @@ export async function importSrd(
   return { monsterAttacks: reportMonsterAttacks(source.monsters) };
 }
 
-/** Version du SRD présente en base, ou `undefined` si aucun import n'a eu lieu. */
+/** SRD version present in the database, or `undefined` if no import has happened. */
 export async function getImportedSrdVersion(
   db: SrdDatabase,
 ): Promise<schema.SrdImport | undefined> {

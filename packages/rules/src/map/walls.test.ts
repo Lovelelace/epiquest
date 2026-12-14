@@ -23,12 +23,12 @@ const horizontal = (column: number, row: number): WallEdge => ({
 });
 
 describe("wallOnSide", () => {
-  it("écrit chaque bord sous une seule forme, quelle que soit la case qui le regarde", () => {
+  it("writes each edge in a single form, whichever cell looks at it", () => {
     expect(wallOnSide(cell(1, 1), "east")).toEqual(wallOnSide(cell(2, 1), "west"));
     expect(wallOnSide(cell(1, 1), "south")).toEqual(wallOnSide(cell(1, 2), "north"));
   });
 
-  it("place les murs verticaux à gauche et horizontaux en haut de la case", () => {
+  it("places vertical walls on the left and horizontal walls at the top of the cell", () => {
     expect(wallOnSide(cell(2, 3), "west")).toEqual(vertical(2, 3));
     expect(wallOnSide(cell(2, 3), "east")).toEqual(vertical(3, 3));
     expect(wallOnSide(cell(2, 3), "north")).toEqual(horizontal(2, 3));
@@ -37,48 +37,48 @@ describe("wallOnSide", () => {
 });
 
 describe("isInteriorWall", () => {
-  it("accepte un mur entre deux cases de la carte", () => {
+  it("accepts a wall between two cells of the map", () => {
     expect(isInteriorWall(vertical(1, 0), SIZE)).toBe(true);
     expect(isInteriorWall(vertical(4, 3), SIZE)).toBe(true);
     expect(isInteriorWall(horizontal(0, 1), SIZE)).toBe(true);
     expect(isInteriorWall(horizontal(4, 3), SIZE)).toBe(true);
   });
 
-  it("refuse un mur sur le pourtour de la carte", () => {
+  it("rejects a wall on the map border", () => {
     expect(isInteriorWall(vertical(0, 1), SIZE)).toBe(false);
     expect(isInteriorWall(vertical(5, 1), SIZE)).toBe(false);
     expect(isInteriorWall(horizontal(1, 0), SIZE)).toBe(false);
     expect(isInteriorWall(horizontal(1, 4), SIZE)).toBe(false);
   });
 
-  it("refuse un mur hors de la carte", () => {
+  it("rejects a wall outside the map", () => {
     expect(isInteriorWall(vertical(2, 4), SIZE)).toBe(false);
     expect(isInteriorWall(horizontal(5, 2), SIZE)).toBe(false);
   });
 });
 
 describe("cellsAlongWall", () => {
-  it("donne les deux cases séparées par un mur", () => {
+  it("gives the two cells separated by a wall", () => {
     expect(cellsAlongWall(vertical(2, 1))).toEqual([cell(1, 1), cell(2, 1)]);
     expect(cellsAlongWall(horizontal(2, 1))).toEqual([cell(2, 0), cell(2, 1)]);
   });
 });
 
 describe("wallKey", () => {
-  it("distingue l'orientation à position égale", () => {
+  it("distinguishes orientation at the same position", () => {
     expect(wallKey(vertical(1, 1))).not.toBe(wallKey(horizontal(1, 1)));
   });
 });
 
 describe("wallBetween", () => {
-  it("donne le bord commun à deux cases voisines", () => {
+  it("gives the shared edge of two neighboring cells", () => {
     expect(wallBetween(cell(1, 1), cell(2, 1))).toEqual(vertical(2, 1));
     expect(wallBetween(cell(2, 1), cell(1, 1))).toEqual(vertical(2, 1));
     expect(wallBetween(cell(1, 1), cell(1, 2))).toEqual(horizontal(1, 2));
     expect(wallBetween(cell(1, 2), cell(1, 1))).toEqual(horizontal(1, 2));
   });
 
-  it("renvoie null pour des cases en diagonale, éloignées ou identiques", () => {
+  it("returns null for diagonal, distant or identical cells", () => {
     expect(wallBetween(cell(1, 1), cell(2, 2))).toBeNull();
     expect(wallBetween(cell(1, 1), cell(3, 1))).toBeNull();
     expect(wallBetween(cell(1, 1), cell(1, 1))).toBeNull();
@@ -86,48 +86,48 @@ describe("wallBetween", () => {
 });
 
 describe("isMoveBlocked", () => {
-  it("laisse passer un pas sans mur", () => {
+  it("allows a step without a wall", () => {
     expect(isMoveBlocked([], SIZE, cell(1, 1), cell(2, 1))).toBe(false);
   });
 
-  it("bloque un pas qui traverse un mur, dans les deux sens", () => {
+  it("blocks a step that crosses a wall, in both directions", () => {
     const walls = [vertical(2, 1)];
     expect(isMoveBlocked(walls, SIZE, cell(1, 1), cell(2, 1))).toBe(true);
     expect(isMoveBlocked(walls, SIZE, cell(2, 1), cell(1, 1))).toBe(true);
   });
 
-  it("bloque un pas même si un détour existe : le jeton ne traverse pas le mur", () => {
+  it("blocks a step even if a detour exists: the token does not cross the wall", () => {
     expect(isMoveBlocked([horizontal(1, 2)], SIZE, cell(1, 1), cell(1, 2))).toBe(true);
   });
 
-  it("ne bloque pas un pas le long d'un mur", () => {
+  it("does not block a step along a wall", () => {
     expect(isMoveBlocked([vertical(2, 1)], SIZE, cell(1, 1), cell(1, 2))).toBe(false);
   });
 
-  it("accepte un long déplacement qui peut contourner les murs", () => {
+  it("accepts a long move that can go around walls", () => {
     const walls = [vertical(2, 0), vertical(2, 1), vertical(2, 2)];
     expect(isMoveBlocked(walls, SIZE, cell(0, 0), cell(4, 0))).toBe(false);
   });
 
-  it("refuse un long déplacement vers une pièce fermée", () => {
-    // Pièce fermée autour de la case (3, 1) : murs sur ses quatre côtés.
+  it("rejects a long move into a closed room", () => {
+    // Closed room around cell (3, 1): walls on its four sides.
     const room = [vertical(3, 1), vertical(4, 1), horizontal(3, 1), horizontal(3, 2)];
     expect(isMoveBlocked(room, SIZE, cell(0, 0), cell(3, 1))).toBe(true);
     expect(isMoveBlocked(room, SIZE, cell(3, 1), cell(0, 3))).toBe(true);
   });
 
-  it("refuse un long déplacement de l'autre côté d'un mur qui coupe la carte", () => {
+  it("rejects a long move to the other side of a wall that splits the map", () => {
     const wall = [0, 1, 2, 3].map((row) => vertical(2, row));
     expect(isMoveBlocked(wall, SIZE, cell(0, 0), cell(4, 3))).toBe(true);
   });
 
-  it("ne bloque pas un jeton qui reste sur place", () => {
+  it("does not block a token that stays in place", () => {
     expect(isMoveBlocked([vertical(2, 1)], SIZE, cell(1, 1), cell(1, 1))).toBe(false);
   });
 
-  it("explore toute une carte de 100 × 100 avant de conclure qu'aucun chemin n'existe", () => {
+  it("explores a whole 100 × 100 map before concluding that no path exists", () => {
     const large = { columns: 100, rows: 100 };
-    // Chemin impossible : toute la carte est explorée avant de conclure.
+    // Impossible path: the whole map is explored before concluding.
     const fence = Array.from({ length: 100 }, (_, row) => vertical(99, row));
     expect(isMoveBlocked(fence, large, cell(0, 0), cell(99, 99))).toBe(true);
   });

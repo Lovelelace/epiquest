@@ -10,7 +10,7 @@ interface OptionListProps {
   onChange: (slug: string) => void;
 }
 
-/** Choix unique parmi des options : boutons radio natifs, utilisables au clavier (flèches). */
+/** Single choice among options: native radio buttons, keyboard-operable (arrow keys). */
 export function OptionList({ name, legend, options, value, onChange }: OptionListProps) {
   return (
     <fieldset>

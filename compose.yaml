@@ -1,10 +1,10 @@
-# Environnement de développement local.
-#   docker compose watch             → base + migrations + API (3000) et web (3001) en mode watch :
-#                                      sources synchronisées, rebuild et tests relancés à chaque modification
-#   docker compose up -d db          → base PostgreSQL seule
-#   docker compose run --rm dev      → lance tous les tests dans un conteneur
-#   docker compose run --rm dev sh   → shell avec Node 22 et pnpm, sources montées
-# L'application mobile ne tourne pas dans Docker : voir apps/mobile/README.md.
+# Local development environment.
+#   docker compose watch             → database + migrations + API (3000) and web (3001) in watch mode:
+#                                      synchronized sources, rebuild and tests rerun on every change
+#   docker compose up -d db          → PostgreSQL database only
+#   docker compose run --rm dev      → runs all tests in a container
+#   docker compose run --rm dev sh   → shell with Node 22 and pnpm, sources mounted
+# The mobile application does not run in Docker: see apps/mobile/README.md.
 name: epiquest
 
 x-app-environment: &app-environment
@@ -27,7 +27,7 @@ services:
       timeout: 3s
       retries: 10
 
-  # Applique les migrations Drizzle et importe le SRD (rejouable), puis s'arrête.
+  # Applies the Drizzle migrations and imports the SRD (replayable), then stops.
   migrate:
     build:
       context: .
@@ -40,15 +40,15 @@ services:
         condition: service_healthy
     develop:
       watch:
-        # Nouvelle migration : l'image est reconstruite et les migrations sont rejouées.
+        # New migration: the image is rebuilt and the migrations are run again.
         - action: rebuild
           path: ./apps/db/migrations
-        # Nouvelle version du SRD ou de l'import : l'import est rejoué.
+        # New version of the SRD or of the import: the import is run again.
         - action: rebuild
           path: ./apps/db/src/srd
 
-  # Conteneur à la demande (tests ponctuels, shell). Profil « tools » : il n'est pas
-  # démarré par `docker compose up` ni `watch`, mais `docker compose run dev` l'active.
+  # On-demand container (one-off tests, shell). "tools" profile: it is not started
+  # by `docker compose up` or `watch`, but `docker compose run dev` activates it.
   dev:
     profiles: [tools]
     build:
@@ -68,10 +68,9 @@ services:
       db:
         condition: service_healthy
 
-  # Mode watch (`docker compose watch`) : lance `pnpm dev` (API NestJS, web Next.js, build
-  # incrémental et tests en continu des paquets). Pas de montage des sources : Compose les
-  # copie dans le conteneur à chaque modification, ce qui déclenche les watchers de façon
-  # fiable sur macOS et Windows.
+  # Watch mode (`docker compose watch`): runs `pnpm dev` (NestJS API, Next.js web, incremental
+  # build and continuous package tests). No source mount: Compose copies the sources into the
+  # container on every change, which triggers the watchers reliably on macOS and Windows.
   watch:
     build:
       context: .
@@ -84,15 +83,15 @@ services:
       WEB_ORIGIN: http://localhost:3001
       NEXT_PUBLIC_API_URL: http://localhost:3000
     ports:
-      - "3000:3000" # API NestJS + Socket.IO
-      - "3001:3001" # Web Next.js
+      - "3000:3000" # NestJS API + Socket.IO
+      - "3001:3001" # Next.js web
     depends_on:
       migrate:
         condition: service_completed_successfully
     develop:
       watch:
-        # Code source des paquets et des apps : copié tel quel, les watchers
-        # (tsc, vitest, NestJS, Next.js) prennent le relais.
+        # Source code of the packages and apps: copied as is, the watchers
+        # (tsc, vitest, NestJS, Next.js) take over.
         - action: sync
           path: ./packages
           target: /app/packages
@@ -107,14 +106,14 @@ services:
           path: ./apps
           target: /app/apps
           ignore: *generated
-        # Configuration partagée : relue au redémarrage de `pnpm dev`.
+        # Shared configuration: reloaded when `pnpm dev` restarts.
         - action: sync+restart
           path: ./turbo.json
           target: /app/turbo.json
         - action: sync+restart
           path: ./tsconfig.base.json
           target: /app/tsconfig.base.json
-        # Dépendances : l'image est reconstruite pour refaire `pnpm install`.
+        # Dependencies: the image is rebuilt to run `pnpm install` again.
         - action: rebuild
           path: ./pnpm-lock.yaml
         - action: rebuild

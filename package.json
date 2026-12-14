@@ -2,7 +2,7 @@
   "name": "epiquest",
   "private": true,
   "type": "module",
-  "description": "Table de jeu de rôle virtuelle compatible 5e édition (SRD 5.1, CC BY 4.0)",
+  "description": "5th edition compatible virtual tabletop (SRD 5.1, CC BY 4.0)",
   "license": "MIT",
   "packageManager": "pnpm@10.28.0",
   "engines": {

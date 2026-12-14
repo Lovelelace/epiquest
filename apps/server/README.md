@@ -1,146 +1,165 @@
 # @epiquest/server
 
-API HTTP et temps réel du produit, avec [NestJS](https://nestjs.com) et
-[Socket.IO](https://socket.io). Le serveur fait autorité : jets de dés, actions de combat et
-permissions sont calculés et vérifiés ici (règles SEC-01 à SEC-03).
+The product's HTTP and real-time API, built with [NestJS](https://nestjs.com) and
+[Socket.IO](https://socket.io). The server is authoritative: dice rolls, combat actions and
+permissions are computed and checked here (rules SEC-01 to SEC-03).
 
-## Organisation
+## Layout
 
 ```text
 src/
-├── features/          un dossier par feature (voir features/README.md)
-│   ├── dice/          jets de dés libres, lancés par le serveur, et leur historique (/dice/rolls)
-│   ├── srd/           consultation des données du SRD (GET /srd/...)
-│   └── table/         synchronisation MJ / joueurs : salles Socket.IO, projection pour les joueurs
+├── features/          one folder per feature (see features/README.md)
+│   ├── auth/          accounts, cookie sessions and attempt limiting (/auth/...)
+│   ├── dice/          free dice rolls, made by the server, and their history (/dice/rolls)
+│   ├── srd/           browsing the SRD data (GET /srd/...)
+│   └── table/         GM / player synchronization: Socket.IO rooms, projection for players
 ├── shared/
-│   ├── config/        lecture et validation des variables d'environnement
-│   ├── database/      connexion Drizzle (jeton DATABASE), fournie par @epiquest/db
+│   ├── config/        reading and validating environment variables
+│   ├── database/      Drizzle connection (DATABASE token), provided by @epiquest/db
 │   ├── health/        GET /health
-│   └── realtime/      adaptateur Socket.IO (CORS) et passerelle de test ping/pong
-├── app.module.ts      module racine : importe les modules partagés et ceux des features
-└── main.ts            démarrage
+│   └── realtime/      Socket.IO adapter (CORS) and ping/pong test gateway
+├── app.module.ts      root module: imports the shared modules and the feature modules
+└── main.ts            startup
 ```
 
-## Commandes
+## Commands
 
-| Commande                                      | Rôle                                                                        |
-| --------------------------------------------- | --------------------------------------------------------------------------- |
-| `pnpm --filter @epiquest/server dev`          | Serveur en mode watch sur http://localhost:3000                             |
-| `pnpm --filter @epiquest/server test`         | Tests (Vitest + SWC pour les décorateurs)                                   |
-| `pnpm --filter @epiquest/server build`        | Compile vers `dist/`                                                        |
-| `pnpm --filter @epiquest/server start`        | Lance la version compilée                                                   |
-| `pnpm --filter @epiquest/server measure:sync` | Mesure le délai de synchronisation (voir `docs/mesures/synchronisation.md`) |
+| Command                                       | Purpose                                                                         |
+| --------------------------------------------- | ------------------------------------------------------------------------------- |
+| `pnpm --filter @epiquest/server dev`          | Server in watch mode on http://localhost:3000                                   |
+| `pnpm --filter @epiquest/server test`         | Tests (Vitest + SWC for decorators)                                             |
+| `pnpm --filter @epiquest/server build`        | Compiles to `dist/`                                                             |
+| `pnpm --filter @epiquest/server start`        | Runs the compiled version                                                       |
+| `pnpm --filter @epiquest/server measure:sync` | Measures the synchronization delay (see `docs/measurements/synchronization.md`) |
 
-Variables d'environnement : `PORT`, `DATABASE_URL`, `WEB_ORIGIN` (voir `.env.example`).
+Environment variables: `PORT`, `DATABASE_URL`, `WEB_ORIGIN`, `COOKIE_INSECURE` (see
+`.env.example`).
 
 ## Routes
 
-Les réponses sont validées par les contrats de `@epiquest/schemas`. Les erreurs ont la forme
+Responses are validated against the contracts in `@epiquest/schemas`. Errors have the shape
 `{ code, message, details? }`.
 
 ### `GET /health`
 
-Répond `{ "status": "ok" }`.
+Responds `{ "status": "ok" }`.
 
-### Consultation du SRD
+### Accounts and sessions
 
-Données publiques en lecture seule. `<entité>` vaut `species`, `classes`, `subclasses`,
-`backgrounds`, `spells`, `items`, `monsters` ou `conditions`.
+Detailed choices in ADR 0005. Contracts: `registerRequestSchema`, `loginRequestSchema` and
+`accountSchema` in `@epiquest/schemas`.
 
-| Route                      | Rôle                                                     |
+| Route                 | Purpose                                                                     |
+| --------------------- | --------------------------------------------------------------------------- |
+| `POST /auth/register` | Creates an account `{ email, displayName, password }` and opens its session |
+| `POST /auth/login`    | Opens a session `{ email, password }`                                       |
+| `POST /auth/logout`   | Closes the session and clears the cookie (`204`, even without a session)    |
+| `GET /auth/me`        | Account of the open session `{ id, email, displayName }`, or `401`          |
+
+The session lives in the `epiquest_session` cookie (`HttpOnly`, `Secure`, `SameSite=Lax`,
+30 days): the web app calls the API with `credentials: "include"`. Errors: `INVALID_CREDENTIALS`
+(`401`, same response for an unknown address), `UNAUTHENTICATED` (`401`), `EMAIL_TAKEN`
+(`409`), `TOO_MANY_ATTEMPTS` (`429`, with `Retry-After`) beyond 10 sign-ins per email address or
+30 per IP in 15 minutes, or 5 sign-ups per IP in one hour.
+
+### Browsing the SRD
+
+Public, read-only data. `<entity>` is `species`, `classes`, `subclasses`, `backgrounds`,
+`spells`, `items`, `monsters` or `conditions`.
+
+| Route                      | Purpose                                                  |
 | -------------------------- | -------------------------------------------------------- |
-| `GET /srd/<entité>`        | Liste paginée : `{ items, page, pageSize, total }`       |
-| `GET /srd/<entité>/<slug>` | Détail : résumé, `description` et `data` (entrée source) |
-| `GET /srd/version`         | Version du SRD importée (dépôt, tag, commit, date)       |
+| `GET /srd/<entity>`        | Paginated list: `{ items, page, pageSize, total }`       |
+| `GET /srd/<entity>/<slug>` | Detail: summary, `description` and `data` (source entry) |
+| `GET /srd/version`         | Imported SRD version (repository, tag, commit, date)     |
 
-Paramètres des listes :
+List parameters:
 
-| Paramètre                                  | Entités                | Rôle                                                                           |
-| ------------------------------------------ | ---------------------- | ------------------------------------------------------------------------------ |
-| `q`                                        | toutes                 | Recherche plein texte (nom et description) ou début du nom, tri par pertinence |
-| `page`                                     | toutes                 | Numéro de page, à partir de 1 (défaut 1)                                       |
-| `pageSize`                                 | toutes                 | Entrées par page, de 1 à 100 (défaut 20)                                       |
-| `class`                                    | `spells`, `subclasses` | Slug de la classe (`wizard`)                                                   |
-| `level`                                    | `spells`               | Niveau, de 0 (sort mineur) à 9                                                 |
-| `school`                                   | `spells`               | École (`evocation`)                                                            |
-| `kind`                                     | `items`                | `equipment` ou `magic_item`                                                    |
-| `category`                                 | `items`                | Catégorie (`weapon`, `armor`…)                                                 |
-| `rarity`                                   | `items`                | Rareté (`rare`, `very rare`…)                                                  |
-| `type`                                     | `monsters`             | Type de créature (`humanoid`)                                                  |
-| `size`                                     | `monsters`             | Taille (`tiny` à `gargantuan`)                                                 |
-| `minChallengeRating`, `maxChallengeRating` | `monsters`             | Bornes du facteur de puissance (1/4 = `0.25`)                                  |
+| Parameter                                  | Entities               | Purpose                                                                     |
+| ------------------------------------------ | ---------------------- | --------------------------------------------------------------------------- |
+| `q`                                        | all                    | Full-text search (name and description) or name prefix, sorted by relevance |
+| `page`                                     | all                    | Page number, starting at 1 (default 1)                                      |
+| `pageSize`                                 | all                    | Entries per page, from 1 to 100 (default 20)                                |
+| `class`                                    | `spells`, `subclasses` | Class slug (`wizard`)                                                       |
+| `level`                                    | `spells`               | Level, from 0 (cantrip) to 9                                                |
+| `school`                                   | `spells`               | School (`evocation`)                                                        |
+| `kind`                                     | `items`                | `equipment` or `magic_item`                                                 |
+| `category`                                 | `items`                | Category (`weapon`, `armor`…)                                               |
+| `rarity`                                   | `items`                | Rarity (`rare`, `very rare`…)                                               |
+| `type`                                     | `monsters`             | Creature type (`humanoid`)                                                  |
+| `size`                                     | `monsters`             | Size (`tiny` to `gargantuan`)                                               |
+| `minChallengeRating`, `maxChallengeRating` | `monsters`             | Challenge rating bounds (1/4 = `0.25`)                                      |
 
-Exemple : `GET /srd/spells?class=wizard&level=3&q=fire`.
+Example: `GET /srd/spells?class=wizard&level=3&q=fire`.
 
-Codes d'erreur : `INVALID_QUERY` (400, paramètre invalide, détail par champ dans `details`),
-`SRD_ENTITY_NOT_FOUND` (404, entité inconnue), `SRD_ENTRY_NOT_FOUND` (404, slug inconnu),
-`SRD_NOT_IMPORTED` (404, version demandée avant tout import).
+Error codes: `INVALID_QUERY` (400, invalid parameter, per-field details in `details`),
+`SRD_ENTITY_NOT_FOUND` (404, unknown entity), `SRD_ENTRY_NOT_FOUND` (404, unknown slug),
+`SRD_NOT_IMPORTED` (404, version requested before any import).
 
-### Jets de dés
+### Dice rolls
 
-| Route                                       | Rôle                                                                                                                                                                  |
-| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST /dice/rolls`                          | Lance un jet et l'enregistre dans l'historique                                                                                                                        |
-| `GET /dice/rolls?limit=20&before=<curseur>` | Historique page par page, du plus récent au plus ancien : `{ rolls, nextCursor }` (`limit` de 1 à 100, 20 par défaut ; `before` = `nextCursor` de la page précédente) |
+| Route                                      | Purpose                                                                                                                                                   |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /dice/rolls`                         | Makes a roll and stores it in the history                                                                                                                 |
+| `GET /dice/rolls?limit=20&before=<cursor>` | History page by page, from newest to oldest: `{ rolls, nextCursor }` (`limit` from 1 to 100, 20 by default; `before` = `nextCursor` of the previous page) |
 
-`POST /dice/rolls` lance un jet avec le moteur de dés de `@epiquest/rules`. Le serveur tire les
-dés lui-même avec `crypto.randomInt` (SEC-01, SEC-02) : le client n'envoie que l'expression.
+`POST /dice/rolls` makes a roll with the dice engine from `@epiquest/rules`. The server rolls the
+dice itself with `crypto.randomInt` (SEC-01, SEC-02): the client only sends the expression.
 
 ```json
-{ "expression": "2d20kh1 + 5", "label": "Attaque à l'épée" }
+{ "expression": "2d20kh1 + 5", "label": "Sword attack" }
 ```
 
-Réponse `201` : `{ id, expression, label, total, groups, detail, rolledAt }`, par exemple
-`"detail": "2d20kh1 [(5), 7] + 5 = 12"`. Le libellé est facultatif (100 caractères au plus) et
-renvoyé tel quel : l'interface doit l'échapper à l'affichage. Contrats : `diceRollRequestSchema`
-et `diceRollSchema` dans `@epiquest/schemas`. La notation et le détail des champs sont décrits
-dans [docs/technique/des.md](../../docs/technique/des.md).
+Response `201`: `{ id, expression, label, total, groups, detail, rolledAt }`, for example
+`"detail": "2d20kh1 [(5), 7] + 5 = 12"`. The label is optional (100 characters at most) and
+returned as is: the interface must escape it when displaying it. Contracts:
+`diceRollRequestSchema` and `diceRollSchema` in `@epiquest/schemas`. The notation and the fields
+are described in detail in [docs/technical/dice.md](../../docs/technical/dice.md).
 
-Erreurs (400) : `INVALID_INPUT` si la demande ne respecte pas le contrat, sinon le code du moteur
-(`INVALID_DIE_SIZE`, `DIVISION_BY_ZERO`…), avec la position en cause dans `details.span` pour la
-surligner dans la saisie.
+Errors (400): `INVALID_INPUT` if the request does not match the contract, otherwise the engine's
+code (`INVALID_DIE_SIZE`, `DIVISION_BY_ZERO`…), with the offending position in `details.span` so
+it can be highlighted in the input.
 
-L'historique (table `dice_rolls`) n'est pas encore rattaché à une campagne ni à un joueur : ces
-notions n'existent pas encore en base. Les jets refusés ne sont pas enregistrés.
+The history (`dice_rolls` table) is not yet tied to a campaign or a player: those concepts do not
+exist in the database yet. Rejected rolls are not stored.
 
-`GET /dice/rolls` renvoie `{ rolls, nextCursor }` (contrat `diceRollsPageSchema`). Pour la page
-suivante, passer `nextCursor` en `before` ; il vaut `null` à la dernière page. Un curseur qui n'est
-pas un identifiant de jet est refusé (`INVALID_INPUT`), un curseur inconnu aussi
-(`UNKNOWN_CURSOR`).
+`GET /dice/rolls` returns `{ rolls, nextCursor }` (contract `diceRollsPageSchema`). For the next
+page, pass `nextCursor` as `before`; it is `null` on the last page. A cursor that is not a roll id
+is rejected (`INVALID_INPUT`), and so is an unknown cursor (`UNKNOWN_CURSOR`).
 
-Les probabilités n'ont pas de route : le web et le mobile les calculent eux-mêmes avec
-`diceProbabilities` de `@epiquest/rules`.
+Probabilities have no route: the web and mobile apps compute them themselves with
+`diceProbabilities` from `@epiquest/rules`.
 
-## Table en temps réel
+## Real-time table
 
-Chaque connexion Socket.IO s'identifie dans le handshake (`auth: { userId }`), puis rejoint la
-salle de sa campagne et de son public avec `table:join` : `campaign:<id>:gm` ou
-`campaign:<id>:players`. La salle du MJ reçoit l'état complet (`table:state`), celle des joueurs
-la vue projetée par `projectForPlayers` (`table:player-view`), seule fonction qui décide de ce que
-voient les joueurs (SEC-09). Les contrats sont dans `@epiquest/schemas` (`src/table.ts`).
+Each Socket.IO connection identifies itself in the handshake (`auth: { userId }`), then joins the
+room for its campaign and audience with `table:join`: `campaign:<id>:gm` or
+`campaign:<id>:players`. The GM room receives the full state (`table:state`), the players' room
+the view projected by `projectForPlayers` (`table:player-view`), the only function that decides
+what players see (SEC-09). The contracts are in `@epiquest/schemas` (`src/table.ts`).
 
-Les actions du MJ (`table:move-token`, `table:set-fog`, `table:set-token-visibility`,
-`table:set-hit-points`, `table:roll`) sont validées, refusées à toute connexion qui n'est pas
-dans la salle du MJ, appliquées par des fonctions pures (`table-actions.ts`), puis diffusées :
-état complet au MJ, vue projetée aux joueurs, seulement si ce qu'ils voient a changé (un jet
-secret ou un jeton caché déplacé ne leur envoie rien). Les jets sont tirés par le serveur.
+GM actions (`table:move-token`, `table:set-fog`, `table:set-token-visibility`,
+`table:set-hit-points`, `table:roll`) are validated, refused to any connection that is not in the
+GM room, applied by pure functions (`table-actions.ts`), then broadcast: full state to the GM,
+projected view to the players, only if what they see has changed (a secret roll or a hidden token
+being moved sends them nothing). Rolls are made by the server.
 
-`table:roll` reçoit `{ campaignId, label, expression, visibility }` et lance l'expression avec le
-moteur de dés (`EngineDiceRoller`, interface `DiceRoller`), comme `POST /dice/rolls` : toute la
-notation est acceptée (`2d20kh1 + 5`, `4d6kh3`, `2d6ro2`…). Le jet rangé dans l'historique de la
-table a les mêmes champs (`expression`, `groups`, `detail`), plus sa visibilité. Une expression
-invalide est refusée (`INVALID_DICE_NOTATION`) avec le message du moteur. L'accusé de
-réception d'un jet accepté porte le jet tiré : `{ ok: true, roll }`.
+`table:roll` receives `{ campaignId, label, expression, visibility }` and rolls the expression
+with the dice engine (`EngineDiceRoller`, `DiceRoller` interface), like `POST /dice/rolls`: the
+full notation is accepted (`2d20kh1 + 5`, `4d6kh3`, `2d6ro2`…). The roll stored in the table's
+history has the same fields (`expression`, `groups`, `detail`), plus its visibility. An invalid
+expression is rejected (`INVALID_DICE_NOTATION`) with the engine's message. The acknowledgement
+of an accepted roll carries the roll: `{ ok: true, roll }`.
 
-Les joueurs lancent avec `table:player-roll` : `{ campaignId, label, expression }`. Le jet est
-toujours public et diffusé à tous ; il est refusé à une connexion qui n'a pas rejoint la table de
-cette campagne ou dont l'utilisateur n'en fait plus partie. Chaque jet porte son auteur
-(`author : { id, name }`), dont le nom vient de l'annuaire de la campagne (`nameOf`).
+Players roll with `table:player-roll`: `{ campaignId, label, expression }`. The roll is always
+public and broadcast to everyone; it is refused to a connection that has not joined this
+campaign's table or whose user is no longer a member. Each roll carries its author
+(`author: { id, name }`), whose name comes from the campaign directory (`nameOf`).
 
-Provisoire, en attendant les features comptes et campagnes, puis cartes et brouillard :
+Temporary, until the accounts and campaigns features, then maps and fog, exist:
 
-- l'identité n'est pas vérifiée : l'annuaire de démonstration (`DemoCampaignMembership`) connaît
-  une campagne `5e0c4a3b-2d1f-4e6a-9b8c-7d6e5f4a3b2c`, son MJ `demo-gm` (« MJ ») et deux joueurs
-  `demo-player-1` et `demo-player-2` (« Joueur 1 », « Joueur 2 ») ;
-- l'état de la table est gardé en mémoire (`InMemoryTableStateStore`) et repart de la carte de
-  démonstration à chaque redémarrage ;
+- identity is not verified: the demo directory (`DemoCampaignMembership`) knows one campaign
+  `5e0c4a3b-2d1f-4e6a-9b8c-7d6e5f4a3b2c`, its GM `demo-gm` ("GM") and two players
+  `demo-player-1` and `demo-player-2` ("Player 1", "Player 2");
+- the table state is kept in memory (`InMemoryTableStateStore`) and starts again from the demo
+  map on every restart.

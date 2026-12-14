@@ -13,25 +13,25 @@ interface OriginStepProps {
   onChange: (slug: string) => void;
 }
 
-/** Étape de choix d'une origine (espèce, classe ou historique), avec le détail de l'option. */
+/** Origin choice step (species, class or background), with the option's details. */
 export function OriginStep({ entity, legend, value, onChange }: OriginStepProps) {
   const [options, setOptions] = useState<SrdOption[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  // Pour l'espèce : l'espèce parente affichée, quand le brouillon contient une sous-espèce.
+  // For species: the parent species shown when the draft holds a subspecies.
   const [parent, setParent] = useState<string | null>(null);
   const [subOptions, setSubOptions] = useState<SrdOption[]>([]);
 
   useEffect(() => {
     listOptions(entity)
       .then((items) =>
-        // Les sous-espèces n'ont pas de vitesse propre : on n'affiche que les espèces parentes.
+        // Subspecies have no speed of their own: only parent species are shown.
         setOptions(
           entity === "species"
             ? items.filter((item) => "speed" in item && item.speed !== null)
             : items,
         ),
       )
-      .catch(() => setError("Impossible de charger les options. Réessayez plus tard."));
+      .catch(() => setError("Could not load the options. Try again later."));
   }, [entity]);
 
   const selectedTop =
@@ -56,7 +56,7 @@ export function OriginStep({ entity, legend, value, onChange }: OriginStepProps)
   }, []);
 
   if (error) return <p role="alert">{error}</p>;
-  if (!options) return <p>Chargement des options…</p>;
+  if (!options) return <p>Loading options…</p>;
 
   const isSubspecies = entity === "species" && value !== null && value !== selectedTop;
   return (
@@ -86,7 +86,7 @@ export function OriginStep({ entity, legend, value, onChange }: OriginStepProps)
         <>
           <OptionList
             name="subspecies"
-            legend="Sous-espèce"
+            legend="Subspecies"
             options={subOptions}
             value={isSubspecies ? value : null}
             onChange={onChange}

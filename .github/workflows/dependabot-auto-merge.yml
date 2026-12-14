@@ -1,8 +1,8 @@
 name: Dependabot auto-merge
 
-# Approuve et active l'auto-merge des PR Dependabot mineures ou correctives.
-# La PR n'est fusionnée qu'une fois toutes les vérifications obligatoires vertes.
-# Les mises à jour majeures restent à relire par un membre de l'équipe.
+# Approves and enables auto-merge for minor or patch Dependabot PRs.
+# The PR is only merged once all required checks are green.
+# Major updates still have to be reviewed by a team member.
 
 on: pull_request
 
@@ -21,11 +21,11 @@ jobs:
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Approuver et activer l'auto-merge
+      - name: Approve and enable auto-merge
         if: steps.meta.outputs.update-type != 'version-update:semver-major'
         env:
           PR_URL: ${{ github.event.pull_request.html_url }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh pr review --approve "$PR_URL" --body "Mise à jour mineure ou corrective : approuvée automatiquement, fusion dès que la CI est verte."
+          gh pr review --approve "$PR_URL" --body "Minor or patch update: approved automatically, merged as soon as CI is green."
           gh pr merge --auto --squash "$PR_URL"

@@ -1,9 +1,9 @@
 import { SubscribeMessage, WebSocketGateway } from "@nestjs/websockets";
 
 /**
- * Passerelle Socket.IO de base : vérifie que le temps réel fonctionne.
- * Les features déclarent leurs propres passerelles dans leur dossier.
- * Le CORS est configuré par l'adaptateur (voir main.ts).
+ * Base Socket.IO gateway: checks that real time works.
+ * Features declare their own gateways in their folder.
+ * CORS is configured by the adapter (see main.ts).
  */
 @WebSocketGateway()
 export class RealtimeGateway {

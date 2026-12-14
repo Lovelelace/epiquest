@@ -13,15 +13,15 @@ import { RollLog } from "./RollLog";
 import { TableMap, type CellActivation } from "./TableMap";
 import { WallList } from "./WallList";
 
-/** Ce que fait un clic sur une case de la carte. */
+/** What a click on a map cell does. */
 type ClickMode = "fog" | "walls";
 
 const CLICK_MODES: { value: ClickMode; label: string }[] = [
-  { value: "fog", label: "Révèle ou recouvre la case" },
-  { value: "walls", label: "Pose ou retire le mur du côté le plus proche" },
+  { value: "fog", label: "Reveals or covers the cell" },
+  { value: "walls", label: "Places or removes the wall on the nearest side" },
 ];
 
-/** Vue MJ : l'état complet de la table et l'accès à la vue joueurs en seconde fenêtre. */
+/** GM view: the full table state and access to the player view in a second window. */
 export function GmTable({
   state,
   status,
@@ -50,7 +50,7 @@ export function GmTable({
     }
     const wall = wallOnSide(cell, side);
     if (!isInteriorWall(wall, state.map)) {
-      setMapFeedback("Le pourtour de la carte est déjà fermé : cliquez près d'un bord intérieur.");
+      setMapFeedback("The outer edge of the map is already closed: click near an inner edge.");
       return;
     }
     const isPresent = !state.map.walls.some((existing) => wallKey(existing) === wallKey(wall));
@@ -61,8 +61,8 @@ export function GmTable({
     }).then((ack) =>
       setMapFeedback(
         ack.ok
-          ? `Mur ${isPresent ? "posé" : "retiré"} ${describeWall(wall)}.`
-          : `Refusé : ${ack.error.message}`,
+          ? `Wall ${isPresent ? "placed" : "removed"} ${describeWall(wall)}.`
+          : `Refused: ${ack.error.message}`,
       ),
     );
   }
@@ -71,36 +71,36 @@ export function GmTable({
     <main className="mx-auto max-w-6xl space-y-6 px-4 py-6">
       <header className="space-y-2">
         <h1 className="text-2xl font-bold">
-          {state === null ? "Vue MJ" : `Vue MJ : ${state.map.name}`}
+          {state === null ? "GM view" : `GM view: ${state.map.name}`}
         </h1>
         <ConnectionStatusBadge status={status} refusal={refusal} />
         <p>
           <a
             href={playersViewHref}
-            target="epiquest-vue-joueurs"
+            target="epiquest-player-view"
             rel="noopener"
             className="inline-block rounded border-2 border-slate-900 px-3 py-1 font-medium underline"
           >
-            Ouvrir la vue joueurs (nouvelle fenêtre)
+            Open the player view (new window)
           </a>
         </p>
       </header>
 
       {state === null ? (
-        <p>Chargement de la table…</p>
+        <p>Loading the table…</p>
       ) : (
         <>
           <section aria-labelledby="gm-map-title" className="space-y-3">
             <h2 id="gm-map-title" className="text-xl font-semibold">
-              Carte
+              Map
             </h2>
             <p className="text-sm text-slate-700">
-              Les cases hachurées sont dans le brouillard pour les joueurs ; les jetons en
-              pointillés leur sont cachés ; les traits épais sont des murs. Au clavier, utilisez les
-              formulaires « Brouillard » et « Murs » des commandes.
+              Hatched cells are in fog for the players; dotted tokens are hidden from them; thick
+              lines are walls. From the keyboard, use the &quot;Fog&quot; and &quot;Walls&quot;
+              forms in the controls.
             </p>
             <fieldset className="flex flex-wrap items-center gap-x-4 gap-y-1">
-              <legend className="font-medium">Un clic sur la carte</legend>
+              <legend className="font-medium">A click on the map</legend>
               {CLICK_MODES.map((mode) => (
                 <label key={mode.value} className="flex items-center gap-2">
                   <input
@@ -135,7 +135,7 @@ export function GmTable({
           <GmDiceRoller campaignId={state.campaignId} send={send} />
           <section aria-labelledby="gm-rolls-title" className="space-y-3">
             <h2 id="gm-rolls-title" className="text-xl font-semibold">
-              Jets
+              Rolls
             </h2>
             <RollLog
               rolls={state.rolls.map((roll) => ({ ...roll, isSecret: roll.visibility === "gm" }))}

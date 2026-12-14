@@ -1,12 +1,12 @@
-/** Position dans le texte saisi : indice de début (inclus) et de fin (exclu), à partir de 0. */
+/** Position in the entered text: start (inclusive) and end (exclusive) index, from 0. */
 export interface Span {
   start: number;
   end: number;
 }
 
 /**
- * Codes d'erreur stables (CODE-16). L'interface traduit le message à partir du code et des
- * détails ; le message français de l'erreur sert de texte par défaut et aux logs.
+ * Stable error codes (CODE-16). The UI translates the message from the code and the details;
+ * the English error message serves as the default text and for logs.
  */
 export type DiceSyntaxErrorCode =
   | "EMPTY_EXPRESSION"
@@ -27,14 +27,14 @@ export type DiceSyntaxErrorCode =
 
 export type DiceSyntaxErrorDetails = Readonly<Record<string, string | number>>;
 
-/** Erreur de saisie d'une expression de dés, localisée dans le texte saisi. */
+/** Input error in a dice expression, located in the entered text. */
 export class DiceSyntaxError extends Error {
   override readonly name = "DiceSyntaxError";
 
   constructor(
     readonly code: DiceSyntaxErrorCode,
     message: string,
-    /** Partie du texte en cause, pour la mettre en évidence dans l'interface. */
+    /** Offending part of the text, so the UI can highlight it. */
     readonly span: Span,
     readonly details: DiceSyntaxErrorDetails = {},
   ) {
@@ -42,17 +42,17 @@ export class DiceSyntaxError extends Error {
   }
 }
 
-/** Codes d'erreur stables de l'évaluation d'une expression déjà analysée. */
+/** Stable error codes for evaluating an already parsed expression. */
 export type DiceEvaluationErrorCode = "DIVISION_BY_ZERO";
 
-/** Erreur survenue pendant un jet, localisée dans le texte saisi. */
+/** Error raised during a roll, located in the entered text. */
 export class DiceEvaluationError extends Error {
   override readonly name = "DiceEvaluationError";
 
   constructor(
     readonly code: DiceEvaluationErrorCode,
     message: string,
-    /** Partie du texte en cause, pour la mettre en évidence dans l'interface. */
+    /** Offending part of the text, so the UI can highlight it. */
     readonly span: Span,
     readonly details: DiceSyntaxErrorDetails = {},
   ) {

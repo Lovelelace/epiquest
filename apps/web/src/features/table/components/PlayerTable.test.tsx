@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { playerView } from "../test-fixtures";
 import { PlayerTable } from "./PlayerTable";
 
-// jsdom ne dessine pas en 3D : le plateau s'efface et le résultat s'affiche directement.
+// jsdom does not render 3D: the tray steps aside and the result is shown directly.
 vi.mock("@/features/dice/tray/webgl", () => ({
   supportsWebGL: () => false,
   prefersReducedMotion: () => true,
@@ -19,20 +19,20 @@ const renderView = (send: (event: string, payload: unknown) => Promise<TableAck>
       view={playerView}
       status="connected"
       refusal={null}
-      announcements={["Lyra se déplace."]}
+      announcements={["Lyra moves."]}
       send={send}
     />,
   );
 
 describe("PlayerTable", () => {
-  it("donne aux joueurs la liste des murs qu'ils voient", () => {
+  it("gives players the list of walls they can see", () => {
     renderView();
-    expect(screen.getByText("Mur entre les colonnes 1 et 2, ligne 1")).toBeDefined();
+    expect(screen.getByText("Wall between columns 1 and 2, row 1")).toBeDefined();
   });
 
-  it("ne propose que le lanceur de dés : aucune autre commande ne modifie la partie", () => {
+  it("offers only the dice roller: no other control changes the game", () => {
     renderView();
-    const roller = screen.getByRole("region", { name: "Lancer les dés" });
+    const roller = screen.getByRole("region", { name: "Roll the dice" });
     for (const role of ["button", "textbox", "combobox", "checkbox", "spinbutton"] as const) {
       for (const control of screen.queryAllByRole(role)) {
         expect(roller.contains(control)).toBe(true);
@@ -40,40 +40,40 @@ describe("PlayerTable", () => {
     }
   });
 
-  it("lance un jet public par la table et montre son résultat", async () => {
+  it("makes a public roll through the table and shows its result", async () => {
     const roll = { ...playerView.rolls[0]!, visibility: "public" as const };
     const send = vi.fn().mockResolvedValue({ ok: true, roll });
     renderView(send);
-    fireEvent.click(screen.getByRole("button", { name: "Lancer les dés" }));
-    expect(await screen.findByText(`Total : ${roll.total}`)).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Roll the dice" }));
+    expect(await screen.findByText(`Total: ${roll.total}`)).toBeDefined();
     expect(send).toHaveBeenCalledWith(TABLE_EVENTS.playerRoll, {
       campaignId: playerView.campaignId,
-      label: "Jet de dés",
+      label: "Dice roll",
       expression: "1d20",
     });
   });
 
-  it("donne la liste des jetons visibles avec leur position et leur santé", () => {
+  it("lists visible tokens with their position and health", () => {
     renderView();
-    const goblin = screen.getByRole("row", { name: /Gobelin éclaireur/ });
-    expect(within(goblin).getByText("colonne 2, ligne 2")).toBeDefined();
-    expect(within(goblin).getByText("En sang")).toBeDefined();
-    expect(within(screen.getByRole("row", { name: /Lyra/ })).getByText("9 / 12 PV")).toBeDefined();
+    const goblin = screen.getByRole("row", { name: /Goblin Scout/ });
+    expect(within(goblin).getByText("column 2, row 2")).toBeDefined();
+    expect(within(goblin).getByText("Bloodied")).toBeDefined();
+    expect(within(screen.getByRole("row", { name: /Lyra/ })).getByText("9 / 12 HP")).toBeDefined();
   });
 
-  it("affiche les jets publics avec qui les a lancés", () => {
+  it("shows public rolls with who made them", () => {
     renderView();
-    expect(screen.getByText("Attaque de Lyra")).toBeDefined();
-    expect(screen.getByText("Joueur 1")).toBeDefined();
+    expect(screen.getByText("Lyra's attack")).toBeDefined();
+    expect(screen.getByText("Player 1")).toBeDefined();
   });
 
-  it("place les annonces dans une zone aria-live polie", () => {
+  it("puts announcements in a polite aria-live region", () => {
     const { container } = renderView();
     const live = container.querySelector('[aria-live="polite"]');
-    expect(live?.textContent).toContain("Lyra se déplace.");
+    expect(live?.textContent).toContain("Lyra moves.");
   });
 
-  it("affiche l'état de la connexion en texte", () => {
+  it("shows the connection status as text", () => {
     render(
       <PlayerTable
         view={null}
@@ -83,10 +83,10 @@ describe("PlayerTable", () => {
         send={vi.fn()}
       />,
     );
-    expect(screen.getByRole("status").textContent).toContain("reconnexion");
+    expect(screen.getByRole("status").textContent).toContain("reconnecting");
   });
 
-  it("ne présente aucune violation d'accessibilité détectable automatiquement", async () => {
+  it("has no automatically detectable accessibility violations", async () => {
     const { container } = renderView();
     const results = await axe.run(container);
     expect(results.violations).toEqual([]);

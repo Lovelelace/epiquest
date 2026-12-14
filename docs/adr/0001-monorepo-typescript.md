@@ -1,31 +1,31 @@
-# 0001 — Monorepo TypeScript avec moteur de règles partagé
+# 0001 — TypeScript monorepo with a shared rules engine
 
-- Statut : Proposée
-- Date : 2026-11-23
+- Status: Proposed
+- Date: 2026-11-23
 
-## Contexte
+## Context
 
-Le produit comprend un serveur, un client web (vues MJ et joueurs) et une application mobile.
-Le sujet exige que l'application mobile crée les personnages « avec le même moteur de règles
-que le web », et que le serveur fasse autorité sur les dés et le combat.
+The product includes a server, a web client (GM and player views) and a mobile application.
+The brief requires the mobile application to create characters "with the same rules engine
+as the web", and the server to be authoritative over dice and combat.
 
-## Options envisagées
+## Options considered
 
-1. Monorepo TypeScript : serveur Node, web React, mobile React Native, moteur partagé.
-2. Serveur et web en TypeScript, mobile natif en Kotlin : moteur à réécrire ou à partager via
+1. TypeScript monorepo: Node server, React web, React Native mobile, shared engine.
+2. Server and web in TypeScript, native mobile in Kotlin: engine to rewrite or to share through
    Kotlin Multiplatform.
-3. Dépôts séparés par application.
+3. Separate repositories per application.
 
-## Décision
+## Decision
 
-Option 1. Le moteur de règles, l'analyseur de dés et la ligne de vue vivent dans le paquet
-`@epiquest/rules`, en TypeScript pur, sans dépendance d'interface. Le dépôt est géré avec pnpm
-workspaces et Turborepo.
+Option 1. The rules engine, the dice parser and line of sight live in the
+`@epiquest/rules` package, in pure TypeScript, with no interface dependency. The repository is
+managed with pnpm workspaces and Turborepo.
 
-## Conséquences
+## Consequences
 
-- Une seule implémentation des règles, testée une fois, utilisée partout.
-- Une seule commande pour lancer tous les tests (`pnpm test`).
-- L'équipe travaille dans un seul langage, ce qui facilite les relectures croisées.
-- L'application mobile dépend de React Native : rendu natif, conforme à l'interdiction des sites
-  emballés, mais à justifier dans la documentation technique.
+- A single implementation of the rules, tested once, used everywhere.
+- A single command to run all tests (`pnpm test`).
+- The team works in a single language, which makes cross-reviews easier.
+- The mobile application depends on React Native: native rendering, compliant with the ban on
+  wrapped websites, but to be justified in the technical documentation.

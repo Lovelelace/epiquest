@@ -1,8 +1,8 @@
 import type { CampaignId, TableState } from "@epiquest/schemas";
 
 /**
- * Accès à l'état de la table d'une campagne. Interface fournie à terme par la feature cartes
- * et brouillard (ARCH-14, ARCH-16) ; la synchronisation ne connaît que cette interface.
+ * Access to a campaign's table state. Interface eventually provided by the maps and fog
+ * feature (ARCH-14, ARCH-16); synchronization only knows this interface.
  */
 export interface TableStateStore {
   get(campaignId: CampaignId): TableState | undefined;
@@ -12,8 +12,8 @@ export interface TableStateStore {
 export const TABLE_STATE_STORE = Symbol("TABLE_STATE_STORE");
 
 /**
- * Magasin en mémoire : l'état est perdu au redémarrage du serveur.
- * TODO(#50): remplacer par le stockage de la feature cartes et brouillard.
+ * In-memory store: the state is lost when the server restarts.
+ * TODO(#50): replace with the maps and fog feature's storage.
  */
 export class InMemoryTableStateStore implements TableStateStore {
   private readonly states = new Map<CampaignId, TableState>();

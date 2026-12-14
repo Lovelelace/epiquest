@@ -1,7 +1,7 @@
 {
-  "$comment": "Personnage de référence calculé à la main (SRD 5.1). Voir README du dossier.",
+  "$comment": "Reference character calculated by hand (SRD 5.1). See the folder README.",
   "id": "human-fighter",
-  "name": "Humain guerrier (acolyte)",
+  "name": "Human fighter (acolyte)",
   "levels": {
     "1": {
       "build": {
@@ -79,13 +79,13 @@
         "carriedWeight": 64
       },
       "handCalculation": [
-        "Caractéristiques : base 15/14/13/8/12/10, humain +1 partout → 16/15/14/9/13/11, modificateurs +3/+2/+2/-1/+1/+0.",
-        "Maîtrise : +2 (niveau 1).",
-        "CA : cotte de mailles 16 (Dex ignorée) + bouclier 2 + style Défense 1 = 19.",
-        "PV : d10 max 10 + Con 2 = 12.",
-        "Sauvegardes maîtrisées For +3+2 = +5, Con +2+2 = +4.",
-        "Compétences : Athlétisme +5, Perception +3, Perspicacité +3, Religion -1+2 = +1. Perception passive 13.",
-        "Vitesse 30 (For 16 ≥ 13 requis). Charge 64 lb, capacité 16 × 15 = 240, encombré au-delà de 80 : non."
+        "Ability scores: base 15/14/13/8/12/10, human +1 to all → 16/15/14/9/13/11, modifiers +3/+2/+2/-1/+1/+0.",
+        "Proficiency: +2 (level 1).",
+        "AC: chain mail 16 (Dex ignored) + shield 2 + Defense style 1 = 19.",
+        "HP: d10 max 10 + Con 2 = 12.",
+        "Proficient saving throws Str +3+2 = +5, Con +2+2 = +4.",
+        "Skills: Athletics +5, Perception +3, Insight +3, Religion -1+2 = +1. Passive Perception 13.",
+        "Speed 30 (Str 16 ≥ 13 required). Load 64 lb, capacity 16 × 15 = 240, encumbered above 80: no."
       ],
       "expected": {
         "level": 1,
@@ -305,12 +305,12 @@
         "carriedWeight": 64
       },
       "handCalculation": [
-        "Augmentation au niveau 4 : For +2 → 18 (+4). Maîtrise +3.",
-        "CA : 19 (inchangée).",
-        "PV : 12 + 4 × (moyenne d10 6 + Con 2) = 12 + 32 = 44.",
-        "Sauvegardes For +4+3 = +7, Con +2+3 = +5.",
-        "Compétences : Athlétisme +7, Perception +4, Perspicacité +4, Religion +2. Perception passive 14.",
-        "Charge 64 lb, capacité 18 × 15 = 270, encombré au-delà de 90 : non."
+        "Level 4 increase: Str +2 → 18 (+4). Proficiency +3.",
+        "AC: 19 (unchanged).",
+        "HP: 12 + 4 × (d10 average 6 + Con 2) = 12 + 32 = 44.",
+        "Saving throws Str +4+3 = +7, Con +2+3 = +5.",
+        "Skills: Athletics +7, Perception +4, Insight +4, Religion +2. Passive Perception 14.",
+        "Load 64 lb, capacity 18 × 15 = 270, encumbered above 90: no."
       ],
       "expected": {
         "level": 5,

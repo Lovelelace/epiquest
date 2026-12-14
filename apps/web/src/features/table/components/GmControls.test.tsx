@@ -18,9 +18,9 @@ function renderControls(reply: TableAck = { ok: true }) {
 const LYRA = gmState.tokens[0]!;
 
 describe("GmControls", () => {
-  it("déplace le jeton sélectionné avec les flèches du clavier", async () => {
+  it("moves the selected token with the arrow keys", async () => {
     const { send } = renderControls();
-    fireEvent.keyDown(screen.getByRole("button", { name: "Droite" }), { key: "ArrowRight" });
+    fireEvent.keyDown(screen.getByRole("button", { name: "Right" }), { key: "ArrowRight" });
     await waitFor(() => expect(send).toHaveBeenCalled());
     expect(send).toHaveBeenCalledWith(TABLE_EVENTS.moveToken, {
       campaignId: gmState.campaignId,
@@ -29,11 +29,11 @@ describe("GmControls", () => {
     });
   });
 
-  it("révèle une zone rectangulaire saisie au clavier", async () => {
+  it("reveals a rectangular area entered from the keyboard", async () => {
     const { send } = renderControls();
-    fireEvent.change(screen.getByLabelText("À la colonne"), { target: { value: "2" } });
-    fireEvent.change(screen.getByLabelText("À la ligne"), { target: { value: "1" } });
-    fireEvent.click(screen.getByRole("button", { name: "Révéler la zone" }));
+    fireEvent.change(screen.getByLabelText("To column"), { target: { value: "2" } });
+    fireEvent.change(screen.getByLabelText("To row"), { target: { value: "1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Reveal area" }));
     await waitFor(() => expect(send).toHaveBeenCalled());
     expect(send).toHaveBeenCalledWith(TABLE_EVENTS.setFog, {
       campaignId: gmState.campaignId,
@@ -45,11 +45,11 @@ describe("GmControls", () => {
     });
   });
 
-  it("pose des murs sur un côté de chaque case d'une zone saisie au clavier", async () => {
+  it("places walls on one side of each cell of an area entered from the keyboard", async () => {
     const { send } = renderControls();
-    fireEvent.change(screen.getByLabelText("Ligne d'arrivée"), { target: { value: "2" } });
-    fireEvent.change(screen.getByLabelText("Côté des cases"), { target: { value: "east" } });
-    fireEvent.click(screen.getByRole("button", { name: "Poser les murs" }));
+    fireEvent.change(screen.getByLabelText("End row"), { target: { value: "2" } });
+    fireEvent.change(screen.getByLabelText("Cell side"), { target: { value: "east" } });
+    fireEvent.click(screen.getByRole("button", { name: "Place walls" }));
     await waitFor(() => expect(send).toHaveBeenCalled());
     expect(send).toHaveBeenCalledWith(TABLE_EVENTS.setWalls, {
       campaignId: gmState.campaignId,
@@ -59,21 +59,21 @@ describe("GmControls", () => {
       ],
       isPresent: true,
     });
-    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("2 murs posés."));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("2 walls placed."));
   });
 
-  it("n'envoie rien pour des murs sur le pourtour de la carte, et le dit", () => {
+  it("sends nothing for walls on the outer edge of the map, and says so", () => {
     const { send } = renderControls();
-    fireEvent.change(screen.getByLabelText("Côté des cases"), { target: { value: "west" } });
-    fireEvent.click(screen.getByRole("button", { name: "Retirer les murs" }));
+    fireEvent.change(screen.getByLabelText("Cell side"), { target: { value: "west" } });
+    fireEvent.click(screen.getByRole("button", { name: "Remove walls" }));
     expect(send).not.toHaveBeenCalled();
-    expect(screen.getByRole("status").textContent).toContain("pourtour de la carte");
+    expect(screen.getByRole("status").textContent).toContain("outer edge of the map");
   });
 
-  it("envoie les nouveaux PV du jeton sélectionné", async () => {
+  it("sends the new HP of the selected token", async () => {
     const { send } = renderControls();
-    fireEvent.change(screen.getByLabelText("PV actuels (maximum 12)"), { target: { value: "4" } });
-    fireEvent.click(screen.getByRole("button", { name: "Appliquer les PV" }));
+    fireEvent.change(screen.getByLabelText("Current HP (maximum 12)"), { target: { value: "4" } });
+    fireEvent.click(screen.getByRole("button", { name: "Apply HP" }));
     await waitFor(() => expect(send).toHaveBeenCalled());
     expect(send).toHaveBeenCalledWith(TABLE_EVENTS.setHitPoints, {
       campaignId: gmState.campaignId,
@@ -82,20 +82,18 @@ describe("GmControls", () => {
     });
   });
 
-  it("annonce le refus du serveur", async () => {
+  it("announces the server's refusal", async () => {
     renderControls({
       ok: false,
-      error: { code: "OUT_OF_MAP", message: "Cette case est en dehors de la carte." },
+      error: { code: "OUT_OF_MAP", message: "This cell is outside the map." },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Haut" }));
+    fireEvent.click(screen.getByRole("button", { name: "Up" }));
     await waitFor(() =>
-      expect(screen.getByRole("status").textContent).toBe(
-        "Refusé : Cette case est en dehors de la carte.",
-      ),
+      expect(screen.getByRole("status").textContent).toBe("Refused: This cell is outside the map."),
     );
   });
 
-  it("ne présente aucune violation d'accessibilité détectable automatiquement", async () => {
+  it("has no automatically detectable accessibility violations", async () => {
     const { container } = renderControls();
     const results = await axe.run(container);
     expect(results.violations).toEqual([]);
@@ -103,7 +101,7 @@ describe("GmControls", () => {
 });
 
 describe("rectangle", () => {
-  it("couvre toutes les cases entre deux coins donnés dans n'importe quel ordre", () => {
+  it("covers every cell between two corners given in any order", () => {
     expect(rectangle({ column: 1, row: 1 }, { column: 0, row: 0 })).toEqual([
       { column: 0, row: 0 },
       { column: 1, row: 0 },

@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-/** Réponse de la route GET /health du serveur. */
+/** Response of the server's GET /health route. */
 export const healthResponseSchema = z.object({
   status: z.literal("ok"),
 });

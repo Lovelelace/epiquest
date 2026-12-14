@@ -7,7 +7,7 @@ import {
 } from "@epiquest/schemas";
 import { z } from "zod";
 
-/** Action de monstre telle qu'elle figure dans la source (champ `actions`). */
+/** Monster action as it appears in the source (`actions` field). */
 export const sourceMonsterActionSchema = z.looseObject({
   name: z.string(),
   desc: z.string(),
@@ -19,16 +19,16 @@ export type SourceMonsterAction = z.infer<typeof sourceMonsterActionSchema>;
 const sourceDamageSchema = z.object({
   damage_dice: z.string(),
   damage_type: z.looseObject({ index: damageTypeSchema }),
-  /** Présent quand ces dégâts dépendent d'un jet de sauvegarde, et non du coup. */
+  /** Present when this damage depends on a saving throw rather than on the hit. */
   dc: z.unknown().optional(),
 });
 
 /**
- * Résultat de la conversion d'une action :
- * - `full` : jet d'attaque et dégâts convertis, rien d'autre dans le texte ;
- * - `partial` : jet d'attaque et dégâts convertis, mais le texte décrit un effet en plus
- *   (état, jet de sauvegarde…) que le MJ applique à la main ;
- * - `none` : action non convertie, consultable en texte seul (`reason` explique pourquoi).
+ * Result of converting an action:
+ * - `full`: attack roll and damage converted, nothing else in the text;
+ * - `partial`: attack roll and damage converted, but the text describes an extra effect
+ *   (condition, saving throw…) that the GM applies by hand;
+ * - `none`: action not converted, available as text only (`reason` explains why).
  */
 export interface MonsterAction {
   name: string;
@@ -41,7 +41,7 @@ export interface MonsterAction {
 const ATTACK_HEADER = /^(Melee or Ranged|Melee|Ranged) (Weapon|Spell) Attack: [+-]\d+ to hit/;
 const REACH = /reach (\d+) ft\./;
 const RANGE = /range (\d+)(?:\/(\d+))? ft\./;
-/** Fin attendue d'une attaque sans effet en plus : « … slashing damage. » ou « … plus 7 (2d6) fire damage. » */
+/** Expected ending of an attack with no extra effect: "… slashing damage." or "… plus 7 (2d6) fire damage." */
 const ONLY_DAMAGE_AFTER_HIT = /Hit: (?:\d+ (?:\([^)]*\) )?[a-z]+ damage(?:,| plus| and|\s)*)+\.$/;
 
 const damageChoiceSchema = z.looseObject({
@@ -50,8 +50,8 @@ const damageChoiceSchema = z.looseObject({
 });
 
 /**
- * Dégâts au choix (arme polyvalente : à une ou deux mains) : on garde la première option de la
- * source, l'autre reste dans le texte et la conversion est marquée partielle.
+ * Damage choice (versatile weapon: one or two hands): the first option of the source is kept,
+ * the other stays in the text and the conversion is marked partial.
  */
 function firstOption(damage: Record<string, unknown>): Record<string, unknown> {
   const choice = damageChoiceSchema.safeParse(damage);
@@ -69,21 +69,21 @@ function unconverted(action: SourceMonsterAction, reason: string): MonsterAction
   return { name: action.name, description: action.desc, conversion: "none", effects: null, reason };
 }
 
-/** Convertit une action de monstre en effets, ou explique pourquoi elle ne l'est pas. */
+/** Converts a monster action into effects, or explains why it cannot be converted. */
 export function convertMonsterAction(action: SourceMonsterAction): MonsterAction {
-  if (action.attack_bonus === undefined) return unconverted(action, "pas de jet d'attaque");
+  if (action.attack_bonus === undefined) return unconverted(action, "no attack roll");
   const description = action.desc.trim();
   const header = ATTACK_HEADER.exec(description);
-  if (!header) return unconverted(action, "type d'attaque non reconnu");
+  if (!header) return unconverted(action, "unrecognized attack type");
 
   const damages = z.array(sourceDamageSchema).min(1).safeParse(action.damage?.map(firstOption));
-  if (!damages.success) return unconverted(action, "dégâts absents ou non reconnus");
+  if (!damages.success) return unconverted(action, "missing or unrecognized damage");
   const hasChoice = action.damage?.some((damage) => damage !== firstOption(damage)) ?? false;
 
   const reach = REACH.exec(description);
   const range = RANGE.exec(description);
   const hitDamages = damages.data.filter((damage) => damage.dc === undefined);
-  if (hitDamages.length === 0) return unconverted(action, "dégâts soumis à une sauvegarde");
+  if (hitDamages.length === 0) return unconverted(action, "damage subject to a saving throw");
   const onHit: DamageEffect[] = hitDamages.map((damage) => ({
     type: "damage",
     dice: damage.damage_dice,
@@ -104,7 +104,7 @@ export function convertMonsterAction(action: SourceMonsterAction): MonsterAction
       },
     ],
   });
-  if (!result.success) return unconverted(action, "effets invalides");
+  if (!result.success) return unconverted(action, "invalid effects");
 
   return {
     name: action.name,
@@ -119,16 +119,16 @@ export function convertMonsterAction(action: SourceMonsterAction): MonsterAction
   };
 }
 
-/** Bilan de la conversion des attaques, affiché à la fin de l'import. */
+/** Summary of the attack conversion, printed at the end of the import. */
 export interface MonsterAttackReport {
-  /** Actions avec un bonus d'attaque dans la source. */
+  /** Actions with an attack bonus in the source. */
   attacks: number;
   full: number;
   partial: number;
   unconverted: { monster: string; action: string; reason: string }[];
 }
 
-/** Calcule le bilan de la conversion des attaques pour les monstres de la source. */
+/** Computes the attack conversion summary for the source monsters. */
 export function reportMonsterAttacks(
   monsters: { index: string; actions: SourceMonsterAction[] }[],
 ): MonsterAttackReport {

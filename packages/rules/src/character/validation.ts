@@ -10,7 +10,7 @@ export const MAX_ABILITY_SCORE = 20;
 export const MIN_ROLLED_SCORE = 3;
 export const MAX_ROLLED_SCORE = 18;
 export const POINT_BUY_BUDGET = 27;
-/** Coût de chaque valeur à l'achat de points (8 à 15). */
+/** Cost of each score with point buy (8 to 15). */
 export const POINT_BUY_COSTS: Readonly<Record<number, number>> = {
   8: 0,
   9: 1,
@@ -22,19 +22,19 @@ export const POINT_BUY_COSTS: Readonly<Record<number, number>> = {
   15: 9,
 };
 export const STANDARD_ARRAY = [15, 14, 13, 12, 10, 8] as const;
-/** Points gagnés à chaque augmentation de caractéristique. */
+/** Points gained with each Ability Score Improvement. */
 export const ABILITY_SCORE_IMPROVEMENT_POINTS = 2;
 
 export type AbilityMethod = "point-buy" | "standard-array" | "rolled";
 
-/** Choix faits par le joueur, tels qu'il les envoie. */
+/** Choices made by the player, as sent. */
 export interface CharacterChoices {
   level: number;
   abilityMethod: AbilityMethod;
   baseAbilityScores: AbilityScores;
   abilityBonuses: readonly AbilityBonus[];
   chosenSkills: readonly Skill[];
-  /** Compétences maîtrisées dont le bonus de maîtrise est doublé. */
+  /** Proficient skills whose proficiency bonus is doubled. */
   expertise: readonly Skill[];
   subclass: string | null;
   cantrips: readonly string[];
@@ -46,16 +46,16 @@ export interface SpellOption {
   level: number;
 }
 
-/** Ce que la classe, l'espèce et l'historique autorisent, résolu par le serveur depuis le SRD. */
+/** What the class, species and background allow, resolved by the server from the SRD. */
 export interface CreationRules {
   skillChoice: { count: number; options: readonly Skill[] };
-  /** Compétences déjà données par l'espèce et l'historique. */
+  /** Skills already granted by the species and background. */
   grantedSkills: readonly Skill[];
-  /** Nombre de compétences avec expertise à choisir. */
+  /** Number of expertise skills to choose. */
   expertiseCount: number;
   subclass: { level: number; options: readonly string[] };
   abilityScoreImprovementLevels: readonly number[];
-  /** Bonus d'espèce et d'historique attendus, à l'identique. */
+  /** Expected species and background bonuses, exactly. */
   originBonuses: readonly AbilityBonus[];
   spellcasting: {
     progression: SpellcastingProgression;
@@ -63,7 +63,7 @@ export interface CreationRules {
     maxSpells: number;
     spellList: readonly SpellOption[];
   } | null;
-  /** Valeurs tirées par le serveur (4d6, on garde les 3 meilleurs), pour la méthode « rolled ». */
+  /** Scores rolled by the server (4d6, keep the 3 highest), for the "rolled" method. */
   rolledScores: readonly number[] | null;
 }
 
@@ -93,9 +93,9 @@ export type ValidationErrorCode =
 
 export interface ValidationError {
   code: ValidationErrorCode;
-  /** Message en français, compréhensible par un joueur. */
+  /** English message, understandable by a player. */
   message: string;
-  /** Champ concerné dans les choix, par exemple `chosenSkills.2`. */
+  /** Affected field in the choices, for example `chosenSkills.2`. */
   path: string;
 }
 
@@ -119,7 +119,7 @@ function validateBaseScores(choices: CharacterChoices, rules: CreationRules, err
     if (!Number.isInteger(score) || score < (bounds[0] ?? 0) || score > (bounds[1] ?? 0)) {
       errors.push({
         code: "ABILITY_OUT_OF_RANGE",
-        message: `La valeur de base ${score} doit être un entier entre ${bounds[0]} et ${bounds[1]}.`,
+        message: `The base score ${score} must be an integer between ${bounds[0]} and ${bounds[1]}.`,
         path: `baseAbilityScores.${ability}`,
       });
     }
@@ -130,7 +130,7 @@ function validateBaseScores(choices: CharacterChoices, rules: CreationRules, err
     if (cost > POINT_BUY_BUDGET) {
       errors.push({
         code: "POINT_BUY_OVER_BUDGET",
-        message: `L'achat de points coûte ${cost} points, pour un budget de ${POINT_BUY_BUDGET}.`,
+        message: `The point buy costs ${cost} points, for a budget of ${POINT_BUY_BUDGET}.`,
         path: "baseAbilityScores",
       });
     }
@@ -138,14 +138,14 @@ function validateBaseScores(choices: CharacterChoices, rules: CreationRules, err
     if (!sameMultiset(scores, STANDARD_ARRAY)) {
       errors.push({
         code: "STANDARD_ARRAY_MISMATCH",
-        message: `Le tableau standard répartit exactement les valeurs ${STANDARD_ARRAY.join(", ")}.`,
+        message: `The standard array assigns exactly the scores ${STANDARD_ARRAY.join(", ")}.`,
         path: "baseAbilityScores",
       });
     }
   } else if (!rules.rolledScores || !sameMultiset(scores, rules.rolledScores)) {
     errors.push({
       code: "ROLLED_SCORES_MISMATCH",
-      message: "Les valeurs doivent être celles tirées par le serveur, réparties au choix.",
+      message: "The scores must be the ones rolled by the server, assigned as you choose.",
       path: "baseAbilityScores",
     });
   }
@@ -159,8 +159,7 @@ function validateBonuses(choices: CharacterChoices, rules: CreationRules, errors
   if (JSON.stringify(origin.map(bonusKey).sort()) !== JSON.stringify(expected)) {
     errors.push({
       code: "ORIGIN_BONUSES_MISMATCH",
-      message:
-        "Les bonus de caractéristique ne correspondent pas à l'espèce et à l'historique choisis.",
+      message: "The ability bonuses do not match the chosen species and background.",
       path: "abilityBonuses",
     });
   }
@@ -175,7 +174,7 @@ function validateBonuses(choices: CharacterChoices, rules: CreationRules, errors
   if (spent !== earned || !isWellFormed) {
     errors.push({
       code: "ABILITY_IMPROVEMENT_MISMATCH",
-      message: `Les augmentations de caractéristique doivent répartir ${earned} points (+1 ou +2 à la fois).`,
+      message: `Ability Score Improvements must assign ${earned} points (+1 or +2 at a time).`,
       path: "abilityBonuses",
     });
   }
@@ -184,7 +183,7 @@ function validateBonuses(choices: CharacterChoices, rules: CreationRules, errors
     if (final[ability] > MAX_ABILITY_SCORE) {
       errors.push({
         code: "ABILITY_ABOVE_MAXIMUM",
-        message: `Une caractéristique ne peut pas dépasser ${MAX_ABILITY_SCORE} (valeur obtenue : ${final[ability]}).`,
+        message: `An ability score cannot exceed ${MAX_ABILITY_SCORE} (score obtained: ${final[ability]}).`,
         path: `abilityBonuses.${ability}`,
       });
     }
@@ -196,7 +195,7 @@ function validateSkills(choices: CharacterChoices, rules: CreationRules, errors:
   if (choices.chosenSkills.length !== count) {
     errors.push({
       code: "SKILL_COUNT",
-      message: `Choisissez exactement ${count} compétences de classe (${choices.chosenSkills.length} choisies).`,
+      message: `Choose exactly ${count} class skills (${choices.chosenSkills.length} chosen).`,
       path: "chosenSkills",
     });
   }
@@ -205,7 +204,7 @@ function validateSkills(choices: CharacterChoices, rules: CreationRules, errors:
     if (!options.includes(skill)) {
       errors.push({
         code: "SKILL_NOT_ALLOWED",
-        message: `La compétence « ${skill} » n'est pas proposée par cette classe.`,
+        message: `The skill "${skill}" is not offered by this class.`,
         path,
       });
     } else if (
@@ -214,7 +213,7 @@ function validateSkills(choices: CharacterChoices, rules: CreationRules, errors:
     ) {
       errors.push({
         code: "SKILL_DUPLICATE",
-        message: `La compétence « ${skill} » est déjà maîtrisée.`,
+        message: `You are already proficient in the skill "${skill}".`,
         path,
       });
     }
@@ -225,7 +224,7 @@ function validateExpertise(choices: CharacterChoices, rules: CreationRules, erro
   if (choices.expertise.length !== rules.expertiseCount) {
     errors.push({
       code: "EXPERTISE_COUNT",
-      message: `Choisissez exactement ${rules.expertiseCount} compétences pour l'expertise (${choices.expertise.length} choisies).`,
+      message: `Choose exactly ${rules.expertiseCount} skills for expertise (${choices.expertise.length} chosen).`,
       path: "expertise",
     });
   }
@@ -234,7 +233,7 @@ function validateExpertise(choices: CharacterChoices, rules: CreationRules, erro
     if (!proficient.includes(skill) || choices.expertise.indexOf(skill) !== position) {
       errors.push({
         code: "EXPERTISE_NOT_PROFICIENT",
-        message: `L'expertise demande une compétence maîtrisée, choisie une seule fois (« ${skill} »).`,
+        message: `Expertise requires a proficient skill, chosen only once ("${skill}").`,
         path: `expertise.${position}`,
       });
     }
@@ -247,20 +246,20 @@ function validateSubclass(choices: CharacterChoices, rules: CreationRules, error
     if (choices.subclass !== null) {
       errors.push({
         code: "SUBCLASS_TOO_EARLY",
-        message: `La sous-classe se choisit au niveau ${level}.`,
+        message: `The subclass is chosen at level ${level}.`,
         path: "subclass",
       });
     }
   } else if (choices.subclass === null) {
     errors.push({
       code: "SUBCLASS_REQUIRED",
-      message: `Choisissez une sous-classe (dès le niveau ${level}).`,
+      message: `Choose a subclass (from level ${level}).`,
       path: "subclass",
     });
   } else if (!options.includes(choices.subclass)) {
     errors.push({
       code: "SUBCLASS_NOT_ALLOWED",
-      message: "Cette sous-classe n'existe pas pour cette classe.",
+      message: "This subclass does not exist for this class.",
       path: "subclass",
     });
   }
@@ -281,19 +280,19 @@ function validateSpellList(
     if (!option || (option.level === 0) !== isCantrip) {
       errors.push({
         code: "SPELL_NOT_ALLOWED",
-        message: `Le sort « ${index} » n'est pas dans la liste de la classe.`,
+        message: `The spell "${index}" is not on the class spell list.`,
         path,
       });
     } else if (!isCantrip && option.level > maxLevel) {
       errors.push({
         code: "SPELL_LEVEL_TOO_HIGH",
-        message: `Le sort « ${index} » est de niveau ${option.level}, au-delà du niveau ${maxLevel} accessible.`,
+        message: `The spell "${index}" is level ${option.level}, above the highest available level ${maxLevel}.`,
         path,
       });
     } else if (chosen.indexOf(index) !== position) {
       errors.push({
         code: "SPELL_DUPLICATE",
-        message: `Le sort « ${index} » est choisi deux fois.`,
+        message: `The spell "${index}" is chosen twice.`,
         path,
       });
     }
@@ -306,7 +305,7 @@ function validateSpells(choices: CharacterChoices, rules: CreationRules, errors:
     if (choices.cantrips.length > 0 || choices.spells.length > 0) {
       errors.push({
         code: "NOT_A_SPELLCASTER",
-        message: "Cette classe ne lance pas de sorts.",
+        message: "This class does not cast spells.",
         path: "spells",
       });
     }
@@ -315,14 +314,14 @@ function validateSpells(choices: CharacterChoices, rules: CreationRules, errors:
   if (choices.cantrips.length !== spellcasting.cantripsKnown) {
     errors.push({
       code: "CANTRIP_COUNT",
-      message: `Choisissez exactement ${spellcasting.cantripsKnown} sorts mineurs (${choices.cantrips.length} choisis).`,
+      message: `Choose exactly ${spellcasting.cantripsKnown} cantrips (${choices.cantrips.length} chosen).`,
       path: "cantrips",
     });
   }
   if (choices.spells.length > spellcasting.maxSpells) {
     errors.push({
       code: "SPELL_COUNT",
-      message: `Choisissez au plus ${spellcasting.maxSpells} sorts (${choices.spells.length} choisis).`,
+      message: `Choose at most ${spellcasting.maxSpells} spells (${choices.spells.length} chosen).`,
       path: "spells",
     });
   }
@@ -332,9 +331,9 @@ function validateSpells(choices: CharacterChoices, rules: CreationRules, errors:
 }
 
 /**
- * Vérifie que les choix d'un personnage respectent les règles. Renvoie la liste
- * des erreurs, vide si tout est valide. Le serveur l'applique avant d'enregistrer ;
- * l'assistant web l'utilise pour guider le joueur.
+ * Checks that a character's choices follow the rules. Returns the list of errors,
+ * empty if everything is valid. The server applies it before saving; the web wizard
+ * uses it to guide the player.
  */
 export function validateCharacterChoices(
   choices: CharacterChoices,
@@ -344,7 +343,7 @@ export function validateCharacterChoices(
     return [
       {
         code: "LEVEL_OUT_OF_RANGE",
-        message: `Le niveau doit être un entier entre ${MIN_LEVEL} et ${MAX_LEVEL}.`,
+        message: `The level must be an integer between ${MIN_LEVEL} and ${MAX_LEVEL}.`,
         path: "level",
       },
     ];
@@ -359,7 +358,7 @@ export function validateCharacterChoices(
   return errors;
 }
 
-/** Coût total d'une répartition à l'achat de points, ou `null` si une valeur est hors de 8 à 15. */
+/** Total point buy cost of an assignment, or `null` if a score is outside 8 to 15. */
 export function pointBuyCost(scores: AbilityScores): number | null {
   let total = 0;
   for (const ability of ABILITIES) {

@@ -1,22 +1,25 @@
-# Personnages de référence
+# Reference characters
 
-Quatre fiches calculées à la main, qui servent de tests de non-régression du moteur (`reference-characters.test.ts`). Toute valeur de la fiche est comparée à la sortie de `deriveStatistics`, aux niveaux 1 et 5.
+Four sheets calculated by hand, used as regression tests for the engine
+(`reference-characters.test.ts`). Every value on the sheet is compared with the output of
+`deriveStatistics`, at levels 1 and 5.
 
-| Fichier                         | Personnage                            | Particularités testées                           |
-| ------------------------------- | ------------------------------------- | ------------------------------------------------ |
-| `human-fighter.json`            | Humain guerrier, acolyte              | Armure lourde, bouclier, style de combat Défense |
-| `high-elf-wizard.json`          | Haut-elfe magicien, acolyte           | Lanceur complet (Int), sans armure               |
-| `hill-dwarf-cleric.json`        | Nain des collines clerc, acolyte      | Robustesse naine, armure intermédiaire et Dex -1 |
-| `lightfoot-halfling-rogue.json` | Halfelin pied-léger roublard, acolyte | Expertise, armure légère                         |
+| File                            | Character                         | Features tested                             |
+| ------------------------------- | --------------------------------- | ------------------------------------------- |
+| `human-fighter.json`            | Human fighter, acolyte            | Heavy armor, shield, Defense fighting style |
+| `high-elf-wizard.json`          | High elf wizard, acolyte          | Full caster (Int), no armor                 |
+| `hill-dwarf-cleric.json`        | Hill dwarf cleric, acolyte        | Dwarven Toughness, medium armor and Dex -1  |
+| `lightfoot-halfling-rogue.json` | Lightfoot halfling rogue, acolyte | Expertise, light armor                      |
 
-Les PV au-delà du niveau 1 utilisent la moyenne du dé de vie. Chaque personnage prend son augmentation de caractéristique du niveau 4 sur sa caractéristique principale.
+HP beyond level 1 use the hit die average. Each character takes its level 4 Ability Score
+Improvement on its primary ability.
 
 ## Format
 
 ```json
 {
   "id": "human-fighter",
-  "name": "Humain guerrier (acolyte)",
+  "name": "Human fighter (acolyte)",
   "levels": {
     "1": { "build": {}, "handCalculation": ["…"], "expected": {} },
     "5": { "build": {}, "handCalculation": ["…"], "expected": {} }
@@ -24,8 +27,9 @@ Les PV au-delà du niveau 1 utilisent la moyenne du dé de vie. Chaque personnag
 }
 ```
 
-- `build` : entrée du moteur (`CharacterBuild`).
-- `handCalculation` : le détail du calcul à la main, ligne par ligne.
-- `expected` : la fiche attendue (`DerivedStatistics`), comparée en entier.
+- `build`: engine input (`CharacterBuild`).
+- `handCalculation`: the hand calculation, step by step, one line at a time.
+- `expected`: the expected sheet (`DerivedStatistics`), compared in full.
 
-Modifier une fiche demande une relecture par l'autre membre (TEST-11) : on corrige d'abord le calcul à la main, puis la valeur attendue.
+Changing a sheet requires a review by the other team member (TEST-11): fix the hand calculation
+first, then the expected value.

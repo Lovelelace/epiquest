@@ -6,7 +6,7 @@ import {
 } from "./carrying.js";
 import type { ArmorData } from "./types.js";
 
-/** Perte de vitesse en armure lourde sans la Force requise. */
+/** Speed loss in heavy armor without the required Strength. */
 export const HEAVY_ARMOR_SPEED_PENALTY = 10;
 
 export interface SpeedInput {
@@ -16,7 +16,7 @@ export interface SpeedInput {
   encumbrance: Encumbrance;
 }
 
-/** Vitesse de déplacement en pieds, après armure lourde et encombrement. */
+/** Walking speed in feet, after heavy armor and encumbrance. */
 export function speed(input: SpeedInput): number {
   const { baseSpeed, strength, armor, encumbrance } = input;
   if (encumbrance === "overloaded") return OVERLOADED_SPEED;

@@ -9,11 +9,11 @@ import {
 } from "./polyhedra";
 import { FRAME_STRIDE, STEP_SECONDS, TRAY, type Impact, type Simulation } from "./simulate";
 
-/** Couleur de chaque dé : ivoire, le d20 doré, les dizaines du d100 rosées. */
+/** Color of each die: ivory, the d20 gold, the d100 tens die pink. */
 const COLORS: Record<string, number> = { 20: 0xf6d48a, pct: 0xe8b49a };
 const IVORY = 0xf4ead7;
 const DISCARDED = 0x6f675c;
-/** La lecture va un peu plus vite que la simulation : le jet paraît plus nerveux. */
+/** Playback runs a little faster than the simulation: the roll feels snappier. */
 const PLAYBACK_SPEED = 1.35;
 
 interface DieMesh {
@@ -25,8 +25,8 @@ interface DieMesh {
 const v3 = (v: Vec3) => new THREE.Vector3(v[0], v[1], v[2]);
 
 /**
- * Dessine le plateau et rejoue les mouvements calculés par `simulate`. Ne décide de rien :
- * les nombres à afficher sur chaque face lui sont donnés.
+ * Draws the dice tray and replays the motion computed by `simulate`. It decides nothing: the
+ * numbers to show on each face are given to it.
  */
 export class DiceScene {
   private readonly renderer: THREE.WebGLRenderer;
@@ -43,9 +43,9 @@ export class DiceScene {
   private playback: {
     simulation: Simulation;
     startedAt: number;
-    /** Dernière image affichée : les chocs jusqu'à elle ont déjà été joués. */
+    /** Last frame shown: impacts up to it have already been played. */
     shown: number;
-    /** Prochain choc à jouer. */
+    /** Next impact to play. */
     nextImpact: number;
     done: () => void;
   } | null = null;
@@ -54,7 +54,7 @@ export class DiceScene {
   constructor(
     private readonly host: HTMLElement,
     private readonly reducedMotion: boolean,
-    /** Appelé à chaque choc d'un dé pendant l'animation (pour le bruitage). */
+    /** Called on each die impact during the animation (for the sound effects). */
     private readonly onImpact: (impact: Impact) => void = () => {},
   ) {
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -108,9 +108,9 @@ export class DiceScene {
   }
 
   /**
-   * Met en place les dés et rejoue leur mouvement. `labels[i]` : nombres du dé `i`, face par face
-   * (sommet par sommet pour le d4), ou `null` pour la numérotation de référence.
-   * La promesse se résout quand les dés sont arrêtés.
+   * Sets up the dice and replays their motion. `labels[i]`: numbers of die `i`, face by face
+   * (vertex by vertex for the d4), or `null` for the reference numbering.
+   * The promise resolves when the dice have stopped.
    */
   play(kinds: DieKind[], simulation: Simulation, labels: (string[] | null)[] = []): Promise<void> {
     this.clear();
@@ -122,7 +122,7 @@ export class DiceScene {
     });
   }
 
-  /** Grise un dé écarté (avantage, désavantage). */
+  /** Grays out a discarded die (advantage, disadvantage). */
   setKept(index: number, kept: boolean): void {
     const die = this.dice[index];
     if (!die) return;
@@ -151,8 +151,8 @@ export class DiceScene {
   }
 
   /**
-   * Joue les chocs des images qui viennent de s'afficher. Sans animation, aucun choc. Après un
-   * à-coup (onglet en arrière-plan), les chocs trop anciens sont sautés plutôt que joués d'un coup.
+   * Plays the impacts of the frames just shown. Without animation, no impacts. After a stall
+   * (background tab), impacts that are too old are skipped rather than played all at once.
    */
   private playImpacts(playback: NonNullable<DiceScene["playback"]>, index: number): void {
     const impacts = playback.simulation.impacts;
@@ -184,8 +184,8 @@ export class DiceScene {
     this.renderer.domElement.style.height = "100%";
     const camera = this.camera;
     camera.aspect = width / height;
-    // Recule la caméra juste assez pour voir tout le plateau, bords compris, quelle que soit la
-    // forme du cadre. Le bas garde de la place pour le bouton de lancer posé par-dessus.
+    // Pulls the camera back just enough to see the whole tray, rim included, whatever the frame's
+    // shape. The bottom keeps room for the roll button laid on top.
     const half = { x: TRAY.width / 2 + 0.9, z: TRAY.depth / 2 + 0.9 };
     const corners: THREE.Vector3[] = [];
     for (const x of [-half.x, half.x]) {
@@ -293,7 +293,7 @@ export class DiceScene {
         g.textAlign = "center";
         g.textBaseline = "middle";
         g.fillText(text, 64, 68);
-        // Le 6 et le 9 sont soulignés, comme sur les vrais dés.
+        // The 6 and the 9 are underlined, as on real dice.
         if (text === "6" || text === "9") g.fillRect(46, 106, 36, 7);
       }
       const texture = new THREE.CanvasTexture(canvas);
@@ -312,7 +312,7 @@ export class DiceScene {
     return material;
   }
 
-  /** Un nombre posé sur une face : `up` indique le haut du texte. */
+  /** A number laid on a face: `up` gives the top of the text. */
   private label(text: string, center: Vec3, normal: Vec3, up: Vec3, size: number): THREE.Mesh {
     const mesh = new THREE.Mesh(this.labelGeometry, this.labelMaterial(text));
     mesh.scale.set(size, size, 1);
@@ -347,7 +347,7 @@ export class DiceScene {
     const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
     faces.forEach((face, faceIndex) => {
       if (readsVertex(kind)) {
-        // d4 : trois nombres par face, chacun près de son sommet ; le nombre lu est celui du haut.
+        // d4: three numbers per face, each near its vertex; the number read is the top one.
         for (const vertex of face.vertices) {
           const toward = sub(vertices[vertex]!, face.center);
           const at: Vec3 = [
@@ -361,7 +361,7 @@ export class DiceScene {
       }
       let up: Vec3;
       if (shape === 10) {
-        // Le haut du nombre pointe vers le pôle du cerf-volant, le sommet le plus éloigné.
+        // The top of the number points toward the kite's pole, the farthest vertex.
         const far = face.vertices.reduce((a, b) =>
           Math.hypot(...sub(vertices[b]!, face.center)) >
           Math.hypot(...sub(vertices[a]!, face.center))

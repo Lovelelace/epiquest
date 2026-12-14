@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createTestApp, type TestApp } from "./test-app.js";
 import { draftWith as createDraft, WIZARD_CHOICES } from "./test-characters.js";
 
-describe("Création d'un personnage depuis l'assistant", () => {
+describe("Creating a character from the wizard", () => {
   let testApp: TestApp;
   const http = () => request(testApp.app.getHttpServer());
 
@@ -17,7 +17,7 @@ describe("Création d'un personnage depuis l'assistant", () => {
 
   const draftWith = (choices: object) => createDraft(testApp, choices);
 
-  it("donne un aperçu sans erreur avec les statistiques du moteur", async () => {
+  it("gives an error-free preview with the engine statistics", async () => {
     const id = await draftWith(WIZARD_CHOICES);
     const { body } = await http().get(`/character-drafts/${id}/preview`).expect(200);
     expect(body.violations).toEqual([]);
@@ -29,7 +29,7 @@ describe("Création d'un personnage depuis l'assistant", () => {
     });
   });
 
-  it("liste les erreurs restantes dans l'aperçu", async () => {
+  it("lists the remaining errors in the preview", async () => {
     const id = await draftWith({ ...WIZARD_CHOICES, name: null, chosenSkills: ["arcana"] });
     const { body } = await http().get(`/character-drafts/${id}/preview`).expect(200);
     expect(body.violations.map((item: { code: string }) => item.code)).toEqual([
@@ -38,7 +38,7 @@ describe("Création d'un personnage depuis l'assistant", () => {
     ]);
   });
 
-  it("crée le personnage, supprime le brouillon et calcule la fiche", async () => {
+  it("creates the character, deletes the draft and computes the sheet", async () => {
     const id = await draftWith(WIZARD_CHOICES);
     const created = await http().post(`/character-drafts/${id}/character`).expect(201);
     expect(created.body).toMatchObject({
@@ -70,7 +70,7 @@ describe("Création d'un personnage depuis l'assistant", () => {
     expect(reloaded.body.statistics).toEqual(created.body.statistics);
   });
 
-  it("refuse la création si une règle n'est pas respectée", async () => {
+  it("rejects creation if a rule is not met", async () => {
     const id = await draftWith({ ...WIZARD_CHOICES, spells: ["fireball"] });
     const response = await http().post(`/character-drafts/${id}/character`);
     expect(response.status).toBe(422);
@@ -80,7 +80,7 @@ describe("Création d'un personnage depuis l'assistant", () => {
     ]);
   });
 
-  it("refuse des valeurs qui ne sont pas celles tirées par le serveur", async () => {
+  it("rejects scores that are not the ones rolled by the server", async () => {
     const id = await draftWith({ ...WIZARD_CHOICES, abilityMethod: null });
     await http().post(`/character-drafts/${id}/ability-rolls`).expect(201);
     await http()
@@ -94,7 +94,7 @@ describe("Création d'un personnage depuis l'assistant", () => {
     );
   });
 
-  it("calcule la CA d'un guerrier en cotte de mailles avec bouclier", async () => {
+  it("computes the AC of a fighter in chain mail with a shield", async () => {
     const id = await draftWith({
       name: "Bram",
       species: "human",
@@ -105,7 +105,7 @@ describe("Création d'un personnage depuis l'assistant", () => {
       chosenSkills: ["athletics", "perception"],
     });
     const created = await http().post(`/character-drafts/${id}/character`).expect(201);
-    // Option 0 du premier choix : cotte de mailles. Option 0 du deuxième : arme martiale et bouclier.
+    // Option 0 of the first choice: chain mail. Option 0 of the second: martial weapon and shield.
     expect(created.body.statistics.armorClass).toBe(18);
     expect(created.body.statistics.hitPointMaximum).toBe(12);
   });

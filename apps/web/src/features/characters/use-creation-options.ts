@@ -4,7 +4,7 @@ import type { CreationOptions } from "@epiquest/schemas";
 import { useEffect, useState } from "react";
 import { getCreationOptions } from "./api";
 
-/** Options de création du brouillon, rechargées quand `refreshKey` change. */
+/** Creation options for the draft, reloaded when `refreshKey` changes. */
 export function useCreationOptions(draftId: string, refreshKey: string) {
   const [options, setOptions] = useState<CreationOptions | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -15,7 +15,7 @@ export function useCreationOptions(draftId: string, refreshKey: string) {
         if (isCurrent) setOptions(loaded);
       })
       .catch(() => {
-        if (isCurrent) setError("Impossible de charger les options. Réessayez plus tard.");
+        if (isCurrent) setError("Could not load the options. Try again later.");
       });
     return () => {
       isCurrent = false;

@@ -3,35 +3,35 @@ import { diceNotation, formatDiceExpression, formatWith } from "./format.js";
 import { parseDiceExpression } from "./parser.js";
 import type { RollDie } from "./random.js";
 
-/** Jet complet, prêt à être enregistré dans l'historique et affiché. */
+/** Complete roll, ready to be stored in the history and displayed. */
 export interface DiceRoll {
-  /** Forme canonique de l'expression : `2D6+3` devient `2d6 + 3`. */
+  /** Canonical form of the expression: `2D6+3` becomes `2d6 + 3`. */
   expression: string;
   total: number;
-  /** Un élément par groupe de dés, dans l'ordre du texte. */
+  /** One item per dice group, in text order. */
   groups: DiceGroupRoll[];
-  /** Détail lisible du jet : `2d6 [3, 5] + 3 = 11`, `4d6kh3 [6, (1), 5, 4] = 15`, `2d6ro2 [1→5, 4] = 9`. */
+  /** Readable detail of the roll: `2d6 [3, 5] + 3 = 11`, `4d6kh3 [6, (1), 5, 4] = 15`, `2d6ro2 [1→5, 4] = 9`. */
   detail: string;
 }
 
 /**
- * Analyse une expression, lance ses dés et met le résultat en forme, en une seule fois.
+ * Parses an expression, rolls its dice and formats the result, all in one go.
  *
- * @throws DiceSyntaxError si l'expression est invalide.
- * @throws DiceEvaluationError si le jet est impossible (division par zéro).
+ * @throws DiceSyntaxError if the expression is invalid.
+ * @throws DiceEvaluationError if the roll is impossible (division by zero).
  */
 export function rollDice(input: string, rollDie: RollDie): DiceRoll {
   const tree = parseDiceExpression(input);
   const evaluation = evaluateDiceExpression(tree, rollDie);
 
-  // Les groupes sont écrits dans l'ordre du texte, celui de l'évaluation.
+  // Groups are written in text order, which is the evaluation order.
   const pending = [...evaluation.groups];
   const withRolls = formatWith(tree, (node) => {
     const group = pending.shift();
     if (!group) {
       return diceNotation(node);
     }
-    // Une relance s'écrit « avant→après » : [1→5, 4]. Un dé écarté est entre parenthèses : [6, (1)].
+    // A reroll is written "before→after": [1→5, 4]. A dropped die is in parentheses: [6, (1)].
     const rolls = group.rolls.map((value, index) => {
       const from = group.rerolledFrom[index];
       const text = from === null || from === undefined ? `${value}` : `${from}→${value}`;

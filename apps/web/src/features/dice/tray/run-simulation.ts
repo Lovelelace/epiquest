@@ -6,8 +6,8 @@ async function direct(request: SimulationRequest): Promise<Simulation> {
 }
 
 /**
- * Calcule le mouvement des dés dans un Web Worker. Sans Worker (tests, vieux navigateurs) ou si le
- * Worker échoue, le calcul se fait sur la page.
+ * Computes the dice motion in a Web Worker. Without a Worker (tests, old browsers) or if the Worker
+ * fails, the computation runs on the page.
  */
 export function runSimulation(request: SimulationRequest): Promise<Simulation> {
   if (typeof Worker === "undefined") return direct(request);
@@ -31,7 +31,7 @@ export function runSimulation(request: SimulationRequest): Promise<Simulation> {
   });
 }
 
-/** Graine du mouvement des dés. Elle ne décide pas du résultat, qui vient du serveur. */
+/** Seed for the dice motion. It does not decide the result, which comes from the server. */
 export function motionSeed(): number {
   return Math.floor(Math.random() * 2 ** 31);
 }

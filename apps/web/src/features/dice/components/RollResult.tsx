@@ -1,7 +1,7 @@
 import type { DiceGroupRoll, DiceRoll } from "@epiquest/schemas";
 import { useId } from "react";
 
-/** Un dé : sa valeur, s'il a été relancé, s'il est écarté. Le sens est dit en toutes lettres. */
+/** One die: its value, whether it was rerolled or dropped. The meaning is spelled out. */
 function Die({ value, from, kept }: { value: number; from: number | null; kept: boolean }) {
   return (
     <li
@@ -17,11 +17,11 @@ function Die({ value, from, kept }: { value: number; from: number | null; kept: 
             {from}→{value}
           </span>
           <span className="sr-only">
-            {value}, relancé (premier résultat : {from})
+            {value}, rerolled (first result: {from})
           </span>
         </>
       )}
-      {kept ? null : <span className="sr-only"> (écarté)</span>}
+      {kept ? null : <span className="sr-only"> (dropped)</span>}
     </li>
   );
 }
@@ -32,10 +32,10 @@ function Group({ group }: { group: DiceGroupRoll }) {
       <span className="font-mono">
         {group.count}d{group.sides}
       </span>{" "}
-      : sous-total {group.subtotal}
+      : subtotal {group.subtotal}
       <ul
         className="mt-1 flex flex-wrap gap-2"
-        aria-label={`Dés du groupe ${group.count}d${group.sides}`}
+        aria-label={`Dice in group ${group.count}d${group.sides}`}
       >
         {group.rolls.map((value, index) => (
           <Die
@@ -51,19 +51,19 @@ function Group({ group }: { group: DiceGroupRoll }) {
 }
 
 /**
- * Résultat détaillé d'un jet : total, dés de chaque groupe, détail lisible. `heading` donne le
- * niveau du titre, pour s'insérer dans la page qui l'accueille (`h3` dans l'historique).
+ * Detailed result of a roll: total, dice of each group, readable breakdown. `heading` sets the
+ * heading level, to fit into the host page (`h3` in the history).
  */
 export function RollResult({ roll, heading = "h2" }: { roll: DiceRoll; heading?: "h2" | "h3" }) {
   const id = useId();
   const Heading = heading;
   return (
-    <section aria-labelledby={`${id}-titre`} className="rounded border border-slate-300 p-4">
-      <Heading id={`${id}-titre`} className="text-xl font-semibold">
-        {roll.label ? `${roll.label} : ` : ""}
+    <section aria-labelledby={`${id}-title`} className="rounded border border-slate-300 p-4">
+      <Heading id={`${id}-title`} className="text-xl font-semibold">
+        {roll.label ? `${roll.label}: ` : ""}
         <span className="font-mono">{roll.expression}</span>
       </Heading>
-      <p className="mt-2 text-3xl font-bold">Total : {roll.total}</p>
+      <p className="mt-2 text-3xl font-bold">Total: {roll.total}</p>
       {roll.groups.length > 0 ? (
         <ul className="mt-3 space-y-2">
           {roll.groups.map((group, index) => (

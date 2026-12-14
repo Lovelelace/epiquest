@@ -1,65 +1,65 @@
 # 08 — Documentation
 
-## Principes
+## Principles
 
-- **DOC-01** — La documentation fait partie du produit. Elle est écrite **en même temps que le code**, dans la même PR, et non en fin de projet.
-- **DOC-02** — Toute la documentation est versionnée dans `docs/`, en Markdown, et rédigée dans une seule langue pour tout le projet.
-- **DOC-03** — Une PR qui change un comportement visible met à jour la documentation utilisateur. Une PR qui change un fonctionnement interne met à jour la documentation technique.
+- **DOC-01** — Documentation is part of the product. It is written **at the same time as the code**, in the same PR, not at the end of the project.
+- **DOC-02** — All documentation is versioned in `docs/`, in Markdown, and written in a single language for the whole project: English.
+- **DOC-03** — A PR that changes visible behavior updates the user documentation. A PR that changes internal behavior updates the technical documentation.
 
-## Organisation de `docs/`
+## Layout of `docs/`
 
 ```
 docs/
-├── utilisateur/   guides pour le MJ et les joueurs, aide-mémoire, FAQ, accessibilité
-├── technique/     architecture, modèle de données, une page par module, exploitation
-├── adr/           journal des décisions d'architecture
-└── glossaire.md   termes du jeu et du projet, avec leur nom dans le code
+├── user/          guides for the GM and players, cheat sheets, FAQ, accessibility
+├── technical/     architecture, data model, one page per module, operations
+├── adr/           architecture decision log
+└── glossary.md    game and project terms, with their name in the code
 ```
 
-## Documentation utilisateur
+## User documentation
 
-- **DOC-04** — Elle s'adresse à une personne non technique : pas de jargon de développeur, des phrases courtes, des étapes numérotées.
-- **DOC-05** — Chaque parcours est illustré par des captures d'écran à jour. Chaque image a un texte alternatif.
+- **DOC-04** — It targets a non-technical person: no developer jargon, short sentences, numbered steps.
+- **DOC-05** — Each flow is illustrated with up-to-date screenshots. Each image has alternative text.
 
-## Documentation technique
+## Technical documentation
 
-- **DOC-06** — Chaque module a une page qui explique : son rôle, son interface publique, ses choix d'implémentation, comment le tester.
-- **DOC-07** — Les schémas (architecture, flux, modèle de données) sont écrits en texte (Mermaid) pour être versionnés et relus en PR.
-- **DOC-08** — Le code s'explique par ses noms. Un commentaire explique le **pourquoi**, jamais le **quoi**. Les fonctions exportées des packages ont une description TSDoc.
+- **DOC-06** — Each module has a page that explains: its role, its public interface, its implementation choices, how to test it.
+- **DOC-07** — Diagrams (architecture, flows, data model) are written as text (Mermaid) so they can be versioned and reviewed in PRs.
+- **DOC-08** — Code explains itself through its names. A comment explains the **why**, never the **what**. Exported package functions have a TSDoc description.
 
 ## ADR (Architecture Decision Records)
 
-- **DOC-09** — Toute décision structurante (voir `ARCH-17`) est consignée dans un ADR numéroté : `docs/adr/NNN-titre-court.md`.
-- **DOC-10** — Un ADR n'est jamais modifié après acceptation. Pour changer une décision, on écrit un nouvel ADR qui **remplace** l'ancien, et on met à jour le statut de l'ancien.
+- **DOC-09** — Every structural decision (see `ARCH-17`) is recorded in a numbered ADR: `docs/adr/NNN-short-title.md`.
+- **DOC-10** — An ADR is never modified after acceptance. To change a decision, write a new ADR that **supersedes** the old one, and update the old one's status.
 
-Modèle d'ADR :
+ADR template:
 
 ```markdown
-# ADR-NNN — Titre
+# ADR-NNN — Title
 
-- Statut : proposé | accepté | remplacé par ADR-XXX
-- Date : AAAA-MM-JJ
-- Auteurs :
+- Status: proposed | accepted | superseded by ADR-XXX
+- Date: YYYY-MM-DD
+- Authors:
 
-## Contexte
+## Context
 
-Le problème à résoudre et les contraintes.
+The problem to solve and the constraints.
 
-## Options envisagées
+## Options considered
 
-1. Option A — avantages / inconvénients
-2. Option B — avantages / inconvénients
+1. Option A — pros / cons
+2. Option B — pros / cons
 
-## Décision
+## Decision
 
-L'option retenue, en une ou deux phrases.
+The chosen option, in one or two sentences.
 
-## Conséquences
+## Consequences
 
-Ce que la décision facilite, ce qu'elle complique, ce qu'il faudra surveiller.
+What the decision makes easier, what it makes harder, what to keep an eye on.
 ```
 
-## Fichiers à la racine
+## Root files
 
-- **DOC-11** — Le `README.md` permet à un nouveau développeur de lancer le produit et les tests en **moins de 15 minutes**. Toute PR qui change l'installation le met à jour.
-- **DOC-12** — `CHANGELOG.md` suit le format _Keep a Changelog_ et est mis à jour à chaque changement visible.
+- **DOC-11** — `README.md` lets a new developer run the product and the tests in **less than 15 minutes**. Any PR that changes the setup updates it.
+- **DOC-12** — `CHANGELOG.md` follows the _Keep a Changelog_ format and is updated with every visible change.

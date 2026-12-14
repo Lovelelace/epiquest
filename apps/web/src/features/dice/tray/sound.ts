@@ -1,27 +1,27 @@
 import type { Surface } from "./simulate";
 
 /**
- * Bruitage des dés.
+ * Dice sound effects.
  *
- * Les chocs viennent d'un enregistrement de vrais dés, découpé en 12 chocs isolés et rangés bout à
- * bout dans `public/sons/des-chocs.wav`, un tous les `SLOT_SECONDS`. Chaque choc de la simulation
- * joue l'un d'eux, choisi selon la surface heurtée, puis filtré :
- * - tapis : les chocs les plus sourds, étouffés (passe-bas) comme par le velours ;
- * - bois : les chocs moyens, tels quels ;
- * - dé contre dé : les plus clairs, encore éclaircis (passe-haut) et un peu plus aigus.
+ * The impacts come from a recording of real dice, cut into 12 isolated impacts laid end to end in
+ * `public/sons/des-chocs.wav`, one every `SLOT_SECONDS`. Each impact of the simulation plays one of
+ * them, chosen by the surface hit, then filtered:
+ * - felt: the dullest impacts, muffled (low-pass) as if by velvet;
+ * - wood: the medium impacts, as is;
+ * - die against die: the brightest, brightened further (high-pass) and pitched a little higher.
  *
- * Tant que le fichier n'est pas chargé (ou s'il ne se charge pas), des chocs synthétisés le
- * remplacent : un bruit filtré plus une ou deux notes amorties.
+ * Until the file is loaded (or if it fails to load), synthesized impacts replace it: filtered
+ * noise plus one or two damped tones.
  */
 
-/** Vitesse de choc qui donne le volume maximal. */
+/** Impact speed that gives the maximum volume. */
 const LOUD_SPEED = 9;
 
-/** Fichier des chocs enregistrés. */
+/** File of recorded impacts. */
 export const SAMPLE_URL = "/sons/des-chocs.wav";
-/** Place réservée à chaque choc dans le fichier. */
+/** Slot reserved for each impact in the file. */
 export const SLOT_SECONDS = 0.125;
-/** Chocs du fichier pour chaque surface, du plus sourd au plus clair. */
+/** File impacts for each surface, from dullest to brightest. */
 export const SAMPLE_SLOTS: Record<Surface, number[]> = {
   felt: [3, 6, 9, 11],
   wood: [1, 2, 4, 10],
@@ -30,13 +30,13 @@ export const SAMPLE_SLOTS: Record<Surface, number[]> = {
 
 export interface SampleVoice {
   slot: number;
-  /** Vitesse de lecture : au-dessus de 1, plus aigu et plus court. */
+  /** Playback rate: above 1, higher and shorter. */
   rate: number;
   gain: number;
   filter: { type: BiquadFilterType; frequency: number } | null;
 }
 
-/** Choc enregistré à jouer pour un choc de la simulation. */
+/** Recorded impact to play for a simulation impact. */
 export function sampleVoice(surface: Surface, speed: number, random: () => number): SampleVoice {
   const strength = Math.min(1, Math.max(0, speed / LOUD_SPEED));
   const gain = 0.08 + 0.92 * strength ** 1.3;
@@ -63,7 +63,7 @@ export function sampleVoice(surface: Surface, speed: number, random: () => numbe
   }
 }
 
-/** Joue un choc enregistré à l'instant `time` sur `destination`. */
+/** Plays a recorded impact at time `time` on `destination`. */
 export function scheduleSample(
   context: BaseAudioContext,
   destination: AudioNode,
@@ -89,7 +89,7 @@ export function scheduleSample(
   source.start(time, voice.slot * SLOT_SECONDS, SLOT_SECONDS);
 }
 
-/** Une note amortie : fréquence en Hz, volume relatif, durée d'extinction en secondes. */
+/** A damped tone: frequency in Hz, relative volume, decay time in seconds. */
 export interface Tone {
   frequency: number;
   gain: number;
@@ -97,15 +97,15 @@ export interface Tone {
 }
 
 export interface Voice {
-  /** Volume de crête, de 0 à 1. */
+  /** Peak volume, from 0 to 1. */
   gain: number;
   noise: { type: BiquadFilterType; frequency: number; q: number; decay: number; gain: number };
   tones: Tone[];
 }
 
 /**
- * Réglages d'un choc. `random` (de 0 à 1) varie un peu la hauteur, pour que deux chocs ne sonnent
- * jamais exactement pareil.
+ * Settings for an impact. `random` (0 to 1) varies the pitch slightly, so that two impacts never
+ * sound exactly alike.
  */
 export function impactVoice(surface: Surface, speed: number, random: () => number): Voice {
   const strength = Math.min(1, Math.max(0, speed / LOUD_SPEED));
@@ -136,7 +136,7 @@ export function impactVoice(surface: Surface, speed: number, random: () => numbe
   }
 }
 
-/** Une seconde de bruit blanc, réutilisée pour tous les chocs. */
+/** One second of white noise, reused for every impact. */
 export function createNoise(context: BaseAudioContext): AudioBuffer {
   const buffer = context.createBuffer(1, context.sampleRate, context.sampleRate);
   const data = buffer.getChannelData(0);
@@ -144,7 +144,7 @@ export function createNoise(context: BaseAudioContext): AudioBuffer {
   return buffer;
 }
 
-/** Joue un choc à l'instant `time` (horloge du contexte audio) sur `destination`. */
+/** Plays an impact at time `time` (audio context clock) on `destination`. */
 export function scheduleVoice(
   context: BaseAudioContext,
   destination: AudioNode,
@@ -169,7 +169,7 @@ export function scheduleVoice(
   filter.Q.value = voice.noise.q;
   source.connect(filter);
   filter.connect(envelope(voice.gain * voice.noise.gain, voice.noise.decay));
-  // Départ au hasard dans le bruit : chaque choc a son propre grain.
+  // Random start point in the noise: each impact has its own texture.
   source.start(time, Math.random() * 0.8, voice.noise.decay + 0.02);
 
   for (const tone of voice.tones) {
@@ -182,7 +182,7 @@ export function scheduleVoice(
   }
 }
 
-/** Sortie commune : un compresseur évite la saturation quand plusieurs dés tapent ensemble. */
+/** Shared output: a compressor prevents clipping when several dice hit at once. */
 export function createOutput(context: BaseAudioContext): AudioNode {
   const compressor = context.createDynamicsCompressor();
   compressor.threshold.value = -18;
@@ -194,10 +194,10 @@ export function createOutput(context: BaseAudioContext): AudioNode {
   return compressor;
 }
 
-/** Chocs joués au plus dans une même image : au-delà, on n'entend plus la différence. */
+/** Maximum impacts played in a single frame: beyond that, the difference is inaudible. */
 const MAX_VOICES_PER_FRAME = 4;
 
-/** Le bruitage du plateau. Muet tant que le navigateur n'a pas autorisé le son (après un clic). */
+/** The dice tray's sound effects. Silent until the browser allows sound (after a click). */
 export class DiceSounds {
   private context: AudioContext | null = null;
   private output: AudioNode | null = null;
@@ -213,8 +213,7 @@ export class DiceSounds {
   ) {}
 
   /**
-   * Prépare le son. À appeler au moment d'un clic : les navigateurs ne jouent du son qu'après une
-   * action de l'utilisateur.
+   * Prepares the sound. Call it on a click: browsers only play sound after a user action.
    */
   unlock(): void {
     if (!this.enabled || typeof AudioContext === "undefined") return;
@@ -228,8 +227,8 @@ export class DiceSounds {
   }
 
   /**
-   * Charge les chocs enregistrés. Possible avant tout clic : le décodage passe par un contexte
-   * hors ligne, et le son décodé sert ensuite à n'importe quel contexte.
+   * Loads the recorded impacts. Possible before any click: decoding goes through an offline
+   * context, and the decoded sound then works with any context.
    */
   preload(): Promise<void> {
     this.loading ??= (async () => {
@@ -240,13 +239,13 @@ export class DiceSounds {
         const decoder = new OfflineAudioContext(1, 1, 44_100);
         this.sample = await decoder.decodeAudioData(await response.arrayBuffer());
       } catch {
-        // Fichier absent ou illisible : les chocs synthétisés restent.
+        // Missing or unreadable file: the synthesized impacts stay.
       }
     })();
     return this.loading;
   }
 
-  /** Joue un choc maintenant. `frame` sert à limiter le nombre de chocs simultanés. */
+  /** Plays an impact now. `frame` is used to cap the number of simultaneous impacts. */
   impact(surface: Surface, speed: number, frame: number): void {
     if (!this.enabled) return;
     if (!this.context) this.unlock();

@@ -2,22 +2,22 @@ import type { DiceExpression } from "./ast.js";
 import { DiceEvaluationError } from "./errors.js";
 import { evaluateDiceExpression } from "./evaluate.js";
 
-/** Signal interne : l'évaluation demande un dé de plus que la suite préparée. */
+/** Internal signal: the evaluation asks for one more die than the prepared sequence. */
 class NeedAnotherDie {
   constructor(readonly sides: number) {}
 }
 
 export interface ExhaustiveResult {
-  /** Probabilité de chaque total, triée par valeur. */
+  /** Probability of each total, sorted by value. */
   distribution: { value: number; probability: number }[];
-  /** Probabilité que le jet échoue (division par zéro). */
+  /** Probability that the roll fails (division by zero). */
   failureProbability: number;
 }
 
 /**
- * Référence pour les tests : énumère TOUTES les suites de dés possibles et fait calculer chacune
- * par l'évaluateur. Fonctionne avec toutes les règles (relances, dés gardés, division), mais
- * seulement sur de petites expressions : le nombre de suites croît très vite.
+ * Test reference: enumerates ALL possible dice sequences and has the evaluator compute each one.
+ * Works with every rule (rerolls, kept dice, division), but only on small expressions: the number
+ * of sequences grows very fast.
  */
 export function exhaustiveDistribution(expression: DiceExpression): ExhaustiveResult {
   const totals = new Map<number, number>();

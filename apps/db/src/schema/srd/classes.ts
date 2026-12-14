@@ -2,7 +2,7 @@ import { check, index, integer, pgTable, uuid } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { srdColumns } from "./common.js";
 
-/** Classes de personnage. */
+/** Character classes. */
 export const srdClasses = pgTable(
   "srd_classes",
   {
@@ -15,7 +15,7 @@ export const srdClasses = pgTable(
   ],
 );
 
-/** Sous-classes, rattachées à leur classe. */
+/** Subclasses, linked to their class. */
 export const srdSubclasses = pgTable(
   "srd_subclasses",
   {

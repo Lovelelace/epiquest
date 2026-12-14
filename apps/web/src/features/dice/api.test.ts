@@ -7,7 +7,7 @@ afterEach(() => {
 });
 
 describe("postDiceRoll", () => {
-  it("envoie la demande au serveur et valide la réponse", async () => {
+  it("sends the request to the server and validates the response", async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValue(new Response(JSON.stringify(ADVANTAGE_ROLL), { status: 201 }));

@@ -23,7 +23,7 @@ interface LevelUpPanelProps {
   onChange: (character: Character) => void;
 }
 
-/** Choix d'augmentation de caractéristique : +2 à une, ou +1 à deux différentes. */
+/** Ability Score Improvement choice: +2 to one, or +1 to two different ones. */
 function improvementBonuses(mode: ImprovementMode, first: Ability, second: Ability) {
   return mode === "single"
     ? [{ ability: first, amount: 2 }]
@@ -34,8 +34,8 @@ function improvementBonuses(mode: ImprovementMode, first: Ability, second: Abili
 }
 
 /**
- * Montée de niveau (jusqu'au niveau 5) : PV, sous-classe, augmentation de caractéristique,
- * expertise et sorts. Le serveur valide avec le moteur de règles et tire le dé de vie.
+ * Level up (up to level 5): HP, subclass, Ability Score Improvement, expertise and spells. The
+ * server validates with the rules engine and rolls the hit die.
  */
 export function LevelUpPanel({ character, onChange }: LevelUpPanelProps) {
   const [options, setOptions] = useState<LevelUpOptions | null>(null);
@@ -67,9 +67,9 @@ export function LevelUpPanel({ character, onChange }: LevelUpPanelProps) {
     return (
       <section aria-labelledby="level-up-title" className="grid gap-2">
         <h2 id="level-up-title" className="text-2xl font-semibold">
-          Monter de niveau
+          Level up
         </h2>
-        <p>Le niveau {MAX_SUPPORTED_LEVEL} est le plus haut niveau pris en charge.</p>
+        <p>Level {MAX_SUPPORTED_LEVEL} is the highest supported level.</p>
       </section>
     );
   }
@@ -78,7 +78,7 @@ export function LevelUpPanel({ character, onChange }: LevelUpPanelProps) {
     ? improvementBonuses(mode, first, second)
     : [];
   const spellcasting = character.statistics.spellcasting;
-  // Sorts préparés : le modificateur augmenté donne des sorts en plus, le serveur le revérifie.
+  // Prepared spells: the increased modifier grants extra spells; the server checks it again.
   const preparedBonus =
     spellcasting && classProgression(character.class.slug).spellcasting?.spells.kind === "prepared"
       ? improvements
@@ -92,7 +92,7 @@ export function LevelUpPanel({ character, onChange }: LevelUpPanelProps) {
   const knownCantrips = new Set(character.cantrips.map((spell) => spell.slug));
   const proficientSkills = Object.entries(character.statistics.skills)
     .filter(([, check]) => check.proficiency === "proficient")
-    .map(([skill]) => skill as Skill); // clés du contrat : toujours des compétences
+    .map(([skill]) => skill as Skill); // contract keys: always skills
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -102,12 +102,12 @@ export function LevelUpPanel({ character, onChange }: LevelUpPanelProps) {
         hitPointMethod,
         ...(subclass ? { subclass } : {}),
         abilityScoreImprovement: improvements,
-        expertise: expertise as Skill[], // valeurs issues de proficientSkills
+        expertise: expertise as Skill[], // values taken from proficientSkills
         cantrips,
         ...(spellcasting ? { spells } : {}),
       });
       onChange(leveled);
-      setStatus(`${leveled.name} passe au niveau ${leveled.level}.`);
+      setStatus(`${leveled.name} reaches level ${leveled.level}.`);
     } catch (error) {
       const details =
         error instanceof ApiError && Array.isArray(error.details)
@@ -119,7 +119,7 @@ export function LevelUpPanel({ character, onChange }: LevelUpPanelProps) {
       setStatus(
         error instanceof ApiError
           ? `${error.message} ${details}`.trim()
-          : "La montée de niveau a échoué. Réessayez.",
+          : "Leveling up failed. Try again.",
       );
     }
   }
@@ -127,25 +127,25 @@ export function LevelUpPanel({ character, onChange }: LevelUpPanelProps) {
   return (
     <section aria-labelledby="level-up-title" className="grid gap-4">
       <h2 id="level-up-title" className="text-2xl font-semibold">
-        Monter de niveau
+        Level up
       </h2>
-      <p role="status" aria-label="Résultat de la montée de niveau" className="min-h-6 font-medium">
+      <p role="status" aria-label="Level up result" className="min-h-6 font-medium">
         {status}
       </p>
       {options ? (
         <form onSubmit={submit} className="grid gap-4">
           <p>
-            Niveau {options.nextLevel} :{" "}
+            Level {options.nextLevel}:{" "}
             {options.features.length > 0 ? (
               <span lang="en">{options.features.map((feature) => feature.name).join(", ")}</span>
             ) : (
-              "aucune nouvelle capacité de classe"
+              "no new class features"
             )}
             .
           </p>
 
           <fieldset className="grid gap-1">
-            <legend className="text-lg font-semibold">Points de vie gagnés</legend>
+            <legend className="text-lg font-semibold">Hit points gained</legend>
             <label className="flex items-center gap-2">
               <input
                 type="radio"
@@ -153,7 +153,7 @@ export function LevelUpPanel({ character, onChange }: LevelUpPanelProps) {
                 checked={hitPointMethod === "average"}
                 onChange={() => setHitPointMethod("average")}
               />
-              Moyenne : {options.averageHitPoints} + modificateur de Constitution
+              Average: {options.averageHitPoints} + Constitution modifier
             </label>
             <label className="flex items-center gap-2">
               <input
@@ -162,13 +162,13 @@ export function LevelUpPanel({ character, onChange }: LevelUpPanelProps) {
                 checked={hitPointMethod === "roll"}
                 onChange={() => setHitPointMethod("roll")}
               />
-              Jet de 1d{options.hitDie} + modificateur de Constitution, tiré par le serveur
+              Roll 1d{options.hitDie} + Constitution modifier, rolled by the server
             </label>
           </fieldset>
 
           {options.subclassOptions.length > 0 && (
             <fieldset className="grid gap-1">
-              <legend className="text-lg font-semibold">Sous-classe</legend>
+              <legend className="text-lg font-semibold">Subclass</legend>
               {options.subclassOptions.map((option) => (
                 <label key={option.slug} className="flex items-center gap-2">
                   <input
@@ -186,7 +186,7 @@ export function LevelUpPanel({ character, onChange }: LevelUpPanelProps) {
 
           {options.abilityScoreImprovement && (
             <fieldset className="grid gap-2">
-              <legend className="text-lg font-semibold">Augmentation de caractéristique</legend>
+              <legend className="text-lg font-semibold">Ability Score Improvement</legend>
               <label className="flex items-center gap-2">
                 <input
                   type="radio"
@@ -194,7 +194,7 @@ export function LevelUpPanel({ character, onChange }: LevelUpPanelProps) {
                   checked={mode === "single"}
                   onChange={() => setMode("single")}
                 />
-                +2 à une caractéristique
+                +2 to one ability score
               </label>
               <label className="flex items-center gap-2">
                 <input
@@ -203,11 +203,11 @@ export function LevelUpPanel({ character, onChange }: LevelUpPanelProps) {
                   checked={mode === "pair"}
                   onChange={() => setMode("pair")}
                 />
-                +1 à deux caractéristiques
+                +1 to two ability scores
               </label>
               <div className="flex flex-wrap gap-4">
                 <label className="grid gap-1">
-                  {mode === "single" ? "Caractéristique" : "Première caractéristique"}
+                  {mode === "single" ? "Ability" : "First ability"}
                   <select
                     className="rounded border border-slate-500 px-2 py-1"
                     value={first}
@@ -222,7 +222,7 @@ export function LevelUpPanel({ character, onChange }: LevelUpPanelProps) {
                 </label>
                 {mode === "pair" && (
                   <label className="grid gap-1">
-                    Seconde caractéristique
+                    Second ability
                     <select
                       className="rounded border border-slate-500 px-2 py-1"
                       value={second}
@@ -243,7 +243,7 @@ export function LevelUpPanel({ character, onChange }: LevelUpPanelProps) {
           {options.expertiseCount > 0 && (
             <CheckboxGroup
               legend="Expertise"
-              hint="Doublez le bonus de maîtrise de compétences déjà maîtrisées"
+              hint="Double the proficiency bonus of skills you are already proficient in"
               options={proficientSkills.map((skill) => ({
                 value: skill,
                 label: SKILL_NAMES[skill],
@@ -256,8 +256,8 @@ export function LevelUpPanel({ character, onChange }: LevelUpPanelProps) {
 
           {options.newCantrips > 0 && (
             <CheckboxGroup
-              legend="Nouveaux sorts mineurs"
-              hint="Choisissez vos nouveaux sorts mineurs"
+              legend="New cantrips"
+              hint="Choose your new cantrips"
               options={options.spellList
                 .filter((spell) => spell.level === 0 && !knownCantrips.has(spell.slug))
                 .map((spell) => ({ value: spell.slug, label: spell.name, lang: "en" }))}
@@ -269,13 +269,13 @@ export function LevelUpPanel({ character, onChange }: LevelUpPanelProps) {
 
           {spellcasting && maxSpells > 0 && (
             <CheckboxGroup
-              legend="Sorts connus ou préparés"
-              hint={`Sorts jusqu'au niveau accessible au niveau ${options.nextLevel}`}
+              legend="Known or prepared spells"
+              hint={`Spells up to the highest level available at character level ${options.nextLevel}`}
               options={options.spellList
                 .filter((spell) => spell.level > 0)
                 .map((spell) => ({
                   value: spell.slug,
-                  label: `${spell.name} (niveau ${spell.level})`,
+                  label: `${spell.name} (level ${spell.level})`,
                   lang: "en",
                 }))}
               selected={spells}
@@ -288,11 +288,11 @@ export function LevelUpPanel({ character, onChange }: LevelUpPanelProps) {
             type="submit"
             className="justify-self-start rounded bg-indigo-700 px-4 py-2 font-semibold text-white hover:bg-indigo-800 focus-visible:outline-2 focus-visible:outline-offset-2"
           >
-            Passer au niveau {options.nextLevel}
+            Advance to level {options.nextLevel}
           </button>
         </form>
       ) : (
-        <p>Chargement des choix du niveau suivant…</p>
+        <p>Loading next level choices…</p>
       )}
     </section>
   );

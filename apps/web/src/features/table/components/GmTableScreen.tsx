@@ -3,7 +3,7 @@
 import { useTableConnection } from "../use-table-connection";
 import { GmTable } from "./GmTable";
 
-/** Vue MJ branchée sur le serveur : salle `gm` de la campagne. */
+/** GM view connected to the server: the campaign's `gm` room. */
 export function GmTableScreen({
   campaignId,
   userId,

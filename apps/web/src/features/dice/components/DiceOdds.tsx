@@ -13,7 +13,7 @@ import {
 import { formatChance, monotonePath, oddsShape } from "../odds/odds";
 import { OddsCalculator } from "../odds/run-odds";
 
-/** Dimensions du graphique (unités du `viewBox`) ; il s'étire à la largeur de la colonne. */
+/** Chart dimensions (`viewBox` units); it stretches to the column width. */
 const WIDTH = 280;
 const HEIGHT = 130;
 const MARGIN = { top: 10, right: 6, bottom: 20, left: 34 };
@@ -21,19 +21,19 @@ const PLOT_W = WIDTH - MARGIN.left - MARGIN.right;
 const PLOT_H = HEIGHT - MARGIN.top - MARGIN.bottom;
 const BASELINE = MARGIN.top + PLOT_H;
 
-/** Couleurs des marques : l'accent pour ce qui atteint la valeur visée, un gris pour le reste. */
+/** Mark colors: the accent for what reaches the target value, a gray for the rest. */
 const ACCENT = "#fbbf24";
 const MUTED = "#64748b";
 
 export interface DiceOddsProps {
-  /** Expression du jet composé dans la palette (`2d20kh1 + 5`). Vide : rien à calculer. */
+  /** Expression of the roll built in the palette (`2d20kh1 + 5`). Empty: nothing to compute. */
   expression: string;
 }
 
 /**
- * Probabilités du jet composé : chaque total possible, et la chance d'atteindre une valeur (la CA
- * d'une cible, le DD d'une sauvegarde). Barres pour les petits jets, courbe lissée au-delà de 40
- * totaux. Calcul dans un Web Worker. Un tableau des valeurs double le graphique.
+ * Odds of the built roll: every possible total, and the chance to reach a value (a target's AC, a
+ * saving throw's DC). Bars for small rolls, a smooth curve beyond 40 totals. Computed in a Web
+ * Worker. A table of values backs up the chart.
  */
 export function DiceOdds({ expression }: DiceOddsProps) {
   const id = useId().replace(/:/g, "");
@@ -71,7 +71,7 @@ export function DiceOdds({ expression }: DiceOddsProps) {
   const goal = target.trim() === "" ? null : Number(target);
   const validGoal = goal !== null && Number.isInteger(goal) ? goal : null;
 
-  // Probabilité d'atteindre au moins chaque total, du plus grand au plus petit.
+  // Probability of reaching at least each total, from largest to smallest.
   const atLeast = useMemo(() => {
     const result = new Map<number, number>();
     if (!odds) return result;
@@ -88,17 +88,19 @@ export function DiceOdds({ expression }: DiceOddsProps) {
 
   return (
     <section
-      aria-labelledby={`${id}-titre`}
+      aria-labelledby={`${id}-title`}
       className="flex flex-col gap-3 rounded-2xl border border-slate-700 bg-slate-900 p-5 text-slate-50"
     >
-      <h2 id={`${id}-titre`} className="font-serif text-xl font-semibold">
-        Probabilités
+      <h2 id={`${id}-title`} className="font-serif text-xl font-semibold">
+        Odds
       </h2>
 
       {expression === "" ? (
-        <p className="text-sm text-slate-300">Choisissez des dés pour voir leurs probabilités.</p>
+        <p className="text-sm text-slate-300">Choose dice to see their odds.</p>
       ) : !odds ? (
-        <p className="text-sm text-slate-300">{computing ? "Calcul…" : "Calcul impossible."}</p>
+        <p className="text-sm text-slate-300">
+          {computing ? "Computing…" : "Cannot compute the odds."}
+        </p>
       ) : (
         <>
           <Chart
@@ -112,16 +114,16 @@ export function DiceOdds({ expression }: DiceOddsProps) {
 
           <div className="flex items-end gap-3">
             <div className="flex-1">
-              <label htmlFor={`${id}-cible`} className="block text-sm font-medium">
-                Atteindre au moins
+              <label htmlFor={`${id}-target`} className="block text-sm font-medium">
+                Reach at least
               </label>
               <input
-                id={`${id}-cible`}
+                id={`${id}-target`}
                 type="number"
                 inputMode="numeric"
                 step={1}
                 value={target}
-                placeholder="CA, DD…"
+                placeholder="AC, DC…"
                 onChange={(event) => setTarget(event.target.value)}
                 className="mt-1 w-full rounded-lg border border-slate-600 bg-slate-800 px-3 py-2 text-slate-50"
               />
@@ -129,7 +131,7 @@ export function DiceOdds({ expression }: DiceOddsProps) {
             <p aria-live="polite" className="min-w-24 pb-2 text-right">
               {chance === null ? null : (
                 <>
-                  <span className="sr-only">Chance d'atteindre {validGoal} : </span>
+                  <span className="sr-only">Chance to reach {validGoal}: </span>
                   <span className="font-serif text-2xl font-bold text-amber-300">
                     {formatChance(chance)}
                   </span>
@@ -140,30 +142,28 @@ export function DiceOdds({ expression }: DiceOddsProps) {
 
           {odds.exact ? null : (
             <p className="text-sm text-slate-300">
-              Jet trop grand pour un calcul exact : estimation par simulation.
+              Roll too large for an exact calculation: estimated by simulation.
             </p>
           )}
 
           <details onToggle={(event) => setTableOpen(event.currentTarget.open)}>
             <summary className="cursor-pointer text-sm text-amber-200 underline-offset-4 hover:underline">
-              Tableau des valeurs
+              Table of values
             </summary>
             {tableOpen ? (
               <div className="mt-2 max-h-64 overflow-y-auto rounded-lg bg-white text-slate-900">
                 <table className="w-full text-sm">
-                  <caption className="sr-only">
-                    Probabilités de chaque total de {expression}
-                  </caption>
+                  <caption className="sr-only">Odds of each total of {expression}</caption>
                   <thead className="sticky top-0 bg-slate-100">
                     <tr>
                       <th scope="col" className="px-2 py-1 text-left">
                         Total
                       </th>
                       <th scope="col" className="px-2 py-1 text-right">
-                        Probabilité
+                        Probability
                       </th>
                       <th scope="col" className="px-2 py-1 text-right">
-                        Au moins ce total
+                        At least this total
                       </th>
                     </tr>
                   </thead>
@@ -199,7 +199,7 @@ interface ChartProps {
   atLeast: Map<number, number>;
 }
 
-/** Barre aux coins du haut arrondis (4px), carrée sur la ligne de base. */
+/** Bar with rounded top corners (4px), square on the baseline. */
 function barPath(x: number, width: number, top: number): string {
   const r = Math.min(4, width / 2, BASELINE - top);
   return `M${x},${BASELINE}V${top + r}Q${x},${top} ${x + r},${top}H${x + width - r}Q${x + width},${top} ${x + width},${top + r}V${BASELINE}Z`;
@@ -232,7 +232,7 @@ function Chart({ id, odds, goal, hover, onHover, atLeast }: ChartProps) {
           fill={reached(value) ? ACCENT : MUTED}
           opacity={hover === null || hover === value ? 1 : 0.55}
         />
-        {/* Zone de survol plus large que la barre : toute la hauteur de sa colonne. */}
+        {/* Hover area wider than the bar: the full height of its column. */}
         <rect
           x={slotX(i)}
           y={MARGIN.top}
@@ -251,7 +251,7 @@ function Chart({ id, odds, goal, hover, onHover, atLeast }: ChartProps) {
     const area = `${line}L${x(max)},${BASELINE}L${x(min)},${BASELINE}Z`;
     if (goal !== null && goal > min && goal <= max) goalX = x(goal - 0.5);
     if (hovered) hoverX = x(hovered.value);
-    const clip = `${id}-atteint`;
+    const clip = `${id}-reached`;
     marks = (
       <>
         <clipPath id={clip}>
@@ -299,17 +299,17 @@ function Chart({ id, odds, goal, hover, onHover, atLeast }: ChartProps) {
   }
 
   return (
-    // Une bande en haut accueille l'info-bulle, pour qu'elle ne couvre ni le titre ni la courbe.
+    // A band at the top holds the tooltip, so it covers neither the heading nor the curve.
     <div className="relative pt-7">
       <svg
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
         className="block w-full"
         role="img"
-        aria-label={`Probabilité de chaque total, de ${min} à ${max}. Détail dans le tableau des valeurs.`}
+        aria-label={`Probability of each total, from ${min} to ${max}. Details in the table of values.`}
         onPointerMove={onPointerMove}
         onPointerLeave={() => onHover(null)}
       >
-        {/* Ligne du haut (probabilité la plus forte) et ligne de base : fines et discrètes. */}
+        {/* Top line (highest probability) and baseline: thin and subtle. */}
         <line
           x1={MARGIN.left}
           x2={WIDTH - MARGIN.right}
@@ -378,10 +378,10 @@ function Chart({ id, odds, goal, hover, onHover, atLeast }: ChartProps) {
           className="pointer-events-none absolute top-0 max-w-full -translate-x-1/2 whitespace-nowrap rounded-md bg-slate-50 px-2 py-1 text-xs text-slate-900 shadow"
           style={{ left: `${Math.min(80, Math.max(20, (hoverX / WIDTH) * 100))}%` }}
         >
-          <strong>{hovered.value}</strong> : {formatChance(hovered.probability)}
+          <strong>{hovered.value}</strong>: {formatChance(hovered.probability)}
           <span className="text-slate-600">
             {" "}
-            · au moins : {formatChance(atLeast.get(hovered.value) ?? 0)}
+            · at least: {formatChance(atLeast.get(hovered.value) ?? 0)}
           </span>
         </div>
       ) : null}

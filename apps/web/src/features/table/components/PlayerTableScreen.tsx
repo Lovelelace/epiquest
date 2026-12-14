@@ -6,10 +6,10 @@ import { describeChanges } from "../announcements";
 import { useTableConnection } from "../use-table-connection";
 import { PlayerTable } from "./PlayerTable";
 
-/** Nombre d'annonces gardées dans la zone `aria-live`. */
+/** Number of announcements kept in the `aria-live` region. */
 const MAX_ANNOUNCEMENTS = 5;
 
-/** Vue joueurs branchée sur le serveur : salle `players` de la campagne, et ses jets de dés. */
+/** Player view connected to the server: the campaign's `players` room, and its dice rolls. */
 export function PlayerTableScreen({ campaignId, userId }: { campaignId: string; userId: string }) {
   const { status, refusal, snapshot, send } = useTableConnection({
     campaignId,

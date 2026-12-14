@@ -18,7 +18,7 @@ interface ReferenceCharacter {
   levels: Record<string, ReferenceLevel>;
 }
 
-// Le JSON importé a des chaînes larges ("heavy" devient string) : son format est décrit dans le README.
+// Imported JSON has widened strings ("heavy" becomes string): its format is described in the README.
 const references = [
   humanFighter,
   highElfWizard,
@@ -26,8 +26,8 @@ const references = [
   lightfootHalflingRogue,
 ] as unknown as ReferenceCharacter[];
 
-describe("personnages de référence", () => {
-  it("couvre 4 personnages de classes et d'espèces différentes, dont un lanceur de sorts", () => {
+describe("reference characters", () => {
+  it("covers 4 characters of different classes and species, including a spellcaster", () => {
     expect(references).toHaveLength(4);
     const levels = references.flatMap((reference) => Object.values(reference.levels));
     expect(new Set(levels.map((level) => level.build.classData.index)).size).toBe(4);
@@ -38,9 +38,9 @@ describe("personnages de référence", () => {
   describe.each(references.map((reference) => [reference.name, reference] as const))(
     "%s",
     (_name, reference) => {
-      it.each(["1", "5"])("donne la fiche calculée à la main au niveau %s", (level) => {
+      it.each(["1", "5"])("produces the hand-calculated sheet at level %s", (level) => {
         const entry = reference.levels[level];
-        expect(entry, `niveau ${level} absent de ${reference.id}`).toBeDefined();
+        expect(entry, `level ${level} missing from ${reference.id}`).toBeDefined();
         expect(entry?.handCalculation.length).toBeGreaterThan(0);
         expect(deriveStatistics(entry!.build)).toEqual(entry!.expected);
       });

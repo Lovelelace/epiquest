@@ -16,17 +16,17 @@ type Size = NonNullable<NewSrdSpecies["size"]>;
 
 const SIZES: readonly Size[] = ["tiny", "small", "medium", "large", "huge", "gargantuan"];
 
-/** Assemble les paragraphes de la source, séparés par une ligne vide. */
+/** Joins the source paragraphs, separated by a blank line. */
 export function joinParagraphs(text: string | string[] | null | undefined): string {
   if (text == null) return "";
   return typeof text === "string" ? text : text.join("\n\n");
 }
 
-/** Convertit une taille de la source (« Medium ») vers l'enum de la base. */
+/** Converts a source size ("Medium") to the database enum. */
 export function toSize(size: string): Size {
   const normalized = size.toLowerCase();
   const match = SIZES.find((candidate) => candidate === normalized);
-  if (!match) throw new Error(`Taille inconnue dans le SRD : « ${size} »`);
+  if (!match) throw new Error(`Unknown size in the SRD: "${size}"`);
   return match;
 }
 
@@ -38,7 +38,7 @@ export function mapRace(race: Entry<"races">): NewSrdSpecies {
   return { ...base(race, ""), size: toSize(race.size), speed: race.speed };
 }
 
-/** Une sous-espèce garde la taille et la vitesse de son espèce parente : colonnes laissées vides. */
+/** A subspecies keeps the size and speed of its parent species: columns left empty. */
 export function mapSubrace(subrace: Entry<"subraces">, parentId: string): NewSrdSpecies {
   return { ...base(subrace, joinParagraphs(subrace.desc)), parentId };
 }
@@ -87,7 +87,7 @@ export function mapMagicItem(item: Entry<"magicItems">): NewSrdItem {
 
 export function mapMonster(monster: Entry<"monsters">): NewSrdMonster {
   const [armorClass] = monster.armor_class;
-  if (!armorClass) throw new Error(`Classe d'armure manquante : ${monster.index}`);
+  if (!armorClass) throw new Error(`Missing armor class: ${monster.index}`);
   return {
     ...base(monster, joinParagraphs(monster.desc)),
     size: toSize(monster.size),

@@ -1,4 +1,4 @@
-/** Gain moyen d'un dé de vie, arrondi au supérieur : (d / 2) + 1. */
+/** Average gain of a hit die, rounded up: (d / 2) + 1. */
 export function averageHitDieGain(hitDie: number): number {
   return hitDie / 2 + 1;
 }
@@ -7,25 +7,25 @@ export interface HitPointInput {
   level: number;
   hitDie: number;
   constitutionModifier: number;
-  /** Résultat du dé de vie pour chaque niveau après le premier. */
+  /** Hit die result for each level after the first. */
   gains: readonly number[];
   bonusPerLevel: number;
 }
 
 /**
- * PV maximum : dé de vie maximal au niveau 1, puis le gain de chaque niveau,
- * plus le modificateur de Constitution et le bonus d'espèce à chaque niveau.
+ * Maximum HP: maximum hit die at level 1, then the gain of each level,
+ * plus the Constitution modifier and the species bonus at each level.
  */
 export function hitPointMaximum(input: HitPointInput): number {
   const { level, hitDie, constitutionModifier, gains, bonusPerLevel } = input;
   if (gains.length !== level - 1) {
     throw new RangeError(
-      `Gains de PV invalides : ${gains.length} valeurs pour le niveau ${level} (attendu : ${level - 1})`,
+      `Invalid HP gains: ${gains.length} values for level ${level} (expected: ${level - 1})`,
     );
   }
   for (const gain of gains) {
     if (!Number.isInteger(gain) || gain < 1 || gain > hitDie) {
-      throw new RangeError(`Gain de PV invalide : ${gain} (attendu : entier de 1 à ${hitDie})`);
+      throw new RangeError(`Invalid HP gain: ${gain} (expected: integer from 1 to ${hitDie})`);
     }
   }
   const dice = hitDie + gains.reduce((total, gain) => total + gain, 0);

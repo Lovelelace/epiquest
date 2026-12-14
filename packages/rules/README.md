@@ -1,31 +1,31 @@
 # @epiquest/rules
 
-Moteur de règles partagé par le serveur, le web et le mobile. Uniquement des fonctions pures : pas de réseau, de base de données, d'horloge ni d'aléatoire propre, l'aléatoire étant toujours injecté (voir `specs/01-architecture.md`, ARCH-08 à ARCH-10).
+Rules engine shared by the server, the web app and the mobile app. Pure functions only: no network, database, clock or randomness of its own; randomness is always injected (see `specs/01-architecture.md`, ARCH-08 to ARCH-10).
 
-## API publique
+## Public API
 
-Tout passe par `src/index.ts`.
+Everything goes through `src/index.ts`.
 
-- **Caractéristiques** : `abilityModifier`, `proficiencyBonus`.
-- **Personnage** (`src/character/`) : `deriveStatistics(build)` calcule toutes les statistiques dérivées d'un personnage dont les choix sont déjà résolus avec les données SRD (`CharacterBuild`). Chaque statistique a aussi sa propre fonction : `finalAbilityScores`, `abilityModifiers`, `savingThrows`, `skillModifiers`, `armorClass`, `hitPointMaximum`, `averageHitDieGain`, `spellSlots`, `spellcastingStatistics`, `carryingStatus`, `speed`.
-- **Validation** : `validateCharacterChoices(choices, rules)` renvoie la liste des erreurs (`code` stable, `message` en français, `path` du champ) ; vide si les choix sont valides. `CreationRules` décrit ce que la classe, l'espèce et l'historique autorisent. Le serveur l'applique avant d'enregistrer (il fait autorité), l'assistant web l'utilise pour guider le joueur.
+- **Abilities**: `abilityModifier`, `proficiencyBonus`.
+- **Character** (`src/character/`): `deriveStatistics(build)` computes every derived statistic of a character whose choices are already resolved against the SRD data (`CharacterBuild`). Each statistic also has its own function: `finalAbilityScores`, `abilityModifiers`, `savingThrows`, `skillModifiers`, `armorClass`, `hitPointMaximum`, `averageHitDieGain`, `spellSlots`, `spellcastingStatistics`, `carryingStatus`, `speed`.
+- **Validation**: `validateCharacterChoices(choices, rules)` returns the list of errors (stable `code`, English `message`, field `path`); empty if the choices are valid. `CreationRules` describes what the class, species and background allow. The server applies it before saving (it is authoritative); the web wizard uses it to guide the player.
 
-- **Dés** (`src/dice/`) : `parseDiceExpression(texte)` analyse la notation (`2d6 + 3`, `(1d6 + 2) * 2`, `2d20kh1`, `4d6kh3`, `2d6ro2`…) et renvoie son arbre, ou lève une `DiceSyntaxError` avec un `code` stable et la position de l'erreur. `formatDiceExpression(arbre)` en donne la forme canonique. `rollDice(texte, rollDie)` lance un jet complet et renvoie le total, le détail de chaque dé et un texte lisible (`2d6 [3, 5] + 3 = 11`). `diceProbabilities(arbre)` calcule, sans lancer de dés, le minimum, le maximum, la moyenne, la probabilité de chaque résultat et la probabilité d'échec (division par zéro) ; au-delà d'un budget de calcul, le résultat vient d'une simulation (`exact: false`). `probabilityAtLeast(probabilités, valeur)` donne la chance d'atteindre une valeur ou plus (toucher une CA, réussir contre un DD). Le tirage d'un dé est le type `RollDie`, toujours injecté : `createSeededRandom(graine)` et `createSequenceRandom(valeurs)` fournissent des tirages prévisibles pour les tests ; le serveur fournit le tirage sûr. La notation, la grammaire et les codes d'erreur sont décrits dans [docs/technique/des.md](../../docs/technique/des.md).
+- **Dice** (`src/dice/`): `parseDiceExpression(text)` parses the notation (`2d6 + 3`, `(1d6 + 2) * 2`, `2d20kh1`, `4d6kh3`, `2d6ro2`…) and returns its tree, or throws a `DiceSyntaxError` with a stable `code` and the position of the error. `formatDiceExpression(tree)` gives its canonical form. `rollDice(text, rollDie)` makes a full roll and returns the total, the detail of each die and a readable text (`2d6 [3, 5] + 3 = 11`). `diceProbabilities(tree)` computes, without rolling any dice, the minimum, the maximum, the mean, the probability of each result and the probability of failure (division by zero); beyond a computation budget, the result comes from a simulation (`exact: false`). `probabilityAtLeast(probabilities, value)` gives the chance of reaching a value or more (hitting an AC, succeeding against a DC). A die roll is the `RollDie` type, always injected: `createSeededRandom(seed)` and `createSequenceRandom(values)` provide predictable rolls for tests; the server provides the secure roll. The notation, the grammar and the error codes are described in [docs/technical/dice.md](../../docs/technical/dice.md).
 
-- **Carte** (`src/map/`) : murs sur les bords des cases d'une grille carrée (ADR 0004). `wallOnSide(case, côté)` donne le mur d'un côté de case sous sa forme unique, `isInteriorWall(mur, taille)` refuse les murs du pourtour, `cellsAlongWall(mur)` donne les deux cases qu'il sépare, `isMoveBlocked(murs, taille, départ, arrivée)` dit si les murs empêchent un déplacement (pas vers une case voisine à travers un mur, ou aucun chemin pour un déplacement plus long).
+- **Map** (`src/map/`): walls on the edges of the cells of a square grid (ADR 0004). `wallOnSide(cell, side)` gives the wall on one side of a cell in its unique form, `isInteriorWall(wall, size)` rejects walls on the border, `cellsAlongWall(wall)` gives the two cells it separates, `isMoveBlocked(walls, size, from, to)` tells whether walls prevent a move (a step to a neighboring cell through a wall, or no path at all for a longer move).
 
-Le serveur traduit les données SRD de la base en `ClassData`, `SpeciesData` et `ArmorData` avant d'appeler le moteur. Le moteur ne connaît pas la base.
+The server translates the SRD data from the database into `ClassData`, `SpeciesData` and `ArmorData` before calling the engine. The engine does not know about the database.
 
-## Règles appliquées
+## Rules applied
 
-| Statistique         | Règle                                                                                                   |
-| ------------------- | ------------------------------------------------------------------------------------------------------- |
-| Classe d'armure     | Meilleure formule de base (sans armure, armure, défense sans armure), puis bouclier +2 et bonus         |
-| Armure              | Légère : toute la Dex. Intermédiaire : Dex plafonnée. Lourde : Dex ignorée, -10 pieds sans la Force     |
-| Points de vie       | Dé maximal au niveau 1, puis jet ou moyenne (`d/2 + 1`), + Con et bonus d'espèce à chaque niveau        |
-| Emplacements        | Table du lanceur complet ; demi-lanceur à `ceil(niveau / 2)` dès le niveau 2 ; magie de pacte à part    |
-| Encombrement        | Règle optionnelle : > 5 × For encombré (-10), > 10 × For lourdement (-20), > 15 × For vitesse à 5 pieds |
-| DD et attaque sorts | 8 + maîtrise + modificateur, et maîtrise + modificateur                                                 |
+| Statistic            | Rule                                                                                                   |
+| -------------------- | ------------------------------------------------------------------------------------------------------ |
+| Armor Class          | Best base formula (unarmored, armor, Unarmored Defense), then shield +2 and bonuses                    |
+| Armor                | Light: full Dex. Medium: capped Dex. Heavy: Dex ignored, -10 feet without the required Strength        |
+| Hit points           | Maximum die at level 1, then roll or average (`d/2 + 1`), + Con and species bonus at each level        |
+| Spell slots          | Full caster table; half caster at `ceil(level / 2)` from level 2; Pact Magic handled separately        |
+| Encumbrance          | Variant rule: > 5 × Str encumbered (-10), > 10 × Str heavily (-20), > 15 × Str speed reduced to 5 feet |
+| Spell save DC/attack | 8 + proficiency + modifier, and proficiency + modifier                                                 |
 
 ## Tests
 

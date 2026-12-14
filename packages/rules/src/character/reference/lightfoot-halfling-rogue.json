@@ -1,7 +1,7 @@
 {
-  "$comment": "Personnage de référence calculé à la main (SRD 5.1). Voir README du dossier.",
+  "$comment": "Reference character calculated by hand (SRD 5.1). See the folder README.",
   "id": "lightfoot-halfling-rogue",
-  "name": "Halfelin pied-léger roublard (acolyte)",
+  "name": "Lightfoot halfling rogue (acolyte)",
   "levels": {
     "1": {
       "build": {
@@ -60,12 +60,12 @@
         "carriedWeight": 25
       },
       "handCalculation": [
-        "Caractéristiques : base 8/15/14/12/10/13, halfelin Dex +2, pied-léger Cha +1 → 8/17/14/12/10/14, modificateurs -1/+3/+2/+1/+0/+2.",
-        "CA : armure de cuir 11 + Dex 3 = 14.",
-        "PV : d8 max 8 + Con 2 = 10.",
-        "Sauvegardes Dex +5, Int +3.",
-        "Compétences : expertise Discrétion 3 + 4 = +7 et Perception 0 + 4 = +4 ; Acrobaties +5, Escamotage +5, Perspicacité +2, Religion +3. Perception passive 14.",
-        "Charge 25 lb, capacité 8 × 15 = 120, encombré au-delà de 40 : non."
+        "Ability scores: base 8/15/14/12/10/13, halfling Dex +2, lightfoot Cha +1 → 8/17/14/12/10/14, modifiers -1/+3/+2/+1/+0/+2.",
+        "AC: leather armor 11 + Dex 3 = 14.",
+        "HP: d8 max 8 + Con 2 = 10.",
+        "Saving throws Dex +5, Int +3.",
+        "Skills: Expertise in Stealth 3 + 4 = +7 and Perception 0 + 4 = +4; Acrobatics +5, Sleight of Hand +5, Insight +2, Religion +3. Passive Perception 14.",
+        "Load 25 lb, capacity 8 × 15 = 120, encumbered above 40: no."
       ],
       "expected": {
         "level": 1,
@@ -266,11 +266,11 @@
         "carriedWeight": 25
       },
       "handCalculation": [
-        "Augmentation au niveau 4 : Dex +2 → 19 (+4). Maîtrise +3.",
-        "CA : 11 + 4 = 15. Initiative +4.",
-        "PV : 10 + 4 × (moyenne d8 5 + Con 2) = 10 + 28 = 38.",
-        "Sauvegardes Dex +7, Int +4.",
-        "Compétences : Discrétion 4 + 6 = +10, Perception 0 + 6 = +6, Acrobaties +7, Escamotage +7, Perspicacité +3, Religion +4. Perception passive 16."
+        "Level 4 increase: Dex +2 → 19 (+4). Proficiency +3.",
+        "AC: 11 + 4 = 15. Initiative +4.",
+        "HP: 10 + 4 × (d8 average 5 + Con 2) = 10 + 28 = 38.",
+        "Saving throws Dex +7, Int +4.",
+        "Skills: Stealth 4 + 6 = +10, Perception 0 + 6 = +6, Acrobatics +7, Sleight of Hand +7, Insight +3, Religion +4. Passive Perception 16."
       ],
       "expected": {
         "level": 5,

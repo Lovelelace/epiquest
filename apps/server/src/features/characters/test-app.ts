@@ -14,7 +14,7 @@ export interface TestApp {
   close: () => Promise<void>;
 }
 
-/** Application de test : base PGlite migrée, SRD complet importé, module des personnages. */
+/** Test application: migrated PGlite database, full SRD imported, characters module. */
 export async function createTestApp(
   rollDie: (sides: number) => number = () => 4,
 ): Promise<TestApp> {

@@ -9,8 +9,8 @@ import { parseOrReject } from "../../shared/validation/parse-or-reject.js";
 import { CreationRulesService } from "./creation-rules.service.js";
 import { DraftsService } from "./drafts.service.js";
 
-// TODO(#27): vérifier que le brouillon appartient à l'utilisateur quand l'authentification existera (SEC-07).
-/** Brouillons de l'assistant de création, sauvegardés à chaque étape. */
+// TODO(#27): check that the draft belongs to the user once authentication exists (SEC-07).
+/** Creation wizard drafts, saved at every step. */
 @Controller("character-drafts")
 export class DraftsController {
   constructor(
@@ -33,18 +33,18 @@ export class DraftsController {
   update(@Param("id", ParseUUIDPipe) id: string, @Body() body: unknown): Promise<CharacterDraft> {
     return this.drafts.update(
       id,
-      parseOrReject(characterDraftUpdateSchema, body, "Brouillon invalide."),
+      parseOrReject(characterDraftUpdateSchema, body, "Invalid draft."),
     );
   }
 
-  /** Tirage des caractéristiques (4d6, garder les 3 meilleurs), une seule fois par brouillon. */
+  /** Ability score roll (4d6, keep the 3 highest), only once per draft. */
   @Post(":id/ability-rolls")
   @HttpCode(201)
   rollAbilities(@Param("id", ParseUUIDPipe) id: string): Promise<CharacterDraft> {
     return this.drafts.rollAbilities(id);
   }
 
-  /** Ce que l'origine choisie autorise : bonus, compétences, sous-classes, sorts, équipement. */
+  /** What the chosen origin allows: bonuses, skills, subclasses, spells, equipment. */
   @Get(":id/options")
   async options(@Param("id", ParseUUIDPipe) id: string): Promise<CreationOptions> {
     const draft = await this.drafts.get(id);
