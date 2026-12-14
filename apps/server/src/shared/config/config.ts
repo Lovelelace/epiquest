@@ -5,6 +5,11 @@ export interface AppConfig {
   /** Origine autorisée pour les appels du client web (CORS HTTP et Socket.IO). */
   webOrigin: string;
   databaseUrl: string;
+  /**
+   * Cookie de session avec l'attribut `Secure` (SEC-05). Toujours vrai, sauf si
+   * `COOKIE_INSECURE=true` pour le développement local en HTTP.
+   */
+  secureCookies: boolean;
 }
 
 /** Lit la configuration depuis les variables d'environnement et échoue clairement si elle est invalide. */
@@ -17,5 +22,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     port,
     webOrigin: env.WEB_ORIGIN ?? "http://localhost:3001",
     databaseUrl: getDatabaseUrl(env),
+    secureCookies: env.COOKIE_INSECURE !== "true",
   };
 }

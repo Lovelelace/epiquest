@@ -9,7 +9,13 @@ describe("loadConfig", () => {
       port: 3000,
       webOrigin: "http://localhost:3001",
       databaseUrl: DATABASE_URL,
+      secureCookies: true,
     });
+  });
+
+  it("n'enlève l'attribut Secure du cookie de session que sur demande explicite", () => {
+    expect(loadConfig({ DATABASE_URL, COOKIE_INSECURE: "true" }).secureCookies).toBe(false);
+    expect(loadConfig({ DATABASE_URL, COOKIE_INSECURE: "1" }).secureCookies).toBe(true);
   });
 
   it("refuse un port invalide", () => {
