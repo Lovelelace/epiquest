@@ -9,6 +9,7 @@ permissions sont calculés et vérifiés ici (règles SEC-01 à SEC-03).
 ```text
 src/
 ├── features/          un dossier par feature (voir features/README.md)
+│   ├── auth/          comptes, sessions en cookie et limite de tentatives (/auth/...)
 │   ├── dice/          jets de dés libres, lancés par le serveur, et leur historique (/dice/rolls)
 │   ├── srd/           consultation des données du SRD (GET /srd/...)
 │   └── table/         synchronisation MJ / joueurs : salles Socket.IO, projection pour les joueurs
@@ -31,7 +32,8 @@ src/
 | `pnpm --filter @epiquest/server start`        | Lance la version compilée                                                   |
 | `pnpm --filter @epiquest/server measure:sync` | Mesure le délai de synchronisation (voir `docs/mesures/synchronisation.md`) |
 
-Variables d'environnement : `PORT`, `DATABASE_URL`, `WEB_ORIGIN` (voir `.env.example`).
+Variables d'environnement : `PORT`, `DATABASE_URL`, `WEB_ORIGIN`, `COOKIE_INSECURE` (voir
+`.env.example`).
 
 ## Routes
 
@@ -41,6 +43,24 @@ Les réponses sont validées par les contrats de `@epiquest/schemas`. Les erreur
 ### `GET /health`
 
 Répond `{ "status": "ok" }`.
+
+### Comptes et sessions
+
+Choix détaillés dans l'ADR 0005. Contrats : `registerRequestSchema`, `loginRequestSchema` et
+`accountSchema` dans `@epiquest/schemas`.
+
+| Route                 | Rôle                                                                  |
+| --------------------- | --------------------------------------------------------------------- |
+| `POST /auth/register` | Crée un compte `{ email, displayName, password }` et ouvre sa session |
+| `POST /auth/login`    | Ouvre une session `{ email, password }`                               |
+| `POST /auth/logout`   | Ferme la session et efface le cookie (`204`, même sans session)       |
+| `GET /auth/me`        | Compte de la session ouverte `{ id, email, displayName }`, ou `401`   |
+
+La session tient dans le cookie `epiquest_session` (`HttpOnly`, `Secure`, `SameSite=Lax`,
+30 jours) : le web appelle l'API avec `credentials: "include"`. Erreurs : `INVALID_CREDENTIALS`
+(`401`, même réponse pour une adresse inconnue), `UNAUTHENTICATED` (`401`), `EMAIL_TAKEN`
+(`409`), `TOO_MANY_ATTEMPTS` (`429`, avec `Retry-After`) au-delà de 10 connexions par adresse
+e-mail ou 30 par IP en 15 minutes, ou de 5 inscriptions par IP en une heure.
 
 ### Consultation du SRD
 

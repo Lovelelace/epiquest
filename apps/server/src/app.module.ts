@@ -1,4 +1,5 @@
 import { Module } from "@nestjs/common";
+import { AuthModule } from "./features/auth/auth.module.js";
 import { CharactersModule } from "./features/characters/characters.module.js";
 import { DiceModule } from "./features/dice/dice.module.js";
 import { SrdModule } from "./features/srd/srd.module.js";
@@ -17,6 +18,7 @@ import { RealtimeModule } from "./shared/realtime/realtime.module.js";
     RealtimeModule,
     RandomModule,
     // Modules des features : un par dossier de src/features/
+    AuthModule,
     SrdModule,
     CharactersModule,
     TableModule,
