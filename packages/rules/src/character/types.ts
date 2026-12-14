@@ -1,10 +1,10 @@
 import type { Ability } from "../abilities.js";
 import type { Skill } from "./skills.js";
 
-/** Valeur de chacune des six caractéristiques. */
+/** Score of each of the six abilities. */
 export type AbilityScores = Record<Ability, number>;
 
-/** Origine d'un bonus de caractéristique, pour l'afficher et le valider. */
+/** Origin of an ability bonus, to display and validate it. */
 export type AbilityBonusSource = "species" | "background" | "ability-score-improvement";
 
 export interface AbilityBonus {
@@ -13,18 +13,18 @@ export interface AbilityBonus {
   source: AbilityBonusSource;
 }
 
-/** Données SRD d'une armure, réduites à ce que le moteur utilise. */
+/** SRD data of an armor, reduced to what the engine uses. */
 export interface ArmorData {
   category: "light" | "medium" | "heavy";
   baseArmorClass: number;
-  /** Plafond du modificateur de Dextérité ajouté à la CA, `null` si aucun plafond. */
+  /** Cap on the Dexterity modifier added to AC, `null` if uncapped. */
   dexterityCap: number | null;
-  /** Force minimale pour porter l'armure sans perdre de vitesse, `null` si aucune. */
+  /** Minimum Strength to wear the armor without losing speed, `null` if none. */
   strengthRequirement: number | null;
   hasStealthDisadvantage: boolean;
 }
 
-/** Défense sans armure d'une classe (barbare : Constitution, moine : Sagesse). */
+/** Unarmored Defense of a class (barbarian: Constitution, monk: Wisdom). */
 export interface UnarmoredDefense {
   ability: Ability;
   allowsShield: boolean;
@@ -43,18 +43,18 @@ export interface ClassData {
 export interface SpeciesData {
   index: string;
   speed: number;
-  /** PV supplémentaires par niveau (Robustesse naine). */
+  /** Extra HP per level (Dwarven Toughness). */
   hitPointBonusPerLevel: number;
 }
 
-/** Bonus de CA hors armure et bouclier (style de combat Défense, objet magique…). */
+/** AC bonus outside armor and shield (Defense fighting style, magic item…). */
 export interface ArmorClassBonus {
   source: string;
   amount: number;
   requiresArmor: boolean;
 }
 
-/** Personnage dont les choix sont résolus avec les données SRD : entrée du moteur. */
+/** Character whose choices are resolved against the SRD data: engine input. */
 export interface CharacterBuild {
   level: number;
   classData: ClassData;
@@ -63,11 +63,11 @@ export interface CharacterBuild {
   abilityBonuses: readonly AbilityBonus[];
   skillProficiencies: readonly Skill[];
   skillExpertise: readonly Skill[];
-  /** Résultat du dé de vie (jet ou moyenne) pour chaque niveau après le premier. */
+  /** Hit die result (roll or average) for each level after the first. */
   hitPointGains: readonly number[];
   armor: ArmorData | null;
   hasShield: boolean;
   armorClassBonuses: readonly ArmorClassBonus[];
-  /** Poids total porté, en livres. */
+  /** Total carried weight, in pounds. */
   carriedWeight: number;
 }

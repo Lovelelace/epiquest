@@ -1,16 +1,16 @@
 /**
- * Tirage d'un dé à `sides` faces : renvoie un entier de 1 à `sides`.
+ * Roll of a die with `sides` faces: returns an integer from 1 to `sides`.
  *
- * Il est toujours passé en paramètre (ARCH-10) : le serveur fournit un tirage sûr
- * (`crypto.randomInt`, SEC-02), les tests un tirage prévisible.
+ * It is always passed as a parameter (ARCH-10): the server provides a secure roll
+ * (`crypto.randomInt`, SEC-02), tests a predictable one.
  */
 export type RollDie = (sides: number) => number;
 
 /**
- * Source déterministe : la même graine (seed) donne toujours la même suite de résultats.
- * Pour les tests et les démonstrations, jamais pour les vrais jets : elle est prévisible.
+ * Deterministic source: the same seed always gives the same sequence of results.
+ * For tests and demos, never for real rolls: it is predictable.
  *
- * Générateur Mulberry32 : rapide, 32 bits, répartition suffisante pour des dés.
+ * Mulberry32 generator: fast, 32-bit, distribution good enough for dice.
  */
 export function createSeededRandom(seed: number): RollDie {
   let state = seed >>> 0;
@@ -19,27 +19,27 @@ export function createSeededRandom(seed: number): RollDie {
     let t = state;
     t = Math.imul(t ^ (t >>> 15), t | 1);
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    const unit = ((t ^ (t >>> 14)) >>> 0) / 4_294_967_296; // dans [0, 1[
+    const unit = ((t ^ (t >>> 14)) >>> 0) / 4_294_967_296; // in [0, 1)
     return Math.floor(unit * sides) + 1;
   };
 }
 
 /**
- * Source scriptée : renvoie les valeurs données, dans l'ordre. Pour écrire des tests du type
- * « les dés tombent sur 3 puis 5 ».
+ * Scripted source: returns the given values, in order. For writing tests such as
+ * "the dice land on 3 then 5".
  *
- * @throws Error si les valeurs sont épuisées ou si une valeur est impossible pour le dé lancé.
+ * @throws Error if the values run out or if a value is impossible for the rolled die.
  */
 export function createSequenceRandom(values: readonly number[]): RollDie {
   let index = 0;
   return (sides) => {
     const value = values[index];
     if (value === undefined) {
-      throw new Error(`Source scriptée épuisée : ${values.length} valeurs déjà utilisées.`);
+      throw new Error(`Scripted source exhausted: ${values.length} values already used.`);
     }
     if (!Number.isInteger(value) || value < 1 || value > sides) {
       throw new Error(
-        `Valeur scriptée impossible : ${value} pour un dé à ${sides} faces (lancer n° ${index + 1}).`,
+        `Impossible scripted value: ${value} for a ${sides}-sided die (roll #${index + 1}).`,
       );
     }
     index += 1;

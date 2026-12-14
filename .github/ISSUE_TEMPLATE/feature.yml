@@ -1,23 +1,23 @@
-name: Fonctionnalité
-description: Proposer une fonctionnalité ou une tâche
+name: Feature
+description: Propose a feature or a task
 labels: [feat]
 body:
   - type: textarea
     id: goal
     attributes:
-      label: Objectif
-      description: Le besoin, du point de vue du MJ ou du joueur.
+      label: Goal
+      description: The need, from the GM's or the player's point of view.
     validations:
       required: true
   - type: textarea
     id: acceptance
     attributes:
-      label: Critères d'acceptation
+      label: Acceptance criteria
       placeholder: "- [ ] …"
     validations:
       required: true
   - type: textarea
     id: a11y
     attributes:
-      label: Accessibilité
-      description: Points d'attention clavier, lecteur d'écran, contrastes.
+      label: Accessibility
+      description: Keyboard, screen reader and contrast considerations.

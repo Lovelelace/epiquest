@@ -1,12 +1,13 @@
-# Décisions d'architecture (ADR)
+# Architecture decisions (ADR)
 
-Chaque décision structurante est consignée dans un fichier `NNNN-titre.md` : contexte, options
-envisagées, décision, conséquences. Une décision remplacée n'est pas supprimée : elle passe au
-statut « Remplacée par NNNN ».
+Each structural decision is recorded in an `NNNN-title.md` file: context, options considered,
+decision, consequences. A superseded decision is not deleted: its status becomes
+"Superseded by NNNN".
 
-| N°   | Décision                                                                                  | Statut   |
-| ---- | ----------------------------------------------------------------------------------------- | -------- |
-| 0001 | [Monorepo TypeScript avec moteur de règles partagé](0001-monorepo-typescript.md)          | Proposée |
-| 0002 | [Stack des applications et rangement du code par feature](0002-stack-des-applications.md) | Proposée |
-| 0003 | [Format des effets de jeu](0003-format-des-effets.md)                                     | Proposée |
-| 0004 | [Murs de la carte](0004-murs-de-la-carte.md)                                              | Proposée |
+| No.  | Decision                                                                      | Status   |
+| ---- | ----------------------------------------------------------------------------- | -------- |
+| 0001 | [TypeScript monorepo with a shared rules engine](0001-monorepo-typescript.md) | Proposed |
+| 0002 | [Application stack and organizing code by feature](0002-application-stack.md) | Proposed |
+| 0003 | [Game effects format](0003-effects-format.md)                                 | Proposed |
+| 0004 | [Map walls](0004-map-walls.md)                                                | Proposed |
+| 0005 | [Accounts and sessions](0005-accounts-and-sessions.md)                        | Proposed |

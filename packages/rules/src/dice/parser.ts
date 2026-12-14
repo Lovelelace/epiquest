@@ -11,30 +11,30 @@ import { tokenize, type Token } from "./tokenizer.js";
 
 const ALLOWED_DICE = DIE_SIZES.map((sides) => `d${sides}`).join(", ");
 
-const EXPECTED_OPERAND = "un nombre, un dé ou une parenthèse est attendu";
-const EXPECTED_OPERATOR = "un opérateur (+, -, * ou /) est attendu";
-const EXPECTED_OPERAND_NOT_NEGATION = `${EXPECTED_OPERAND} (pour une valeur négative, utilisez des parenthèses : « 2 * (-1) »)`;
+const EXPECTED_OPERAND = "expected a number, a die or a parenthesis";
+const EXPECTED_OPERATOR = "expected an operator (+, -, * or /)";
+const EXPECTED_OPERAND_NOT_NEGATION = `${EXPECTED_OPERAND} (for a negative value, use parentheses: "2 * (-1)")`;
 
 /**
- * Analyse une expression de dés et renvoie son arbre syntaxique.
+ * Parses a dice expression and returns its syntax tree.
  *
- * Grammaire, de la priorité la plus faible à la plus forte :
+ * Grammar, from lowest to highest precedence:
  *
  * ```text
  * expression = term { ("+" | "-") term }
  * term       = signed { ("*" | "/") signed }
- * signed     = [ "-" ] primary         le moins unaire n'est permis qu'en tête d'expression
- *                                      ou juste après « ( » : `-1d4`, `2 * (-1)`
+ * signed     = [ "-" ] primary         unary minus is only allowed at the start of an expression
+ *                                      or right after "(": `-1d4`, `2 * (-1)`
  * primary    = dice | number | "(" expression ")"
  * dice       = [ number ] "d" number [ reroll ] [ keep ]
- * reroll     = "ro" [ number ]            relancer une fois les dés de 1 à N (1 par défaut)
- * keep       = ("kh" | "kl") [ number ]   garder les plus hauts / les plus bas (1 par défaut)
+ * reroll     = "ro" [ number ]            reroll once the dice from 1 to N (1 by default)
+ * keep       = ("kh" | "kl") [ number ]   keep the highest / the lowest (1 by default)
  * ```
  *
- * Les opérations d'une même priorité se lisent de gauche à droite : `10 - 2 - 3` vaut
+ * Operations with the same precedence are read left to right: `10 - 2 - 3` is
  * `(10 - 2) - 3`.
  *
- * @throws DiceSyntaxError si l'expression est invalide, avec la position de l'erreur.
+ * @throws DiceSyntaxError if the expression is invalid, with the position of the error.
  */
 export function parseDiceExpression(input: string): DiceExpression {
   return new Parser(input).parse();
@@ -42,7 +42,7 @@ export function parseDiceExpression(input: string): DiceExpression {
 
 class Parser {
   private readonly tokens: Token[];
-  /** Dernier token de la liste, toujours de type « end ». */
+  /** Last token of the list, always of kind "end". */
   private readonly endToken: Token;
   private index = 0;
 
@@ -60,7 +60,7 @@ class Parser {
     if (next.kind === ")") {
       throw new DiceSyntaxError(
         "UNMATCHED_CLOSING_PARENTHESIS",
-        `Parenthèse fermante en trop en position ${next.span.start + 1}.`,
+        `Extra closing parenthesis at position ${next.span.start + 1}.`,
         next.span,
         { position: next.span.start + 1 },
       );
@@ -131,7 +131,7 @@ class Parser {
         }
         throw new DiceSyntaxError(
           "MISSING_CLOSING_PARENTHESIS",
-          `La parenthèse ouverte en position ${token.span.start + 1} n'est pas fermée.`,
+          `The parenthesis opened at position ${token.span.start + 1} is not closed.`,
           token.span,
           { position: token.span.start + 1 },
         );
@@ -155,7 +155,7 @@ class Parser {
       if (token.value > MAX_CONSTANT) {
         throw new DiceSyntaxError(
           "NUMBER_TOO_LARGE",
-          `Constante trop grande : ${token.value} (maximum ${MAX_CONSTANT}).`,
+          `Constant too large: ${token.value} (maximum ${MAX_CONSTANT}).`,
           token.span,
           { value: token.value, max: MAX_CONSTANT },
         );
@@ -165,10 +165,10 @@ class Parser {
 
     if (token.kind === "end") {
       const previous = this.tokens[this.index - 1];
-      const after = previous ? ` après « ${this.text(previous)} »` : "";
+      const after = previous ? ` after "${this.text(previous)}"` : "";
       throw new DiceSyntaxError(
         "UNEXPECTED_END",
-        `L'expression est incomplète : ${EXPECTED_OPERAND}${after}.`,
+        `The expression is incomplete: ${EXPECTED_OPERAND}${after}.`,
         token.span,
         previous ? { after: this.text(previous) } : {},
       );
@@ -191,13 +191,13 @@ class Parser {
     };
   }
 
-  /** Lit le nombre de faces après le « d » et vérifie le groupe de dés. */
+  /** Reads the number of sides after the "d" and checks the dice group. */
   private parseDice(count: number, dToken: Token, start: number, countToken?: Token): DiceNode {
     const sidesToken = this.peek();
     if (sidesToken.kind !== "number") {
       throw new DiceSyntaxError(
         "MISSING_DIE_SIZE",
-        `Il manque le nombre de faces après « d » en position ${dToken.span.start + 1}.`,
+        `Missing number of sides after "d" at position ${dToken.span.start + 1}.`,
         { start, end: dToken.span.end },
         { position: dToken.span.start + 1 },
       );
@@ -207,7 +207,7 @@ class Parser {
     if (countToken && count < 1) {
       throw new DiceSyntaxError(
         "INVALID_DICE_COUNT",
-        `Le nombre de dés doit être d'au moins 1 (position ${countToken.span.start + 1}).`,
+        `The number of dice must be at least 1 (position ${countToken.span.start + 1}).`,
         countToken.span,
         { count, position: countToken.span.start + 1 },
       );
@@ -215,7 +215,7 @@ class Parser {
     if (countToken && count > MAX_DICE_PER_GROUP) {
       throw new DiceSyntaxError(
         "TOO_MANY_DICE",
-        `Trop de dés : ${count} (maximum ${MAX_DICE_PER_GROUP} par groupe).`,
+        `Too many dice: ${count} (maximum ${MAX_DICE_PER_GROUP} per group).`,
         countToken.span,
         { count, max: MAX_DICE_PER_GROUP },
       );
@@ -225,7 +225,7 @@ class Parser {
     if (!isDieSize(sides)) {
       throw new DiceSyntaxError(
         "INVALID_DIE_SIZE",
-        `Le dé à ${sides} faces n'existe pas (position ${sidesToken.span.start + 1}). Dés autorisés : ${ALLOWED_DICE}.`,
+        `There is no ${sides}-sided die (position ${sidesToken.span.start + 1}). Allowed dice: ${ALLOWED_DICE}.`,
         sidesToken.span,
         { sides, allowed: ALLOWED_DICE, position: sidesToken.span.start + 1 },
       );
@@ -237,7 +237,7 @@ class Parser {
     if (keep && misplaced.kind === "ro") {
       throw this.unexpected(
         misplaced,
-        "« ro » s'écrit avant « kh » ou « kl », car on relance avant de garder (par exemple 2d20ro1kh1)",
+        '"ro" goes before "kh" or "kl", because rerolls happen before keeping (for example 2d20ro1kh1)',
       );
     }
     const end = keep?.span.end ?? reroll?.span.end ?? sidesToken.span.end;
@@ -251,7 +251,7 @@ class Parser {
     };
   }
 
-  /** reroll = "ro" [ number ] ; sans nombre, seuls les 1 sont relancés. */
+  /** reroll = "ro" [ number ]; without a number, only 1s are rerolled. */
   private parseReroll(sides: number): RerollModifier | undefined {
     const token = this.peek();
     if (token.kind !== "ro") {
@@ -270,7 +270,7 @@ class Parser {
     if (threshold < 1 || threshold >= sides) {
       throw new DiceSyntaxError(
         "INVALID_REROLL_THRESHOLD",
-        `Valeur de relance impossible : ${threshold} sur un dé à ${sides} faces (position ${thresholdToken.span.start + 1}). Elle doit aller de 1 à ${sides - 1}.`,
+        `Impossible reroll value: ${threshold} on a ${sides}-sided die (position ${thresholdToken.span.start + 1}). It must be from 1 to ${sides - 1}.`,
         span,
         { threshold, sides, position: thresholdToken.span.start + 1 },
       );
@@ -278,7 +278,7 @@ class Parser {
     return { threshold, span };
   }
 
-  /** keep = ("kh" | "kl") [ number ] ; sans nombre, un seul dé est gardé. */
+  /** keep = ("kh" | "kl") [ number ]; without a number, a single die is kept. */
   private parseKeep(diceCount: number): KeepModifier | undefined {
     const token = this.peek();
     if (token.kind !== "kh" && token.kind !== "kl") {
@@ -298,7 +298,7 @@ class Parser {
     if (keep < 1) {
       throw new DiceSyntaxError(
         "INVALID_KEEP_COUNT",
-        `Il faut garder au moins 1 dé (position ${countToken.span.start + 1}).`,
+        `At least 1 die must be kept (position ${countToken.span.start + 1}).`,
         span,
         { keep, dice: diceCount, position: countToken.span.start + 1 },
       );
@@ -306,7 +306,7 @@ class Parser {
     if (keep > diceCount) {
       throw new DiceSyntaxError(
         "INVALID_KEEP_COUNT",
-        `Impossible de garder ${keep} dés sur ${diceCount} lancé${diceCount > 1 ? "s" : ""} (position ${countToken.span.start + 1}).`,
+        `Cannot keep ${keep} dice out of ${diceCount} rolled (position ${countToken.span.start + 1}).`,
         span,
         { keep, dice: diceCount, position: countToken.span.start + 1 },
       );
@@ -319,7 +319,7 @@ class Parser {
     const position = token.span.start + 1;
     return new DiceSyntaxError(
       "UNEXPECTED_TOKEN",
-      `« ${text} » inattendu en position ${position} : ${expected}.`,
+      `Unexpected "${text}" at position ${position}: ${expected}.`,
       token.span,
       { token: text, position },
     );
@@ -335,7 +335,7 @@ class Parser {
     }
   }
 
-  /** Texte d'origine d'un token, tel que saisi (par exemple « D » plutôt que « d »). */
+  /** Original text of a token, as entered (for example "D" rather than "d"). */
   private text(token: Token): string {
     return this.input.slice(token.span.start, token.span.end);
   }

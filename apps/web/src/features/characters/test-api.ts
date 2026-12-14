@@ -2,7 +2,7 @@ import { EMPTY_DRAFT_CHOICES, type CharacterDraft } from "@epiquest/schemas";
 import { vi } from "vitest";
 import { TEST_CHARACTER } from "./test-character";
 
-/** Faux serveur pour les tests de l'assistant : brouillon en mémoire et quelques entrées du SRD. */
+/** Fake server for the wizard tests: in-memory draft and a few SRD entries. */
 export function mockApi(initial: Partial<CharacterDraft> = {}) {
   let draft: CharacterDraft = {
     id: "11111111-1111-4111-8111-111111111111",
@@ -111,7 +111,7 @@ export function mockApi(initial: Partial<CharacterDraft> = {}) {
       const advantage = request.mode === "advantage";
       const roll = {
         id: crypto.randomUUID(),
-        label: request.kind === "skill" && request.key === "arcana" ? "Arcanes" : "Initiative",
+        label: request.kind === "skill" && request.key === "arcana" ? "Arcana" : "Initiative",
         expression: advantage ? "2d20kh1 + 5" : "1d20 + 5",
         groups: isHidden
           ? []
@@ -143,8 +143,8 @@ export function mockApi(initial: Partial<CharacterDraft> = {}) {
         return json(
           {
             code: "LEVEL_UP_INVALID",
-            message: "Les choix du nouveau niveau ne respectent pas les règles.",
-            details: [{ code: "SUBCLASS_REQUIRED", message: "Choisissez une sous-classe." }],
+            message: "The new level's choices do not follow the rules.",
+            details: [{ code: "SUBCLASS_REQUIRED", message: "Choose a subclass." }],
           },
           422,
         );
@@ -156,7 +156,7 @@ export function mockApi(initial: Partial<CharacterDraft> = {}) {
       actions.push(action);
       if (action.type === "money")
         return json(
-          { code: "INSUFFICIENT_FUNDS", message: "La bourse ne contient pas assez d'argent." },
+          { code: "INSUFFICIENT_FUNDS", message: "The purse does not hold enough money." },
           422,
         );
       const current =
@@ -172,14 +172,14 @@ export function mockApi(initial: Partial<CharacterDraft> = {}) {
     if (first === "character-drafts" && third === "preview") {
       const violations = draft.choices.name
         ? []
-        : [{ code: "NAME_REQUIRED", message: "Donnez un nom à votre personnage.", path: "name" }];
+        : [{ code: "NAME_REQUIRED", message: "Give your character a name.", path: "name" }];
       return json({ violations, statistics: null });
     }
     if (first === "character-drafts" && third === "character") {
       return draft.choices.name
         ? json(TEST_CHARACTER, 201)
         : json(
-            { code: "CHARACTER_INVALID", message: "Le personnage ne respecte pas les règles." },
+            { code: "CHARACTER_INVALID", message: "The character does not follow the rules." },
             422,
           );
     }
@@ -219,7 +219,7 @@ export function mockApi(initial: Partial<CharacterDraft> = {}) {
       );
       return json({ ...(item as object), description: "Rules text.", data: details[third] ?? {} });
     }
-    return json({ code: "NOT_FOUND", message: "Introuvable" }, 404);
+    return json({ code: "NOT_FOUND", message: "Not found" }, 404);
   });
   vi.stubGlobal("fetch", fetchMock);
   return { fetchMock, current: () => draft, rollRequests, actions, levelUps };

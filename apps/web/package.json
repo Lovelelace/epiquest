@@ -2,7 +2,7 @@
   "name": "@epiquest/web",
   "version": "0.0.0",
   "private": true,
-  "description": "Client web : vue MJ, vue joueurs et gestion des personnages (Next.js)",
+  "description": "Web client: GM view, player view and character management (Next.js)",
   "type": "module",
   "scripts": {
     "build": "next build",

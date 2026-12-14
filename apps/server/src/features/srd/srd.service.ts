@@ -17,7 +17,7 @@ import { and, asc, count, desc, eq, ilike, or, sql, type SQL } from "drizzle-orm
 import { DATABASE } from "../../shared/database/database.module.js";
 import { SRD_ENTITIES } from "./srd-entities.js";
 
-/** Jeton d'injection de la base utilisée par la consultation du SRD (remplacée dans les tests). */
+/** Injection token for the database used to browse the SRD (replaced in tests). */
 export const SRD_DATABASE = Symbol("SRD_DATABASE");
 
 export const srdDatabaseProvider = {
@@ -26,7 +26,7 @@ export const srdDatabaseProvider = {
   useFactory: (connection: DatabaseConnection): SrdDatabase => connection.db,
 };
 
-/** Échappe les caractères spéciaux de LIKE pour une recherche par préfixe. */
+/** Escapes LIKE special characters for a prefix search. */
 function escapeLike(text: string): string {
   return text.replace(/[\\%_]/g, (character) => `\\${character}`);
 }
@@ -35,7 +35,7 @@ function escapeLike(text: string): string {
 export class SrdService {
   constructor(@Inject(SRD_DATABASE) private readonly db: SrdDatabase) {}
 
-  /** Liste paginée, filtrée et éventuellement triée par pertinence de la recherche. */
+  /** Paginated, filtered list, optionally sorted by search relevance. */
   async list<E extends SrdEntity>(
     entity: E,
     query: SrdListQuery,
@@ -68,18 +68,18 @@ export class SrdService {
       this.db.select({ total: count() }).from(table).where(where),
     ]);
 
-    // La réponse est validée par le contrat partagé avant d'être envoyée (DATA-05).
+    // The response is validated by the shared contract before being sent (DATA-05).
     const page = srdPageSchema(srdSummarySchemas[entity]).parse({
       items: rows,
       page: query.page,
       pageSize: query.pageSize,
       total: totals?.total ?? 0,
     });
-    // zod renvoie le type de l'union des entités : on le restreint à l'entité demandée.
+    // zod returns the type of the entity union: narrow it to the requested entity.
     return page as SrdPage<SrdSummary<E>>;
   }
 
-  /** Détail d'une entrée par son slug. */
+  /** Details of an entry by its slug. */
   async get<E extends SrdEntity>(entity: E, slug: string): Promise<SrdDetail<E>> {
     const { table, summary } = SRD_ENTITIES[entity];
     const [row] = await this.db
@@ -97,16 +97,16 @@ export class SrdService {
     if (!row) {
       throw new NotFoundException({
         code: "SRD_ENTRY_NOT_FOUND",
-        message: `Aucune entrée « ${slug} » dans ${entity}.`,
+        message: `No entry "${slug}" in ${entity}.`,
       });
     }
-    // Même restriction de type que pour les listes.
+    // Same type narrowing as for lists.
     return srdSummarySchemas[entity].extend(srdDetailExtension).parse(row) as SrdDetail<E>;
   }
 
   /**
-   * Toutes les entrées d'une entité avec leurs données complètes, sans pagination. Réservé aux
-   * autres features du serveur (assistant de création), qui ont besoin des données brutes.
+   * All entries of an entity with their full data, without pagination. Reserved for other
+   * server features (creation wizard) that need the raw data.
    */
   async listDetails<E extends SrdEntity>(
     entity: E,
@@ -119,17 +119,17 @@ export class SrdService {
       .from(table)
       .where(and(...config.filters(filters)))
       .orderBy(asc(table.name));
-    // `raw` est l'entrée source validée à l'import : un objet JSON.
+    // `raw` is the source entry validated at import: a JSON object.
     return rows as { slug: string; name: string; data: Record<string, unknown> }[];
   }
 
-  /** Version du SRD importée, ou 404 si l'import n'a jamais été lancé. */
+  /** Imported SRD version, or 404 if the import has never been run. */
   async version(): Promise<SrdVersion> {
     const imported = await getImportedSrdVersion(this.db);
     if (!imported) {
       throw new NotFoundException({
         code: "SRD_NOT_IMPORTED",
-        message: "Le SRD n'a pas encore été importé dans la base.",
+        message: "The SRD has not been imported into the database yet.",
       });
     }
     return srdVersionSchema.parse({ ...imported, importedAt: imported.importedAt.toISOString() });

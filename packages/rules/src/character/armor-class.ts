@@ -12,7 +12,7 @@ export interface ArmorClassInput {
   bonuses: readonly ArmorClassBonus[];
 }
 
-/** L'armure lourde ignore la Dextérité, même négative ; les autres la plafonnent. */
+/** Heavy armor ignores Dexterity, even when negative; other armor caps it. */
 function armoredBase(armor: ArmorData, dexterity: number): number {
   if (armor.category === "heavy") return armor.baseArmorClass;
   const dexterityPart =
@@ -21,9 +21,9 @@ function armoredBase(armor: ArmorData, dexterity: number): number {
 }
 
 /**
- * Classe d'armure. Quand plusieurs formules de base s'appliquent (sans armure,
- * défense sans armure), on garde la meilleure ; elles ne se cumulent pas.
- * Le bouclier et les bonus s'ajoutent ensuite.
+ * Armor Class. When several base formulas apply (unarmored, Unarmored Defense),
+ * the best one is kept; they do not stack.
+ * The shield and bonuses are added afterwards.
  */
 export function armorClass(input: ArmorClassInput): number {
   const { modifiers, armor, hasShield, unarmoredDefense } = input;

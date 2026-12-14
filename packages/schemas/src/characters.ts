@@ -3,7 +3,7 @@ import { z } from "zod";
 import { diceGroupRollSchema } from "./dice-rolls.js";
 import { abilitySchema } from "./effects.js";
 
-// Contrats du personnage : création (brouillon), fiche, jets, vie du personnage et montée de niveau.
+// Character contracts: creation (draft), character sheet, rolls, character life and leveling up.
 
 const slug = z.string().trim().min(1).max(100);
 const isoDate = z.iso.datetime({ offset: true });
@@ -25,7 +25,7 @@ export const abilityBonusSchema = z.object({
   source: z.enum(["species", "background", "ability-score-improvement"]),
 });
 
-/** Erreur de validation des règles, renvoyée par le serveur et affichée par l'assistant. */
+/** Rules validation error, returned by the server and shown by the wizard. */
 export const ruleViolationSchema = z.object({
   code: z.string(),
   message: z.string(),
@@ -33,7 +33,7 @@ export const ruleViolationSchema = z.object({
 });
 
 // ---------------------------------------------------------------------------
-// Brouillon de création (#31 à #33)
+// Creation draft (#31 to #33)
 
 export const wizardStepSchema = z.enum([
   "species",
@@ -46,10 +46,10 @@ export const wizardStepSchema = z.enum([
   "summary",
 ]);
 
-/** Choix en cours : tout est facultatif tant que le personnage n'est pas créé. */
+/** Choices in progress: everything is optional until the character is created. */
 export const draftChoicesSchema = z.object({
   name: z.string().trim().min(1).max(80).nullable(),
-  /** Slug de la sous-espèce quand elle existe (« high-elf »), sinon de l'espèce. */
+  /** Slug of the subspecies when there is one ("high-elf"), otherwise of the species. */
   species: slug.nullable(),
   class: slug.nullable(),
   background: slug.nullable(),
@@ -60,7 +60,7 @@ export const draftChoicesSchema = z.object({
   subclass: slug.nullable(),
   cantrips: z.array(slug).max(10),
   spells: z.array(slug).max(30),
-  /** Pour chaque groupe d'équipement de départ, l'index de l'option retenue. */
+  /** For each starting equipment group, the index of the selected option. */
   equipment: z.array(nonNegative).max(10),
 });
 
@@ -79,7 +79,7 @@ export const EMPTY_DRAFT_CHOICES: z.infer<typeof draftChoicesSchema> = {
   equipment: [],
 };
 
-/** Tirage 4d6 (on garde les 3 meilleurs), fait par le serveur. */
+/** 4d6 roll (keep the 3 highest), made by the server. */
 export const abilityRollSchema = z.object({
   dice: z.array(z.number().int().min(1).max(6)).length(4),
   total: z.number().int().min(3).max(18),
@@ -89,12 +89,12 @@ export const characterDraftSchema = z.object({
   id: z.uuid(),
   step: wizardStepSchema,
   choices: draftChoicesSchema,
-  /** Les six tirages faits par le serveur, s'il y en a eu. */
+  /** The six rolls made by the server, if any. */
   abilityRolls: z.array(abilityRollSchema).length(6).nullable(),
   updatedAt: isoDate,
 });
 
-/** Mise à jour partielle d'un brouillon (`PATCH /character-drafts/:id`). */
+/** Partial update of a draft (`PATCH /character-drafts/:id`). */
 export const characterDraftUpdateSchema = z.object({
   step: wizardStepSchema.optional(),
   choices: draftChoicesSchema.partial().optional(),
@@ -106,7 +106,7 @@ export const itemQuantitySchema = z.object({
   quantity: z.number().int().min(1),
 });
 
-/** Ce que les choix d'origine autorisent pour la suite (`GET /character-drafts/:id/options`). */
+/** What the origin choices allow for the next steps (`GET /character-drafts/:id/options`). */
 export const creationOptionsSchema = z.object({
   skillChoice: z.object({ count: nonNegative, options: z.array(skillSchema) }),
   grantedSkills: z.array(skillSchema),
@@ -137,7 +137,7 @@ export const creationOptionsSchema = z.object({
 });
 
 // ---------------------------------------------------------------------------
-// Fiche de personnage (#33, #34)
+// Character sheet (#33, #34)
 
 const checkSchema = z.object({
   modifier: z.number().int(),
@@ -146,7 +146,7 @@ const checkSchema = z.object({
 const byAbility = <T extends z.ZodType>(value: T) =>
   z.object({ str: value, dex: value, con: value, int: value, wis: value, cha: value });
 
-/** Statistiques calculées par le moteur (`deriveStatistics`). */
+/** Statistics computed by the engine (`deriveStatistics`). */
 export const derivedStatisticsSchema = z.object({
   level: z.number().int(),
   abilityScores: abilityScoresSchema,
@@ -191,17 +191,17 @@ export const inventoryItemSchema = z.object({
   slug,
   name: z.string(),
   quantity: z.number().int().min(1),
-  /** Poids unitaire en livres. */
+  /** Unit weight in pounds. */
   weight: z.number().min(0),
   isEquipped: z.boolean(),
 });
 
-/** État courant du personnage, qui change en jeu. */
+/** Current character state, which changes during play. */
 export const characterStateSchema = z.object({
   currentHitPoints: nonNegative,
   temporaryHitPoints: nonNegative,
   hitDiceRemaining: nonNegative,
-  /** Emplacements dépensés par niveau de sort (index 0 = 1er niveau). */
+  /** Spent slots per spell level (index 0 = 1st level). */
   spellSlotsUsed: z.array(nonNegative),
   pactSlotsUsed: nonNegative,
   money: coinsSchema,
@@ -235,34 +235,34 @@ export const characterSchema = z.object({
   updatedAt: isoDate,
 });
 
-/** Aperçu du récapitulatif : erreurs restantes et statistiques calculées (`GET …/preview`). */
+/** Summary preview: remaining errors and computed statistics (`GET …/preview`). */
 export const creationPreviewSchema = z.object({
   violations: z.array(ruleViolationSchema),
   statistics: derivedStatisticsSchema.nullable(),
 });
 
 // ---------------------------------------------------------------------------
-// Jets depuis la fiche (#34)
+// Rolls from the character sheet (#34)
 
 export const rollVisibilitySchema = z.enum(["public", "private", "hidden"]);
 
-/** Jet de d20 normal, avec avantage (le meilleur de 2d20) ou avec désavantage (le pire). */
+/** d20 roll: normal, with advantage (the best of 2d20) or with disadvantage (the worst). */
 export const d20ModeSchema = z.enum(["normal", "advantage", "disadvantage"]);
 
 export const characterRollRequestSchema = z.object({
   kind: z.enum(["ability", "save", "skill", "initiative", "attack", "damage"]),
-  /** Caractéristique, compétence ou slug d'arme, selon le type de jet. */
+  /** Ability, skill or weapon slug, depending on the roll kind. */
   key: slug.optional(),
   visibility: rollVisibilitySchema.default("public"),
-  /** Avantage ou désavantage, pour les jets de d20 seulement (pas pour les dégâts). */
+  /** Advantage or disadvantage, for d20 rolls only (not for damage). */
   mode: d20ModeSchema.default("normal"),
 });
 
 /**
- * Jet tel qu'un destinataire le voit, au format du moteur de dés : expression, groupes de dés,
- * détail lisible (`2d20kh1 [15, (9)] + 5 = 20`). Pour un jet caché, le joueur sait qu'un jet a eu
- * lieu mais ne reçoit ni les dés ni le total (SEC-08) : `groups` est vide, `total` et `detail`
- * valent `null`.
+ * Roll as a recipient sees it, in the dice engine format: expression, dice groups, readable
+ * detail (`2d20kh1 [15, (9)] + 5 = 20`). For a hidden roll, the player knows a roll happened but
+ * receives neither the dice nor the total (SEC-08): `groups` is empty, `total` and `detail` are
+ * `null`.
  */
 export const characterRollSchema = z.object({
   id: z.uuid(),
@@ -276,7 +276,7 @@ export const characterRollSchema = z.object({
 });
 
 // ---------------------------------------------------------------------------
-// Vie du personnage (#35)
+// Character life (#35)
 
 export const characterActionSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("damage"), amount: z.number().int().min(1).max(1000) }),
@@ -289,7 +289,7 @@ export const characterActionSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("equip-item"), slug, isEquipped: z.boolean() }),
   z.object({
     type: z.literal("money"),
-    /** Variation par pièce ; une dépense rend la monnaie depuis les pièces plus grosses. */
+    /** Change per coin; spending makes change from larger coins. */
     delta: z.object({
       cp: z.number().int().optional(),
       sp: z.number().int().optional(),
@@ -309,7 +309,7 @@ export const characterHistoryEntrySchema = z.object({
 });
 
 // ---------------------------------------------------------------------------
-// Montée de niveau (#36)
+// Leveling up (#36)
 
 export const levelUpOptionsSchema = z.object({
   nextLevel: z.number().int(),
@@ -333,7 +333,7 @@ export const levelUpRequestSchema = z.object({
     .default([]),
   expertise: z.array(skillSchema).max(4).default([]),
   cantrips: z.array(slug).max(5).default([]),
-  /** Liste complète des sorts connus ou préparés après la montée de niveau. */
+  /** Full list of known or prepared spells after leveling up. */
   spells: z.array(slug).max(30).optional(),
 });
 

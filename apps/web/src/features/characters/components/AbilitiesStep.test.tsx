@@ -20,26 +20,26 @@ const origin = {
   background: "acolyte",
 };
 
-describe("Assistant de création : caractéristiques", () => {
-  it("affiche le budget restant de l'achat de points", async () => {
+describe("Creation wizard: ability scores", () => {
+  it("shows the remaining point-buy budget", async () => {
     mockApi({ step: "abilities", choices: { ...origin, abilityMethod: "point-buy" } });
     render(<CreationWizard draftId={DRAFT_ID} />);
-    expect(await screen.findByText("Points restants : 27 sur 27.")).toBeDefined();
-    fireEvent.change(screen.getByLabelText("Force"), { target: { value: "15" } });
-    expect(await screen.findByText("Points restants : 18 sur 27.")).toBeDefined();
+    expect(await screen.findByText("Points left: 27 of 27.")).toBeDefined();
+    fireEvent.change(screen.getByLabelText("Strength"), { target: { value: "15" } });
+    expect(await screen.findByText("Points left: 18 of 27.")).toBeDefined();
   });
 
-  it("signale un budget dépassé et n'enregistre pas la répartition", async () => {
+  it("reports an exceeded budget and does not save the assignment", async () => {
     const api = mockApi({ step: "abilities", choices: { ...origin, abilityMethod: "point-buy" } });
     render(<CreationWizard draftId={DRAFT_ID} />);
-    for (const label of ["Force", "Dextérité", "Constitution", "Intelligence"]) {
+    for (const label of ["Strength", "Dexterity", "Constitution", "Intelligence"]) {
       fireEvent.change(await screen.findByLabelText(label), { target: { value: "15" } });
     }
-    expect(await screen.findByText("Budget dépassé de 9 points.")).toBeDefined();
+    expect(await screen.findByText("Budget exceeded by 9 points.")).toBeDefined();
     expect(api.current().choices.baseAbilityScores).toBeNull();
   });
 
-  it("applique et affiche les bonus d'espèce", async () => {
+  it("applies and shows the species bonuses", async () => {
     mockApi({
       step: "abilities",
       choices: {
@@ -57,19 +57,19 @@ describe("Assistant de création : caractéristiques", () => {
     expect(intelligence?.textContent).toContain("+3");
   });
 
-  it("répartit le tableau standard et enregistre une répartition complète", async () => {
+  it("assigns the standard array and saves a complete assignment", async () => {
     const api = mockApi({
       step: "abilities",
       choices: { ...origin, abilityMethod: "standard-array" },
     });
     render(<CreationWizard draftId={DRAFT_ID} />);
     const assignment = {
-      Force: "8",
-      Dextérité: "14",
+      Strength: "8",
+      Dexterity: "14",
       Constitution: "13",
       Intelligence: "15",
-      Sagesse: "12",
-      Charisme: "10",
+      Wisdom: "12",
+      Charisma: "10",
     };
     for (const [label, value] of Object.entries(assignment)) {
       fireEvent.change(await screen.findByLabelText(label), { target: { value } });
@@ -84,25 +84,25 @@ describe("Assistant de création : caractéristiques", () => {
         cha: 10,
       }),
     );
-    expect(await screen.findByText("Toutes les valeurs sont réparties.")).toBeDefined();
+    expect(await screen.findByText("All values are assigned.")).toBeDefined();
   });
 
-  it("fait tirer les dés par le serveur puis propose les valeurs tirées", async () => {
+  it("has the server roll the dice then offers the rolled values", async () => {
     const api = mockApi({ step: "abilities", choices: { ...origin, abilityMethod: "rolled" } });
     render(<CreationWizard draftId={DRAFT_ID} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Lancer les dés" }));
-    expect(await screen.findByText("Valeurs à répartir : 15, 14, 13, 12, 10, 8.")).toBeDefined();
+    fireEvent.click(await screen.findByRole("button", { name: "Roll the dice" }));
+    expect(await screen.findByText("Values to assign: 15, 14, 13, 12, 10, 8.")).toBeDefined();
     expect(api.fetchMock).toHaveBeenCalledWith(
       expect.stringContaining("/ability-rolls"),
       expect.anything(),
     );
-    expect(screen.queryByRole("button", { name: "Lancer les dés" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Roll the dice" })).toBeNull();
   });
 
-  it("ne présente aucune violation d'accessibilité détectable automatiquement", async () => {
+  it("has no automatically detectable accessibility violations", async () => {
     mockApi({ step: "abilities", choices: { ...origin, abilityMethod: "point-buy" } });
     const { container } = render(<CreationWizard draftId={DRAFT_ID} />);
-    await screen.findByText("Points restants : 27 sur 27.");
+    await screen.findByText("Points left: 27 of 27.");
     const results = await axe.run(container);
     expect(results.violations).toEqual([]);
   });

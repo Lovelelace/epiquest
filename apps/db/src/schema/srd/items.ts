@@ -1,10 +1,10 @@
 import { index, pgEnum, pgTable, text } from "drizzle-orm/pg-core";
 import { srdColumns } from "./common.js";
 
-/** Origine d'un objet : équipement courant ou objet magique. */
+/** Origin of an item: regular equipment or magic item. */
 export const srdItemKind = pgEnum("srd_item_kind", ["equipment", "magic_item"]);
 
-/** Objets : équipement (armes, armures, matériel) et objets magiques. */
+/** Items: equipment (weapons, armor, gear) and magic items. */
 export const srdItems = pgTable(
   "srd_items",
   {

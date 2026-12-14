@@ -1,4 +1,4 @@
-/** Le navigateur sait-il dessiner en 3D ? Sinon, le plateau affiche seulement le résultat. */
+/** Can the browser draw in 3D? If not, the dice tray only shows the result. */
 export function supportsWebGL(): boolean {
   try {
     const canvas = document.createElement("canvas");

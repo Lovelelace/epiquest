@@ -5,13 +5,20 @@ import HomePage from "./page";
 
 afterEach(cleanup);
 
-describe("Page d'accueil", () => {
-  it("affiche le titre principal", () => {
+describe("Home page", () => {
+  it("shows the main heading", () => {
     render(<HomePage />);
     expect(screen.getByRole("heading", { level: 1, name: "EpiQuest" })).toBeDefined();
   });
 
-  it("ne présente aucune violation d'accessibilité détectable automatiquement", async () => {
+  it("links to every section of the product", () => {
+    render(<HomePage />);
+    expect(screen.getByRole("link", { name: "Games" }).getAttribute("href")).toBe("/games");
+    expect(screen.getByRole("link", { name: "Bestiary" }).getAttribute("href")).toBe("/bestiary");
+    expect(screen.getByRole("link", { name: "Create an account" })).toBeDefined();
+  });
+
+  it("has no automatically detectable accessibility violations", async () => {
     const { container } = render(<HomePage />);
     const results = await axe.run(container);
     expect(results.violations).toEqual([]);

@@ -1,2 +1,2 @@
-/** URL de base de l'API NestJS. Toutes les données passent par elle (Next.js ne contient aucune logique serveur). */
+/** Base URL of the NestJS API. All data goes through it (Next.js holds no server logic). */
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3000";

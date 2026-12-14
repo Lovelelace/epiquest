@@ -13,8 +13,8 @@ import { abilitySchema, type CreationOptions } from "@epiquest/schemas";
 import { z } from "zod";
 
 /**
- * Traduction des données brutes du SRD (format 5e-bits) vers les types du moteur de règles et
- * les options de création. Fonctions pures : les données sont chargées par `CreationRulesService`.
+ * Translation of raw SRD data (5e-bits format) into rules engine types and creation options.
+ * Pure functions: the data is loaded by `CreationRulesService`.
  */
 
 export interface SrdEntry {
@@ -59,7 +59,7 @@ const classSchema = z.looseObject({
 
 const backgroundSchema = z.looseObject({ starting_proficiencies: z.array(reference).default([]) });
 
-/** « skill-sleight-of-hand » → « sleight-of-hand », ou `null` si ce n'est pas une compétence. */
+/** "skill-sleight-of-hand" → "sleight-of-hand", or `null` if it is not a skill. */
 export function skillFromProficiency(index: string): Skill | null {
   const skill = index.replace(/^skill-/, "");
   return index.startsWith("skill-") && isSkill(skill) ? skill : null;
@@ -72,7 +72,7 @@ function skills(references: { index: string }[]): Skill[] {
   });
 }
 
-/** Espèce choisie (sous-espèce comprise) : données du moteur, bonus et compétences données. */
+/** Chosen species (subspecies included): engine data, bonuses and granted skills. */
 export function mapSpecies(chosen: SrdEntry, parent: SrdEntry | null) {
   const own = raceSchema.parse(chosen.data);
   const base = parent ? raceSchema.parse(parent.data) : own;
@@ -102,7 +102,7 @@ export function mapSpecies(chosen: SrdEntry, parent: SrdEntry | null) {
   };
 }
 
-/** Classe : données du moteur et choix de compétences. */
+/** Class: engine data and skill choices. */
 export function mapClass(entry: SrdEntry) {
   const raw = classSchema.parse(entry.data);
   const progression = classProgression(entry.slug);
@@ -148,7 +148,7 @@ const CATEGORY_TO_ARMOR: Record<string, ArmorData["category"]> = {
   Heavy: "heavy",
 };
 
-/** Armure du SRD, ou `null` pour un bouclier ou un objet qui n'est pas une armure. */
+/** SRD armor, or `null` for a shield or an item that is not armor. */
 export function mapArmor(data: Record<string, unknown>): ArmorData | null {
   const parsed = armorSchema.safeParse(data);
   if (!parsed.success) return null;
@@ -173,7 +173,7 @@ export function itemWeight(data: Record<string, unknown>): number {
 }
 
 // ---------------------------------------------------------------------------
-// Équipement de départ
+// Starting equipment
 
 type EquipmentChoice = CreationOptions["equipmentChoices"][number];
 type ItemQuantity = EquipmentChoice["options"][number]["items"][number];
@@ -219,10 +219,10 @@ const startingEquipmentSchema = z
   .array(z.looseObject({ equipment: reference, quantity: z.number().int() }))
   .default([]);
 
-/** Résout un objet par son slug : nom affiché et présence dans le SRD. */
+/** Resolves an item by its slug: display name and presence in the SRD. */
 export type ItemLookup = (slug: string) => SrdEntry | undefined;
 
-/** Les objets d'une catégorie d'équipement (« holy-symbols », « martial-melee-weapons »…). */
+/** The items of an equipment category ("holy-symbols", "martial-melee-weapons"…). */
 export function itemsInCategory(category: string, items: SrdEntry[]): SrdEntry[] {
   return items.filter((item) => {
     const data = item.data;
@@ -267,7 +267,7 @@ function expandOption(
   }
   if (option.option_type === "multiple" && option.items) {
     const parts = option.items.flatMap((part) => expandOption(part, lookup, items));
-    // Une option « multiple » qui contient un choix est réduite à son premier objet de chaque partie.
+    // A "multiple" option that contains a choice is reduced to the first item of each part.
     const resolved = parts.flatMap((part) => part.items.slice(0, 1));
     return [
       {
@@ -285,7 +285,7 @@ function expandOption(
   return [];
 }
 
-/** Équipement de départ fixe et groupes de choix d'une classe et d'un historique. */
+/** Fixed starting equipment and choice groups of a class and a background. */
 export function startingEquipment(sources: SrdEntry[], items: SrdEntry[]) {
   const bySlug = new Map(items.map((item) => [item.slug, item]));
   const lookup: ItemLookup = (slug) => bySlug.get(slug);
@@ -309,7 +309,7 @@ export function startingEquipment(sources: SrdEntry[], items: SrdEntry[]) {
         : (set.from.options ?? []).flatMap((option) => expandOption(option, lookup, items));
       if (options.length > 0) {
         equipmentChoices.push({
-          description: set.desc ?? `${source.name} : équipement au choix`,
+          description: set.desc ?? `${source.name}: equipment of your choice`,
           options,
         });
       }

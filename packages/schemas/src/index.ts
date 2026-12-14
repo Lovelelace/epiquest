@@ -1,3 +1,15 @@
+export {
+  accountSchema,
+  emailSchema,
+  loginRequestSchema,
+  MAX_DISPLAY_NAME_LENGTH,
+  MAX_EMAIL_LENGTH,
+  MAX_PASSWORD_LENGTH,
+  MIN_PASSWORD_LENGTH,
+  passwordSchema,
+  registerRequestSchema,
+} from "./auth.js";
+export type { Account, LoginRequest, RegisterRequest } from "./auth.js";
 export { diceNotationSchema } from "./dice.js";
 export type { DiceNotation } from "./dice.js";
 export {

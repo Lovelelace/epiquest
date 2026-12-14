@@ -1,6 +1,6 @@
 import type { RollDie } from "../dice/random.js";
 
-/** Erreur de règle sur l'état du personnage, avec un code stable (CODE-16). */
+/** Rule error on the character state, with a stable code (CODE-16). */
 export class LifeRuleError extends Error {
   constructor(
     readonly code: "NO_HIT_DICE_LEFT" | "INSUFFICIENT_FUNDS" | "ITEM_NOT_IN_INVENTORY",
@@ -15,7 +15,7 @@ export interface HitPoints {
   temporary: number;
 }
 
-/** Dégâts : les PV temporaires sont perdus en premier, les PV ne descendent pas sous 0. */
+/** Damage: temporary HP are lost first, HP never go below 0. */
 export function applyDamage(hitPoints: HitPoints, amount: number): HitPoints {
   const absorbed = Math.min(hitPoints.temporary, amount);
   return {
@@ -24,12 +24,12 @@ export function applyDamage(hitPoints: HitPoints, amount: number): HitPoints {
   };
 }
 
-/** Soins : jamais au-delà du maximum ; les PV temporaires ne sont pas soignés. */
+/** Healing: never above the maximum; temporary HP are not healed. */
 export function heal(hitPoints: HitPoints, amount: number, maximum: number): HitPoints {
   return { ...hitPoints, current: Math.min(maximum, hitPoints.current + amount) };
 }
 
-/** Les PV temporaires ne se cumulent pas : on garde la valeur la plus haute. */
+/** Temporary HP do not stack: the highest value is kept. */
 export function grantTemporaryHitPoints(hitPoints: HitPoints, amount: number): HitPoints {
   return { ...hitPoints, temporary: Math.max(hitPoints.temporary, amount) };
 }
@@ -52,20 +52,20 @@ export interface ShortRestInput {
 
 export interface ShortRestResult {
   state: RestState;
-  /** Chaque dé de vie dépensé et les PV qu'il rend (dé + Con, au moins 0). */
+  /** Each hit die spent and the HP it restores (die + Con, at least 0). */
   rolls: { value: number; healed: number }[];
 }
 
 /**
- * Repos court : chaque dé de vie dépensé rend son résultat plus le modificateur de Constitution.
- * Les emplacements de magie de pacte sont récupérés.
+ * Short rest: each hit die spent restores its result plus the Constitution modifier.
+ * Pact Magic slots are recovered.
  */
 export function shortRest(input: ShortRestInput): ShortRestResult {
   const { state, hitDiceToSpend, hitDie, constitutionModifier, maximum, rollDie } = input;
   if (hitDiceToSpend > state.hitDiceRemaining) {
     throw new LifeRuleError(
       "NO_HIT_DICE_LEFT",
-      `Il reste ${state.hitDiceRemaining} dés de vie : impossible d'en dépenser ${hitDiceToSpend}.`,
+      `${state.hitDiceRemaining} hit dice left: cannot spend ${hitDiceToSpend}.`,
     );
   }
   const rolls = Array.from({ length: hitDiceToSpend }, () => {
@@ -85,8 +85,8 @@ export function shortRest(input: ShortRestInput): ShortRestResult {
 }
 
 /**
- * Repos long : tous les PV, perte des PV temporaires, tous les emplacements, et récupération
- * de la moitié des dés de vie (au moins 1), sans dépasser le niveau.
+ * Long rest: all HP, loss of temporary HP, all slots, and recovery of half the hit dice
+ * (at least 1), without exceeding the level.
  */
 export function longRest(state: RestState, maximum: number, level: number): RestState {
   const recovered = Math.max(1, Math.floor(level / 2));
@@ -99,13 +99,13 @@ export function longRest(state: RestState, maximum: number, level: number): Rest
 }
 
 // ---------------------------------------------------------------------------
-// Argent
+// Money
 
 export const COINS = ["cp", "sp", "ep", "gp", "pp"] as const;
 export type Coin = (typeof COINS)[number];
 export type Coins = Record<Coin, number>;
 
-/** Valeur de chaque pièce en pièces de cuivre. */
+/** Value of each coin in copper pieces. */
 export const COIN_VALUES_IN_COPPER: Readonly<Record<Coin, number>> = {
   cp: 1,
   sp: 10,
@@ -119,21 +119,21 @@ export function totalInCopper(coins: Coins): number {
 }
 
 /**
- * Ajoute ou retire des pièces. Quand une pièce manque, on fait la monnaie avec la plus petite
- * pièce supérieure disponible (1 po → 2 pe, 1 pe → 5 pa…). Refuse si la bourse ne suffit pas.
+ * Adds or removes coins. When a coin is missing, change is made from the smallest larger coin
+ * available (1 gp → 2 ep, 1 ep → 5 sp…). Refuses if the purse is not enough.
  */
 export function changeMoney(coins: Coins, delta: Partial<Coins>): Coins {
   const result = { ...coins };
   for (const coin of COINS) result[coin] += delta[coin] ?? 0;
   if (totalInCopper(result) < 0) {
-    throw new LifeRuleError("INSUFFICIENT_FUNDS", "La bourse ne contient pas assez d'argent.");
+    throw new LifeRuleError("INSUFFICIENT_FUNDS", "The purse does not contain enough money.");
   }
   COINS.forEach((coin, index) => {
     while (result[coin] < 0) {
       const larger = COINS.slice(index + 1).find((candidate) => result[candidate] > 0);
       if (!larger)
-        throw new LifeRuleError("INSUFFICIENT_FUNDS", "La bourse ne contient pas assez d'argent.");
-      // Une pièce se change en pièces de la taille juste en dessous, jusqu'à atteindre `coin`.
+        throw new LifeRuleError("INSUFFICIENT_FUNDS", "The purse does not contain enough money.");
+      // A coin is changed into coins of the next smaller size, until reaching `coin`.
       const below = COINS[COINS.indexOf(larger) - 1] ?? coin;
       result[larger] -= 1;
       result[below] += COIN_VALUES_IN_COPPER[larger] / COIN_VALUES_IN_COPPER[below];
@@ -143,7 +143,7 @@ export function changeMoney(coins: Coins, delta: Partial<Coins>): Coins {
 }
 
 // ---------------------------------------------------------------------------
-// Inventaire
+// Inventory
 
 export interface InventoryEntry {
   slug: string;
@@ -173,7 +173,7 @@ export function removeItem(
 ): InventoryEntry[] {
   const existing = inventory.find((entry) => entry.slug === slug);
   if (!existing)
-    throw new LifeRuleError("ITEM_NOT_IN_INVENTORY", "Cet objet n'est pas dans l'inventaire.");
+    throw new LifeRuleError("ITEM_NOT_IN_INVENTORY", "This item is not in the inventory.");
   if (quantity >= existing.quantity) return inventory.filter((entry) => entry.slug !== slug);
   return inventory.map((entry) =>
     entry.slug === slug ? { ...entry, quantity: entry.quantity - quantity } : entry,
@@ -186,7 +186,7 @@ export function equipItem(
   isEquipped: boolean,
 ): InventoryEntry[] {
   if (!inventory.some((entry) => entry.slug === slug)) {
-    throw new LifeRuleError("ITEM_NOT_IN_INVENTORY", "Cet objet n'est pas dans l'inventaire.");
+    throw new LifeRuleError("ITEM_NOT_IN_INVENTORY", "This item is not in the inventory.");
   }
   return inventory.map((entry) => (entry.slug === slug ? { ...entry, isEquipped } : entry));
 }

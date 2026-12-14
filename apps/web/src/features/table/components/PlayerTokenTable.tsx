@@ -1,16 +1,16 @@
 import type { PlayerToken } from "@epiquest/schemas";
 import { describeHealth, describePosition, TOKEN_KIND_LABELS } from "../labels";
 
-/** Alternative textuelle de la carte pour les joueurs : un vrai tableau, navigable (A11Y-11). */
+/** Text alternative to the map for players: a real, navigable table (A11Y-11). */
 export function PlayerTokenTable({ tokens }: { tokens: readonly PlayerToken[] }) {
-  if (tokens.length === 0) return <p>Aucun jeton visible.</p>;
+  if (tokens.length === 0) return <p>No visible tokens.</p>;
   return (
     <table className="w-full max-w-3xl border-collapse text-left">
-      <caption className="sr-only">Jetons visibles sur la carte</caption>
+      <caption className="sr-only">Visible tokens on the map</caption>
       <thead>
         <tr className="border-b border-slate-700">
           <th scope="col" className="py-1 pr-4">
-            Nom
+            Name
           </th>
           <th scope="col" className="py-1 pr-4">
             Type
@@ -19,7 +19,7 @@ export function PlayerTokenTable({ tokens }: { tokens: readonly PlayerToken[] })
             Position
           </th>
           <th scope="col" className="py-1">
-            Santé
+            Health
           </th>
         </tr>
       </thead>

@@ -2,7 +2,7 @@
   "name": "@epiquest/mobile",
   "version": "0.0.0",
   "private": true,
-  "description": "Application mobile Android (Expo) : création de personnage, fiche et dés",
+  "description": "Android mobile app (Expo): character creation, character sheet and dice",
   "main": "expo-router/entry",
   "scripts": {
     "dev": "expo start",

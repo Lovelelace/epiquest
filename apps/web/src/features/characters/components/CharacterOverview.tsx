@@ -5,17 +5,17 @@ import { useEffect, useState } from "react";
 import { getCharacter } from "../api";
 import { StatisticsSummary } from "./StatisticsSummary";
 
-/** Fiche du personnage créé. */
+/** Sheet of the created character. */
 export function CharacterOverview({ characterId }: { characterId: string }) {
   const [character, setCharacter] = useState<Character | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     getCharacter(characterId)
       .then(setCharacter)
-      .catch(() => setError("Ce personnage est introuvable."));
+      .catch(() => setError("This character could not be found."));
   }, [characterId]);
   if (error) return <p role="alert">{error}</p>;
-  if (!character) return <p>Chargement du personnage…</p>;
+  if (!character) return <p>Loading character…</p>;
   return (
     <article className="grid gap-6">
       <header>

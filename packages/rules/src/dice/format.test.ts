@@ -5,7 +5,7 @@ import { parseDiceExpression } from "./parser.js";
 
 const canonical = (input: string): string => formatDiceExpression(parseDiceExpression(input));
 
-/** Arbre sans les positions, qui changent forcément quand le texte change. */
+/** Tree without positions, which necessarily change when the text changes. */
 function withoutSpans(node: DiceExpression): unknown {
   switch (node.type) {
     case "dice":
@@ -50,18 +50,18 @@ describe("formatDiceExpression", () => {
     ["2D6RO2+3", "2d6ro2 + 3"],
     ["1d20ro", "1d20ro1"],
     ["2d20rokh", "2d20ro1kh1"],
-  ])("écrit « %s » sous la forme « %s »", (input, expected) => {
+  ])('writes "%s" as "%s"', (input, expected) => {
     expect(canonical(input)).toBe(expected);
   });
 
-  describe("moins unaire", () => {
+  describe("unary minus", () => {
     it.each([
       ["- 1d4", "-1d4"],
       ["-1d4+3", "-1d4 + 3"],
       ["-(1d6+2)", "-(1d6 + 2)"],
       ["-2*3", "-2 * 3"],
       ["(-2)*3", "-2 * 3"],
-    ])("écrit « %s » sous la forme « %s »", (input, expected) => {
+    ])('writes "%s" as "%s"', (input, expected) => {
       expect(canonical(input)).toBe(expected);
     });
 
@@ -70,12 +70,12 @@ describe("formatDiceExpression", () => {
       ["1d6+(-2)", "1d6 + (-2)"],
       ["1+(-2*3)", "1 + (-2) * 3"],
       ["-(-3)", "-(-3)"],
-    ])("garde les parenthèses là où le moins unaire l'exige : « %s »", (input, expected) => {
+    ])('keeps parentheses where the unary minus requires them: "%s"', (input, expected) => {
       expect(canonical(input)).toBe(expected);
     });
   });
 
-  describe("aller-retour", () => {
+  describe("round trip", () => {
     const samples = [
       "2d6+3",
       "d20",
@@ -98,13 +98,13 @@ describe("formatDiceExpression", () => {
       "2d20ro1kh1+5",
     ];
 
-    it.each(samples)("relire la forme canonique de « %s » redonne le même arbre", (input) => {
+    it.each(samples)('reparsing the canonical form of "%s" gives the same tree', (input) => {
       const tree = parseDiceExpression(input);
       const reparsed = parseDiceExpression(formatDiceExpression(tree));
       expect(withoutSpans(reparsed)).toEqual(withoutSpans(tree));
     });
 
-    it.each(samples)("la forme canonique de « %s » est stable", (input) => {
+    it.each(samples)('the canonical form of "%s" is stable', (input) => {
       const once = canonical(input);
       expect(canonical(once)).toBe(once);
     });

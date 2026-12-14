@@ -6,11 +6,11 @@ export type Database = PostgresJsDatabase<typeof schema>;
 
 export interface DatabaseConnection {
   db: Database;
-  /** Ferme les connexions ouvertes (à appeler à l'arrêt du serveur). */
+  /** Closes open connections (call when the server shuts down). */
   close: () => Promise<void>;
 }
 
-/** Crée une connexion à PostgreSQL. La connexion réelle n'est ouverte qu'à la première requête. */
+/** Creates a PostgreSQL connection. The actual connection is only opened on the first query. */
 export function createDatabase(url: string): DatabaseConnection {
   const client = postgres(url);
   return {

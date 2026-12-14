@@ -14,7 +14,7 @@ import {
   type RollMode,
 } from "../palette";
 
-/** Silhouette de chaque dé dans la palette (vue de face, dans un carré de 100). */
+/** Outline of each die in the palette (front view, in a 100-unit square). */
 const SHAPES: Record<PaletteDie, string> = {
   4: "50,8 94,88 6,88",
   6: "14,14 86,14 86,86 14,86",
@@ -27,8 +27,8 @@ const SHAPES: Record<PaletteDie, string> = {
 
 const MODES: { mode: RollMode; label: string }[] = [
   { mode: "normal", label: "Normal" },
-  { mode: "advantage", label: "Avantage" },
-  { mode: "disadvantage", label: "Désavantage" },
+  { mode: "advantage", label: "Advantage" },
+  { mode: "disadvantage", label: "Disadvantage" },
 ];
 
 const SECONDARY =
@@ -44,7 +44,7 @@ export interface DicePaletteProps {
   onModeChange: (mode: RollMode) => void;
 }
 
-/** Choix des dés à lancer : un bouton par dé, le bonus, et l'avantage pour un d20 seul. */
+/** Choice of dice to roll: one button per die, the bonus, and advantage for a single d20. */
 export function DicePalette({
   pool,
   bonus,
@@ -61,11 +61,11 @@ export function DicePalette({
 
   return (
     <section
-      aria-labelledby={`${id}-titre`}
+      aria-labelledby={`${id}-title`}
       className="flex flex-col gap-5 rounded-2xl border border-slate-700 bg-slate-900 p-5 text-slate-50"
     >
-      <h2 id={`${id}-titre`} className="font-serif text-xl font-semibold">
-        Vos dés
+      <h2 id={`${id}-title`} className="font-serif text-xl font-semibold">
+        Your dice
       </h2>
 
       <div className="grid grid-cols-3 gap-2">
@@ -75,7 +75,7 @@ export function DicePalette({
             type="button"
             disabled={disabled || !canAddDie(pool, die, mode)}
             onClick={() => onPoolChange({ ...pool, [die]: pool[die] + 1 })}
-            aria-label={`Ajouter un d${die}${pool[die] > 0 ? ` (${pool[die]} sur le plateau)` : ""}`}
+            aria-label={`Add a d${die}${pool[die] > 0 ? ` (${pool[die]} in the tray)` : ""}`}
             className={`${SECONDARY} relative flex min-h-[72px] flex-col items-center justify-center gap-1 px-1 py-2`}
           >
             <svg width="34" height="34" viewBox="0 0 100 100" aria-hidden="true">
@@ -100,7 +100,7 @@ export function DicePalette({
         ))}
       </div>
       {full ? (
-        <p className="text-sm text-slate-300">Plateau plein : {MAX_TRAY_DICE} dés au maximum.</p>
+        <p className="text-sm text-slate-300">Tray full: {MAX_TRAY_DICE} dice at most.</p>
       ) : null}
 
       <div className="flex flex-col gap-2">
@@ -112,7 +112,7 @@ export function DicePalette({
             type="button"
             disabled={disabled || bonus <= -MAX_BONUS}
             onClick={() => onBonusChange(bonus - 1)}
-            aria-label="Diminuer le bonus"
+            aria-label="Decrease bonus"
             className={`${SECONDARY} h-11 w-11 text-xl`}
           >
             −
@@ -124,7 +124,7 @@ export function DicePalette({
             type="button"
             disabled={disabled || bonus >= MAX_BONUS}
             onClick={() => onBonusChange(bonus + 1)}
-            aria-label="Augmenter le bonus"
+            aria-label="Increase bonus"
             className={`${SECONDARY} h-11 w-11 text-xl`}
           >
             +
@@ -134,7 +134,7 @@ export function DicePalette({
 
       <div className="flex flex-col gap-2">
         <span id={`${id}-mode`} className="font-semibold">
-          Jet de d20
+          d20 roll
         </span>
         <div role="group" aria-labelledby={`${id}-mode`} className="flex flex-wrap gap-2">
           {MODES.map(({ mode: option, label }) => {
@@ -159,8 +159,8 @@ export function DicePalette({
         </div>
         <p className="text-sm text-slate-300">
           {advantage
-            ? "L'avantage lance 2d20 et garde le meilleur ; le désavantage garde le pire."
-            : "Avantage et désavantage : avec exactement un d20 sur le plateau."}
+            ? "Advantage rolls 2d20 and keeps the higher; disadvantage keeps the lower."
+            : "Advantage and disadvantage: with exactly one d20 in the tray."}
         </p>
       </div>
 
@@ -173,7 +173,7 @@ export function DicePalette({
         }}
         className={`${SECONDARY} min-h-11 self-start bg-transparent px-4`}
       >
-        Vider le plateau
+        Clear the tray
       </button>
     </section>
   );

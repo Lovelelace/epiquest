@@ -2,9 +2,9 @@ import { parseDiceExpression } from "@epiquest/rules";
 import { z } from "zod";
 
 /**
- * Expression de dés dans la notation du moteur de dés (`2d6`, `1d8 + 3`, `4d4 + 2d4 - 1`,
- * `2d20kh1`…). Elle est validée par l'analyseur du moteur lui-même : ce qui passe ici est
- * exactement ce que le moteur sait lancer.
+ * Dice expression in the dice engine notation (`2d6`, `1d8 + 3`, `4d4 + 2d4 - 1`, `2d20kh1`…).
+ * It is validated by the engine's own parser: what passes here is exactly what the engine can
+ * roll.
  */
 export const diceNotationSchema = z.string().superRefine((value, context) => {
   try {
@@ -14,8 +14,8 @@ export const diceNotationSchema = z.string().superRefine((value, context) => {
       code: "custom",
       message:
         error instanceof Error
-          ? `Expression de dés invalide : ${error.message}`
-          : "Expression de dés invalide (exemples : 2d6, 1d8 + 3)",
+          ? `Invalid dice expression: ${error.message}`
+          : "Invalid dice expression (examples: 2d6, 1d8 + 3)",
     });
   }
 });

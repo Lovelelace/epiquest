@@ -1,15 +1,15 @@
 import type { CharacterRoll } from "@epiquest/schemas";
 
-/** Destinataires possibles d'un jet. Le MJ arrivera avec les campagnes. */
+/** Possible recipients of a roll. The GM will come with campaigns. */
 export type RollViewer = "owner" | "game-master" | "other-player";
 
 /**
- * Seule fonction qui décide ce qu'un destinataire voit d'un jet (SEC-09) :
- * - public : tout le monde voit tout ;
- * - privé : le joueur et le MJ voient tout, les autres joueurs ne le reçoivent pas ;
- * - caché : seul le MJ voit le résultat ; le joueur sait qu'un jet a eu lieu, sans dés, ni
- *   détail, ni total.
- * Renvoie `null` quand le jet ne doit pas être envoyé du tout.
+ * The only function that decides what a recipient sees of a roll (SEC-09):
+ * - public: everyone sees everything;
+ * - private: the player and the GM see everything, other players do not receive it;
+ * - hidden: only the GM sees the result; the player knows a roll happened, without dice,
+ *   detail or total.
+ * Returns `null` when the roll must not be sent at all.
  */
 export function rollForViewer(roll: CharacterRoll, viewer: RollViewer): CharacterRoll | null {
   if (roll.visibility === "public" || viewer === "game-master") return roll;

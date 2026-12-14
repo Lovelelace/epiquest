@@ -15,47 +15,47 @@ const GOBLIN_ID = "0b6f3f9c-8f7e-4a0f-b7f1-2d3c4b5a6978";
 
 const goblin = {
   id: GOBLIN_ID,
-  name: "Gobelin",
+  name: "Goblin",
   kind: "creature",
   position: { column: 2, row: 3 },
   isVisibleToPlayers: true,
   hitPoints: { current: 4, maximum: 7 },
-  gmNotes: "Fuit à 2 PV",
+  gmNotes: "Flees at 2 HP",
 };
 
 const state = {
   campaignId: CAMPAIGN_ID,
   revision: 0,
-  map: { name: "Clairière", columns: 10, rows: 8, walls: [] },
+  map: { name: "Clearing", columns: 10, rows: 8, walls: [] },
   tokens: [goblin],
   revealedCells: [{ column: 2, row: 3 }],
   rolls: [],
 };
 
 describe("tableTokenSchema", () => {
-  it("cache un jeton aux joueurs quand la visibilité n'est pas précisée", () => {
+  it("hides a token from players when visibility is not specified", () => {
     const withoutVisibility: Record<string, unknown> = { ...goblin };
     delete withoutVisibility.isVisibleToPlayers;
     expect(tableTokenSchema.parse(withoutVisibility).isVisibleToPlayers).toBe(false);
   });
 
-  it("refuse des PV actuels supérieurs au maximum", () => {
+  it("rejects current HP above the maximum", () => {
     const result = tableTokenSchema.safeParse({ ...goblin, hitPoints: { current: 9, maximum: 7 } });
     expect(result.success).toBe(false);
   });
 });
 
 describe("tableStateSchema", () => {
-  it("accepte un état complet valide", () => {
+  it("accepts a valid full state", () => {
     expect(tableStateSchema.parse(state)).toEqual(state);
   });
 
-  it("donne une liste de murs vide à un état enregistré avant les murs", () => {
-    const withoutWalls = { ...state, map: { name: "Clairière", columns: 10, rows: 8 } };
+  it("gives an empty wall list to a state saved before walls existed", () => {
+    const withoutWalls = { ...state, map: { name: "Clearing", columns: 10, rows: 8 } };
     expect(tableStateSchema.parse(withoutWalls).map.walls).toEqual([]);
   });
 
-  it("refuse un mur qui porte un champ inconnu", () => {
+  it("rejects a wall with an unknown field", () => {
     const result = tableStateSchema.safeParse({
       ...state,
       map: { ...state.map, walls: [{ orientation: "vertical", column: 1, row: 1, height: 3 }] },
@@ -63,7 +63,7 @@ describe("tableStateSchema", () => {
     expect(result.success).toBe(false);
   });
 
-  it("refuse une case hors des limites de la grille", () => {
+  it("rejects a cell outside the grid bounds", () => {
     const result = tableStateSchema.safeParse({
       ...state,
       revealedCells: [{ column: -1, row: 0 }],
@@ -80,7 +80,7 @@ describe("playerTableViewSchema", () => {
     tokens: [
       {
         id: GOBLIN_ID,
-        name: "Gobelin",
+        name: "Goblin",
         kind: "creature",
         position: { column: 2, row: 3 },
         health: { type: "approximate", status: "wounded" },
@@ -90,16 +90,16 @@ describe("playerTableViewSchema", () => {
     rolls: [],
   };
 
-  it("accepte une vue joueurs valide", () => {
+  it("accepts a valid player view", () => {
     expect(playerTableViewSchema.parse(view)).toEqual(view);
   });
 
-  it("refuse un jeton qui porte des notes du MJ", () => {
-    const leaked = { ...view, tokens: [{ ...view.tokens[0], gmNotes: "Fuit à 2 PV" }] };
+  it("rejects a token carrying GM notes", () => {
+    const leaked = { ...view, tokens: [{ ...view.tokens[0], gmNotes: "Flees at 2 HP" }] };
     expect(playerTableViewSchema.safeParse(leaked).success).toBe(false);
   });
 
-  it("refuse un jet qui porte une visibilité", () => {
+  it("rejects a roll carrying a visibility", () => {
     const leaked = {
       ...view,
       rolls: [
@@ -119,18 +119,18 @@ describe("playerTableViewSchema", () => {
   });
 });
 
-describe("messages client → serveur", () => {
-  it("accepte une demande d'entrée dans la salle des joueurs", () => {
+describe("client → server messages", () => {
+  it("accepts a request to join the player room", () => {
     const message = { campaignId: CAMPAIGN_ID, audience: "players" };
     expect(joinTableMessageSchema.parse(message)).toEqual(message);
   });
 
-  it("refuse un public inconnu", () => {
+  it("rejects an unknown audience", () => {
     const result = joinTableMessageSchema.safeParse({ campaignId: CAMPAIGN_ID, audience: "all" });
     expect(result.success).toBe(false);
   });
 
-  it("refuse une action de brouillard sans case", () => {
+  it("rejects a fog action without cells", () => {
     const result = setFogMessageSchema.safeParse({
       campaignId: CAMPAIGN_ID,
       cells: [],
@@ -139,7 +139,7 @@ describe("messages client → serveur", () => {
     expect(result.success).toBe(false);
   });
 
-  it("accepte une pose de murs et refuse une orientation inconnue", () => {
+  it("accepts placing walls and rejects an unknown orientation", () => {
     const message = {
       campaignId: CAMPAIGN_ID,
       walls: [{ orientation: "horizontal", column: 2, row: 3 }],
@@ -150,7 +150,7 @@ describe("messages client → serveur", () => {
     expect(setWallsMessageSchema.safeParse(diagonal).success).toBe(false);
   });
 
-  it("refuse une action de murs sans mur", () => {
+  it("rejects a wall action without walls", () => {
     const result = setWallsMessageSchema.safeParse({
       campaignId: CAMPAIGN_ID,
       walls: [],
@@ -159,10 +159,10 @@ describe("messages client → serveur", () => {
     expect(result.success).toBe(false);
   });
 
-  it("refuse un jet qui transmet un résultat calculé par le client", () => {
+  it("rejects a roll that sends a client-computed result", () => {
     const result = rollMessageSchema.safeParse({
       campaignId: CAMPAIGN_ID,
-      label: "Attaque",
+      label: "Attack",
       notation: "1d20+5",
       visibility: "public",
       total: 25,
@@ -172,15 +172,15 @@ describe("messages client → serveur", () => {
 });
 
 describe("tableAckSchema", () => {
-  it("accepte un refus avec un code stable", () => {
-    const ack = { ok: false, error: { code: "FORBIDDEN", message: "Réservé au MJ." } };
+  it("accepts a refusal with a stable code", () => {
+    const ack = { ok: false, error: { code: "FORBIDDEN", message: "GM only." } };
     expect(tableAckSchema.parse(ack)).toEqual(ack);
   });
 
-  it("refuse un code d'erreur inconnu", () => {
+  it("rejects an unknown error code", () => {
     const result = tableAckSchema.safeParse({
       ok: false,
-      error: { code: "OOPS", message: "Erreur" },
+      error: { code: "OOPS", message: "Error" },
     });
     expect(result.success).toBe(false);
   });

@@ -14,7 +14,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { io, type Socket } from "socket.io-client";
 import { API_URL } from "@/shared/lib/api";
 
-/** Délai d'attente d'un accusé de réception du serveur. */
+/** How long to wait for an acknowledgement from the server. */
 const ACK_TIMEOUT_MS = 5000;
 
 export type ConnectionStatus = "connecting" | "connected" | "reconnecting" | "refused";
@@ -31,22 +31,22 @@ const SNAPSHOT_SOURCES = {
 
 export interface TableConnection<A extends TableAudience> {
   status: ConnectionStatus;
-  /** Message lisible quand le serveur refuse l'accès. */
+  /** Readable message when the server denies access. */
   refusal: string | null;
   snapshot: AudienceSnapshot[A] | null;
-  /** Envoie une action au serveur et attend son accusé de réception. */
+  /** Sends an action to the server and waits for its acknowledgement. */
   send(event: string, payload: unknown): Promise<TableAck>;
 }
 
 const NOT_CONNECTED: TableAck = {
   ok: false,
-  error: { code: "NOT_JOINED", message: "Connexion au serveur en cours, réessayez." },
+  error: { code: "NOT_JOINED", message: "Connecting to the server, try again." },
 };
 
 /**
- * Connexion temps réel à la table d'une campagne, pour un public donné.
- * Le serveur décide de ce qui est envoyé : ce hook se contente de rejoindre la salle, de
- * garder le dernier état reçu (révision la plus haute) et de rejoindre après une reconnexion.
+ * Real-time connection to a campaign's table, for a given audience.
+ * The server decides what is sent: this hook only joins the room, keeps the latest state
+ * received (highest revision) and rejoins after a reconnection.
  */
 export function useTableConnection<A extends TableAudience>(options: {
   campaignId: string;
@@ -66,8 +66,8 @@ export function useTableConnection<A extends TableAudience>(options: {
 
     socket.on(source.event, (payload: unknown) => {
       const parsed = source.schema.safeParse(payload);
-      if (!parsed.success) return; // message inattendu : on garde le dernier état valide
-      // Le schéma choisi par `audience` produit exactement AudienceSnapshot[A].
+      if (!parsed.success) return; // unexpected message: keep the last valid state
+      // The schema chosen by `audience` produces exactly AudienceSnapshot[A].
       const next = parsed.data as AudienceSnapshot[A];
       setSnapshot((current) =>
         current !== null && current.revision > next.revision ? current : next,

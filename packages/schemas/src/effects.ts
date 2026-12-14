@@ -1,10 +1,10 @@
 import { z } from "zod";
 import { diceNotationSchema } from "./dice.js";
 
-/** Caractéristiques, par leur abréviation du SRD. */
+/** Abilities, by their SRD abbreviation. */
 export const abilitySchema = z.enum(["str", "dex", "con", "int", "wis", "cha"]);
 
-/** Types de dégâts du SRD 5.1. */
+/** SRD 5.1 damage types. */
 export const damageTypeSchema = z.enum([
   "acid",
   "bludgeoning",
@@ -21,7 +21,7 @@ export const damageTypeSchema = z.enum([
   "thunder",
 ]);
 
-/** États du SRD 5.1, par leur slug en base (table `srd_conditions`). */
+/** SRD 5.1 conditions, by their database slug (`srd_conditions` table). */
 export const conditionSchema = z.enum([
   "blinded",
   "charmed",
@@ -41,16 +41,16 @@ export const conditionSchema = z.enum([
 ]);
 
 const feet = z.number().int().positive();
-/** Allonge en pieds ; 0 = la cible doit être dans l'espace de l'attaquant (nuées). */
+/** Reach in feet; 0 = the target must be in the attacker's space (swarms). */
 const reach = z.number().int().nonnegative();
 
-/** Durée d'un effet. Absente : l'effet est instantané. */
+/** Duration of an effect. Absent: the effect is instantaneous. */
 export const durationSchema = z.object({
   amount: z.number().int().positive(),
   unit: z.enum(["round", "minute", "hour", "day"]),
 });
 
-/** Dégâts. `perSlotLevel` : dés ajoutés par niveau d'emplacement au-dessus du niveau du sort. */
+/** Damage. `perSlotLevel`: dice added per slot level above the spell's level. */
 export const damageEffectSchema = z.object({
   type: z.literal("damage"),
   dice: diceNotationSchema,
@@ -58,7 +58,7 @@ export const damageEffectSchema = z.object({
   perSlotLevel: diceNotationSchema.optional(),
 });
 
-/** Soins. `addAbilityModifier` : ajoute le modificateur de la caractéristique d'incantation. */
+/** Healing. `addAbilityModifier`: adds the spellcasting ability modifier. */
 export const healingEffectSchema = z.object({
   type: z.literal("healing"),
   dice: diceNotationSchema,
@@ -66,7 +66,7 @@ export const healingEffectSchema = z.object({
   perSlotLevel: diceNotationSchema.optional(),
 });
 
-/** Application d'un état. `repeatSave` : la cible refait le jet à la fin de chacun de ses tours. */
+/** Applies a condition. `repeatSave`: the target repeats the save at the end of each of its turns. */
 export const applyConditionEffectSchema = z.object({
   type: z.literal("apply_condition"),
   condition: conditionSchema,
@@ -74,7 +74,7 @@ export const applyConditionEffectSchema = z.object({
   repeatSave: z.boolean().default(false),
 });
 
-/** Modificateur temporaire ou permanent d'une valeur de jeu (bonus ou malus). */
+/** Temporary or permanent modifier of a game value (bonus or penalty). */
 export const modifierEffectSchema = z.object({
   type: z.literal("modifier"),
   target: z.enum([
@@ -90,7 +90,7 @@ export const modifierEffectSchema = z.object({
   duration: durationSchema.optional(),
 });
 
-/** Effets appliqués à une cible : conséquence d'une attaque, d'un jet de sauvegarde ou directs. */
+/** Effects applied to a target: outcome of an attack, of a saving throw, or direct. */
 export const outcomeEffectSchema = z.discriminatedUnion("type", [
   damageEffectSchema,
   healingEffectSchema,
@@ -99,9 +99,9 @@ export const outcomeEffectSchema = z.discriminatedUnion("type", [
 ]);
 
 /**
- * Jet d'attaque. `attackBonus` absent : bonus d'attaque de l'auteur (sort, arme maniée).
- * Un monstre du SRD a un bonus fixe. `melee_or_ranged_weapon` : arme de lancer (dague,
- * javeline), utilisable au contact (`reach`) ou à distance (`range`).
+ * Attack roll. `attackBonus` absent: the user's attack bonus (spell, wielded weapon).
+ * An SRD monster has a fixed bonus. `melee_or_ranged_weapon`: thrown weapon (dagger, javelin),
+ * usable in melee (`reach`) or at range (`range`).
  */
 export const attackEffectSchema = z.object({
   type: z.literal("attack"),
@@ -120,8 +120,8 @@ export const attackEffectSchema = z.object({
 });
 
 /**
- * Jet de sauvegarde imposé à la cible. `dc` absent : DD des sorts de l'auteur.
- * `halfDamageOnSuccess` : une sauvegarde réussie divise les dégâts de `onFail` par deux.
+ * Saving throw forced on the target. `dc` absent: the user's spell save DC.
+ * `halfDamageOnSuccess`: a successful save halves the damage of `onFail`.
  */
 export const savingThrowEffectSchema = z.object({
   type: z.literal("saving_throw"),
@@ -132,22 +132,22 @@ export const savingThrowEffectSchema = z.object({
   halfDamageOnSuccess: z.boolean().default(false),
 });
 
-/** Un effet de jeu : résolution (attaque, sauvegarde) ou conséquence directe. */
+/** A game effect: resolution (attack, saving throw) or direct outcome. */
 export const effectSchema = z.discriminatedUnion("type", [
   attackEffectSchema,
   savingThrowEffectSchema,
   ...outcomeEffectSchema.options,
 ]);
 
-/** Zone d'effet, en pieds (taille = rayon, côté ou longueur selon la forme). */
+/** Area of effect, in feet (size = radius, side or length depending on the shape). */
 export const areaSchema = z.object({
   shape: z.enum(["sphere", "cone", "cube", "cylinder", "line"]),
   size: feet,
 });
 
 /**
- * Ce que fait un sort, une capacité ou une attaque de monstre quand on l'utilise : son coût en
- * action, sa portée, sa zone et ses effets, résolus dans l'ordre.
+ * What a spell, a feature or a monster attack does when used: its action cost, its range, its
+ * area and its effects, resolved in order.
  */
 export const actionEffectsSchema = z.object({
   activation: z.enum(["action", "bonus_action", "reaction"]),
@@ -171,5 +171,5 @@ export type SavingThrowEffect = z.infer<typeof savingThrowEffectSchema>;
 export type Effect = z.infer<typeof effectSchema>;
 export type Area = z.infer<typeof areaSchema>;
 export type ActionEffects = z.infer<typeof actionEffectsSchema>;
-/** Forme acceptée en entrée, avant application des valeurs par défaut. */
+/** Shape accepted as input, before defaults are applied. */
 export type ActionEffectsInput = z.input<typeof actionEffectsSchema>;

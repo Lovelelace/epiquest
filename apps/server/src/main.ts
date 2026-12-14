@@ -17,4 +17,4 @@ app.useWebSocketAdapter(new CorsIoAdapter(app, config.webOrigin));
 app.enableShutdownHooks();
 
 await app.listen(config.port, "0.0.0.0");
-Logger.log(`API prête sur http://localhost:${config.port}`, "Bootstrap");
+Logger.log(`API ready at http://localhost:${config.port}`, "Bootstrap");

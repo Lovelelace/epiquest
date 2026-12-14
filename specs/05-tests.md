@@ -1,34 +1,34 @@
 # 05 — Tests
 
-## Principes
+## Principles
 
-- **TEST-01** — Tout le code de logique métier (packages purs) DOIT être couvert par des tests unitaires.
-- **TEST-02** — Toute correction de bug DOIT ajouter un test qui échoue sans la correction.
-- **TEST-03** — Tous les tests se lancent en **une seule commande** à la racine (`pnpm test`). Lancer un seul test ou un seul package est documenté dans le README.
-- **TEST-04** — Les tests sont déterministes : même résultat à chaque exécution. L'aléatoire et l'horloge sont injectés (voir `ARCH-10`) et fixés dans les tests.
-- **TEST-05** — Un test instable (qui échoue parfois) est corrigé ou supprimé le jour même. On ne relance pas la CI « jusqu'à ce que ça passe ».
+- **TEST-01** — All business logic code (pure packages) MUST be covered by unit tests.
+- **TEST-02** — Every bug fix MUST add a test that fails without the fix.
+- **TEST-03** — All tests run with **a single command** at the root (`pnpm test`). Running a single test or a single package is documented in the README.
+- **TEST-04** — Tests are deterministic: same result on every run. Randomness and the clock are injected (see `ARCH-10`) and fixed in tests.
+- **TEST-05** — A flaky test (one that sometimes fails) is fixed or deleted the same day. CI is not rerun "until it passes".
 
-## Quoi tester, et où
+## What to test, and where
 
-| Niveau       | Quoi                                                            | Où                          |
-| ------------ | --------------------------------------------------------------- | --------------------------- |
-| Unitaire     | Fonctions pures : calculs, règles, validations, analyseurs      | À côté du code, `*.test.ts` |
-| Intégration  | Routes API et événements temps réel avec une vraie base de test | `apps/server/test/`         |
-| Composant    | Comportement et accessibilité des composants d'interface        | À côté du composant         |
-| Bout en bout | Parcours critiques complets                                     | `e2e/`                      |
+| Level       | What                                                      | Where                         |
+| ----------- | --------------------------------------------------------- | ----------------------------- |
+| Unit        | Pure functions: calculations, rules, validations, parsers | Next to the code, `*.test.ts` |
+| Integration | API routes and real-time events with a real test database | `apps/server/test/`           |
+| Component   | Behavior and accessibility of interface components        | Next to the component         |
+| End-to-end  | Complete critical flows                                   | `e2e/`                        |
 
-- **TEST-06** — Chaque route ou événement serveur DEVRAIT avoir au moins un test d'intégration pour le cas nominal et un pour chaque refus de permission.
-- **TEST-07** — Tout filtrage d'informations cachées DOIT avoir des tests qui prouvent que la donnée cachée n'est **pas** présente dans ce qui est envoyé (voir `SEC-08`).
-- **TEST-08** — Les composants d'interface sont testés avec un contrôle d'accessibilité automatique (axe).
+- **TEST-06** — Each server route or event SHOULD have at least one integration test for the nominal case and one for each permission denial.
+- **TEST-07** — All filtering of hidden information MUST have tests proving that the hidden data is **not** present in what is sent (see `SEC-08`).
+- **TEST-08** — Interface components are tested with an automatic accessibility check (axe).
 
-## Écriture des tests
+## Writing tests
 
-- **TEST-09** — Un test vérifie un seul comportement, et son nom le décrit comme une phrase : `it("applique la moitié des dégâts si la sauvegarde réussit")`.
-- **TEST-10** — On teste le comportement observable, pas l'implémentation interne.
-- **TEST-11** — Les cas de référence (valeurs calculées à la main et vérifiées) sont stockés dans des fichiers de données (fixtures), relus par l'autre membre.
-- **TEST-12** — Un code aléatoire est testé de deux façons : avec une source d'aléatoire fixée (résultat exact) et par un test statistique de distribution sur un grand nombre de tirages.
+- **TEST-09** — A test checks a single behavior, and its name describes it as a sentence: `it("applies half damage when the saving throw succeeds")`.
+- **TEST-10** — Test observable behavior, not internal implementation.
+- **TEST-11** — Reference cases (values computed by hand and checked) are stored in data files (fixtures), reviewed by the other member.
+- **TEST-12** — Random code is tested in two ways: with a fixed source of randomness (exact result) and with a statistical distribution test over a large number of draws.
 
-## Couverture et CI
+## Coverage and CI
 
-- **TEST-13** — La couverture des packages de logique métier DEVRAIT rester au-dessus de 80 %. La couverture est un indicateur, pas un objectif : un test sans vérification utile ne compte pas.
-- **TEST-14** — La CI exécute les tests du serveur, du web, des packages et du mobile à chaque PR. Une PR rouge ne se merge pas.
+- **TEST-13** — Coverage of business logic packages SHOULD stay above 80%. Coverage is an indicator, not a goal: a test without a useful assertion does not count.
+- **TEST-14** — CI runs the server, web, packages and mobile tests on every PR. A red PR is not merged.

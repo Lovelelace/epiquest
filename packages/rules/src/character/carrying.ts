@@ -1,11 +1,11 @@
-/** Capacité de charge : Force × 15 livres. */
+/** Carrying capacity: Strength × 15 pounds. */
 export const CARRYING_CAPACITY_PER_STRENGTH = 15;
-/** Règle optionnelle d'encombrement : seuils en livres par point de Force. */
+/** Encumbrance variant rule: thresholds in pounds per point of Strength. */
 export const ENCUMBERED_PER_STRENGTH = 5;
 export const HEAVILY_ENCUMBERED_PER_STRENGTH = 10;
 export const ENCUMBERED_SPEED_PENALTY = 10;
 export const HEAVILY_ENCUMBERED_SPEED_PENALTY = 20;
-/** Au-delà de la capacité de charge, la vitesse tombe à 5 pieds. */
+/** Beyond carrying capacity, speed drops to 5 feet. */
 export const OVERLOADED_SPEED = 5;
 
 export type Encumbrance = "none" | "encumbered" | "heavily-encumbered" | "overloaded";
@@ -20,10 +20,10 @@ export function carryingCapacity(strength: number): number {
   return strength * CARRYING_CAPACITY_PER_STRENGTH;
 }
 
-/** Poids porté et niveau d'encombrement (règle optionnelle du SRD). */
+/** Carried weight and encumbrance level (SRD variant rule). */
 export function carryingStatus(strength: number, weight: number): CarryingStatus {
   if (!Number.isFinite(weight) || weight < 0) {
-    throw new RangeError(`Poids porté invalide : ${weight} (attendu : nombre positif)`);
+    throw new RangeError(`Invalid carried weight: ${weight} (expected: non-negative number)`);
   }
   const capacity = carryingCapacity(strength);
   let encumbrance: Encumbrance = "none";

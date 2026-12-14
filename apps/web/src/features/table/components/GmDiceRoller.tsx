@@ -7,8 +7,8 @@ import { rollAtTable } from "../table-roll";
 import type { SendAction } from "./GmControls";
 
 /**
- * Lanceur de dés du MJ : le plateau 3D de `/des`, branché sur la table. Le MJ choisit si le jet est
- * public (diffusé aux joueurs) ou secret (gardé pour lui).
+ * GM dice roller: the 3D tray from `/dice`, wired to the table. The GM chooses whether the roll is
+ * public (broadcast to players) or secret (kept to themselves).
  */
 export function GmDiceRoller({ campaignId, send }: { campaignId: string; send: SendAction }) {
   const id = useId();
@@ -19,22 +19,22 @@ export function GmDiceRoller({ campaignId, send }: { campaignId: string; send: S
   );
 
   return (
-    <section aria-labelledby={`${id}-titre`} className="space-y-3">
-      <h2 id={`${id}-titre`} className="text-xl font-semibold">
-        Lancer les dés
+    <section aria-labelledby={`${id}-title`} className="space-y-3">
+      <h2 id={`${id}-title`} className="text-xl font-semibold">
+        Roll the dice
       </h2>
       <fieldset className="flex flex-wrap items-center gap-4">
-        <legend className="sr-only">Visibilité du jet</legend>
+        <legend className="sr-only">Roll visibility</legend>
         {(
           [
-            ["public", "Public : les joueurs voient le résultat"],
-            ["gm", "Secret : MJ seulement"],
+            ["public", "Public: players see the result"],
+            ["gm", "Secret: GM only"],
           ] as const
         ).map(([value, label]) => (
           <label key={value} className="flex min-h-11 items-center gap-2">
             <input
               type="radio"
-              name={`${id}-visibilite`}
+              name={`${id}-visibility`}
               value={value}
               checked={visibility === value}
               onChange={() => setVisibility(value)}

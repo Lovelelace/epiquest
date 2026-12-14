@@ -1,7 +1,7 @@
 import request from "supertest";
 import type { TestApp } from "./test-app.js";
 
-/** Magicien haut-elfe acolyte : le personnage de référence « high-elf-wizard » au niveau 1. */
+/** High elf acolyte wizard: the "high-elf-wizard" reference character at level 1. */
 export const WIZARD_CHOICES = {
   name: "Elara",
   species: "high-elf",
@@ -14,7 +14,7 @@ export const WIZARD_CHOICES = {
   spells: ["magic-missile", "shield"],
 };
 
-/** Crée un brouillon avec ces choix et la première option de chaque équipement. */
+/** Creates a draft with these choices and the first option of each equipment choice. */
 export async function draftWith(testApp: TestApp, choices: object): Promise<string> {
   const http = () => request(testApp.app.getHttpServer());
   const { body } = await http().post("/character-drafts");
@@ -28,7 +28,7 @@ export async function draftWith(testApp: TestApp, choices: object): Promise<stri
   return id;
 }
 
-/** Crée directement le personnage de référence et renvoie son identifiant. */
+/** Creates the reference character directly and returns its id. */
 export async function createWizard(testApp: TestApp, overrides: object = {}): Promise<string> {
   const draftId = await draftWith(testApp, { ...WIZARD_CHOICES, ...overrides });
   const response = await request(testApp.app.getHttpServer()).post(

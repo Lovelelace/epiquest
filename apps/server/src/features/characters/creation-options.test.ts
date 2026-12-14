@@ -2,12 +2,12 @@ import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createTestApp, type TestApp } from "./test-app.js";
 
-describe("Options de création et tirage des caractéristiques", () => {
+describe("Creation options and ability score rolls", () => {
   let testApp: TestApp;
   const http = () => request(testApp.app.getHttpServer());
 
   beforeAll(async () => {
-    // Dés fixés : 6, 5, 4, 3, 6, 5, 4, 3… → chaque tirage vaut 6 + 5 + 4 = 15.
+    // Fixed dice: 6, 5, 4, 3, 6, 5, 4, 3… → every roll is 6 + 5 + 4 = 15.
     let index = 0;
     const values = [6, 5, 4, 3];
     testApp = await createTestApp(() => values[index++ % values.length] ?? 1);
@@ -26,7 +26,7 @@ describe("Options de création et tirage des caractéristiques", () => {
     return body.id as string;
   }
 
-  it("tire six valeurs 4d6 côté serveur et les garde dans le brouillon", async () => {
+  it("rolls six 4d6 values server-side and keeps them in the draft", async () => {
     const id = await draftWith({});
     const response = await http().post(`/character-drafts/${id}/ability-rolls`).expect(201);
     expect(response.body.choices.abilityMethod).toBe("rolled");
@@ -36,7 +36,7 @@ describe("Options de création et tirage des caractéristiques", () => {
     expect(reloaded.body.abilityRolls).toEqual(response.body.abilityRolls);
   });
 
-  it("refuse un second tirage", async () => {
+  it("rejects a second roll", async () => {
     const id = await draftWith({});
     await http().post(`/character-drafts/${id}/ability-rolls`).expect(201);
     const response = await http().post(`/character-drafts/${id}/ability-rolls`);
@@ -44,20 +44,20 @@ describe("Options de création et tirage des caractéristiques", () => {
     expect(response.body.code).toBe("ABILITIES_ALREADY_ROLLED");
   });
 
-  it("refuse les options tant que l'origine est incomplète", async () => {
+  it("rejects options while the origin is incomplete", async () => {
     const id = await draftWith({ species: "human" });
     const response = await http().get(`/character-drafts/${id}/options`);
     expect(response.status).toBe(422);
     expect(response.body.code).toBe("ORIGIN_INCOMPLETE");
   });
 
-  it("exige une sous-espèce quand l'espèce en a", async () => {
+  it("requires a subspecies when the species has some", async () => {
     const id = await draftWith({ species: "elf", class: "wizard", background: "acolyte" });
     const response = await http().get(`/character-drafts/${id}/options`);
     expect(response.body.code).toBe("SUBSPECIES_REQUIRED");
   });
 
-  it("résout les options d'un magicien haut-elfe acolyte", async () => {
+  it("resolves the options of a high elf acolyte wizard", async () => {
     const id = await draftWith({ species: "high-elf", class: "wizard", background: "acolyte" });
     const { body } = await http().get(`/character-drafts/${id}/options`).expect(200);
     expect(body.originBonuses).toEqual([
@@ -90,7 +90,7 @@ describe("Options de création et tirage des caractéristiques", () => {
     expect(focus.options.length).toBeGreaterThan(2);
   });
 
-  it("ajoute les compétences données par les traits d'espèce", async () => {
+  it("adds the skills granted by species traits", async () => {
     const id = await draftWith({ species: "half-orc", class: "fighter", background: "acolyte" });
     const { body } = await http().get(`/character-drafts/${id}/options`).expect(200);
     expect(body.grantedSkills).toContain("intimidation");

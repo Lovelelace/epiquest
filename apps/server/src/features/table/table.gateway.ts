@@ -44,16 +44,16 @@ import { TABLE_OK, tableError } from "./table-errors.js";
 import { tableRoom } from "./table-rooms.js";
 import { TABLE_STATE_STORE, type TableStateStore } from "./table-state.store.js";
 
-/** Ce que le serveur retient d'une connexion. Rien de ceci ne vient du client sans validation. */
+/** What the server remembers about a connection. None of this comes from the client unvalidated. */
 export interface TableSocketData {
   userId?: string;
   table?: { campaignId: CampaignId; audience: TableAudience };
 }
 
-/** Qui peut faire une action : le MJ seulement, ou tout membre de la campagne. */
+/** Who can perform an action: the GM only, or any member of the campaign. */
 type Allowed = "gm" | "member";
 
-/** Ce dont la passerelle a besoin d'un schéma zod, sans dépendre de zod directement. */
+/** What the gateway needs from a zod schema, without depending on zod directly. */
 interface MessageSchema<Message> {
   safeParse(input: unknown): { success: true; data: Message } | { success: false };
 }
@@ -66,13 +66,13 @@ export type TableSocket = Socket<
 >;
 
 /**
- * Passerelle de la table : range chaque connexion dans la salle de sa campagne et de son public.
- * Le MJ peut ouvrir la salle des joueurs (seconde fenêtre) ; il n'y reçoit alors que la vue
- * projetée. Un joueur ne peut jamais entrer dans la salle du MJ (SEC-07).
+ * Table gateway: puts each connection in the room for its campaign and its audience.
+ * The GM can open the players' room (second window); there they only receive the projected
+ * view. A player can never enter the GM's room (SEC-07).
  */
 @WebSocketGateway()
 export class TableGateway implements OnGatewayConnection<TableSocket> {
-  @WebSocketServer() readonly server!: Server; // fourni par Nest après l'initialisation
+  @WebSocketServer() readonly server!: Server; // provided by Nest after initialization
   private readonly logger = new Logger(TableGateway.name);
 
   constructor(
@@ -105,7 +105,7 @@ export class TableGateway implements OnGatewayConnection<TableSocket> {
     await this.leaveCurrentTable(client);
     await client.join(tableRoom(campaignId, audience));
     client.data.table = { campaignId, audience };
-    this.logger.debug(`Connexion ${client.id} : salle ${tableRoom(campaignId, audience)}`);
+    this.logger.debug(`Connection ${client.id}: room ${tableRoom(campaignId, audience)}`);
 
     if (audience === "gm") client.emit(TABLE_EVENTS.gmState, state);
     else client.emit(TABLE_EVENTS.playerView, projectForPlayers(state));
@@ -151,9 +151,9 @@ export class TableGateway implements OnGatewayConnection<TableSocket> {
   }
 
   /**
-   * Jet du MJ, public ou secret. Le jet est tiré ici, côté serveur, par le moteur de dés
-   * (SEC-02) ; le client n'a envoyé qu'une intention. L'accusé de réception porte le jet tiré,
-   * pour que le lanceur montre ses dés.
+   * GM roll, public or secret. The roll is made here, on the server, by the dice engine
+   * (SEC-02); the client only sent an intent. The acknowledgement carries the roll, so that the
+   * dice roller can show its dice.
    */
   @SubscribeMessage(TABLE_EVENTS.roll)
   roll(@ConnectedSocket() client: TableSocket, @MessageBody() body: unknown): TableAck {
@@ -161,8 +161,8 @@ export class TableGateway implements OnGatewayConnection<TableSocket> {
   }
 
   /**
-   * Jet d'un joueur (ou du MJ depuis la vue joueurs) : toujours public, diffusé au MJ et aux
-   * joueurs avec le nom de son auteur.
+   * Roll by a player (or by the GM from the player view): always public, broadcast to the GM
+   * and the players with its author's name.
    */
   @SubscribeMessage(TABLE_EVENTS.playerRoll)
   playerRoll(@ConnectedSocket() client: TableSocket, @MessageBody() body: unknown): TableAck {
@@ -205,9 +205,9 @@ export class TableGateway implements OnGatewayConnection<TableSocket> {
   }
 
   /**
-   * Chemin commun des actions : valider le message (DATA-05), vérifier que la connexion a rejoint
-   * la table de cette campagne et que l'utilisateur en fait toujours partie, dans la salle du MJ
-   * pour une action du MJ (SEC-07), appliquer l'action pure, enregistrer, puis diffuser.
+   * Common path for actions: validate the message (DATA-05), check that the connection has
+   * joined this campaign's table and that the user is still a member, in the GM's room for a GM
+   * action (SEC-07), apply the pure action, save, then broadcast.
    */
   private runAction<Message extends { campaignId: CampaignId }>(
     client: TableSocket,
@@ -239,9 +239,9 @@ export class TableGateway implements OnGatewayConnection<TableSocket> {
   }
 
   /**
-   * Une seule projection par changement, partagée par toute la salle des joueurs. Si l'action
-   * ne change rien de ce que voient les joueurs (jeton caché déplacé, jet secret), rien ne leur
-   * est envoyé : même le moment d'une action cachée ne doit pas fuiter (SEC-08).
+   * A single projection per change, shared by the whole players' room. If the action changes
+   * nothing of what players see (hidden token moved, secret roll), nothing is sent to them: even
+   * the timing of a hidden action must not leak (SEC-08).
    */
   private broadcast(previous: TableState, state: TableState): void {
     this.server.to(tableRoom(state.campaignId, "gm")).emit(TABLE_EVENTS.gmState, state);
@@ -258,7 +258,7 @@ export class TableGateway implements OnGatewayConnection<TableSocket> {
   }
 }
 
-/** Ce que les joueurs voient, sans la révision qui change à chaque action. */
+/** What players see, without the revision that changes on every action. */
 function visibleContent(view: PlayerTableView): string {
   return JSON.stringify({ ...view, revision: 0 });
 }

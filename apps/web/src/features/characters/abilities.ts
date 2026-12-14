@@ -16,15 +16,15 @@ import type {
 export { ABILITY_LABELS as ABILITY_NAMES } from "@epiquest/rules";
 
 export const METHOD_NAMES: Record<AbilityMethod, string> = {
-  "point-buy": "Achat de points",
-  "standard-array": "Tableau standard",
-  rolled: "4d6 (garder les 3 meilleurs)",
+  "point-buy": "Point buy",
+  "standard-array": "Standard array",
+  rolled: "4d6 (keep the highest 3)",
 };
 
 export const POINT_BUY_MIN = 8;
 export const POINT_BUY_MAX = 15;
 
-/** Valeurs en cours de saisie : une valeur peut manquer tant que la répartition n'est pas finie. */
+/** Scores being entered: a value may be missing until the assignment is finished. */
 export type PartialScores = Record<Ability, number | null>;
 
 export const EMPTY_SCORES: PartialScores = {
@@ -41,13 +41,13 @@ export function isComplete(scores: PartialScores): scores is AbilityScores {
   return ABILITIES.every((ability) => scores[ability] !== null);
 }
 
-/** Valeurs proposées par la méthode (tableau standard ou valeurs tirées), dans l'ordre. */
+/** Values offered by the method (standard array or rolled values), in order. */
 export function availableValues(method: AbilityMethod, draft: CharacterDraft): number[] {
   if (method === "standard-array") return [...STANDARD_ARRAY];
   return (draft.abilityRolls ?? []).map((roll) => roll.total);
 }
 
-/** Retire de la liste une occurrence de chaque valeur déjà attribuée. */
+/** Removes one occurrence of each already assigned value from the list. */
 export function remainingValues(values: number[], scores: PartialScores): number[] {
   const remaining = [...values];
   for (const ability of ABILITIES) {
@@ -58,14 +58,14 @@ export function remainingValues(values: number[], scores: PartialScores): number
   return remaining;
 }
 
-/** Points restants de l'achat de points, ou `null` si une valeur sort de la table. */
+/** Points left in the point buy, or `null` if a value falls outside the table. */
 export function pointsLeft(scores: PartialScores): number | null {
   if (!isComplete(scores)) return null;
   const cost = pointBuyCost(scores);
   return cost === null ? null : POINT_BUY_BUDGET - cost;
 }
 
-/** La répartition est-elle valide pour sa méthode ? */
+/** Is the assignment valid for its method? */
 export function isValidAssignment(
   method: AbilityMethod,
   draft: CharacterDraft,

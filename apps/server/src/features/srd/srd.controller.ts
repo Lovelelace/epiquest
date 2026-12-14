@@ -19,13 +19,13 @@ import {
 import { z } from "zod";
 import { SrdService } from "./srd.service.js";
 
-/** Valide une entrée externe ; une donnée invalide est refusée avec le détail (DATA-05, DATA-06). */
+/** Validates external input; invalid data is rejected with the details (DATA-05, DATA-06). */
 function parseOrReject<T extends z.ZodType>(zodSchema: T, value: unknown): z.infer<T> {
   const result = zodSchema.safeParse(value);
   if (!result.success) {
     throw new BadRequestException({
       code: "INVALID_QUERY",
-      message: "Paramètres de recherche invalides.",
+      message: "Invalid search parameters.",
       details: z.flattenError(result.error).fieldErrors,
     });
   }
@@ -37,13 +37,13 @@ function parseEntity(entity: string): SrdEntity {
   if (!result.success) {
     throw new NotFoundException({
       code: "SRD_ENTITY_NOT_FOUND",
-      message: `Entité inconnue : « ${entity} ».`,
+      message: `Unknown entity: "${entity}".`,
     });
   }
   return result.data;
 }
 
-/** Consultation du SRD : lecture seule, données publiques. */
+/** SRD browsing: read-only, public data. */
 @Controller("srd")
 export class SrdController {
   constructor(private readonly srd: SrdService) {}

@@ -8,9 +8,8 @@ import { TableGateway } from "./table.gateway.js";
 import { InMemoryTableStateStore, TABLE_STATE_STORE } from "./table-state.store.js";
 
 /**
- * Synchronisation MJ / joueurs. Les jets passent par le moteur de dés. Les comptes et les cartes
- * n'existent pas encore : leurs interfaces sont fournies par des implémentations de démonstration
- * (ARCH-16).
+ * GM / player synchronization. Rolls go through the dice engine. Accounts and maps do not exist
+ * yet: their interfaces are provided by demo implementations (ARCH-16).
  */
 @Module({
   imports: [RandomModule],

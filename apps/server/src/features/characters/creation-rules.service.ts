@@ -24,7 +24,7 @@ import {
   startingEquipment,
 } from "./srd-mapping.js";
 
-/** Tout ce que l'origine d'un personnage implique, résolu depuis le SRD. */
+/** Everything a character's origin implies, resolved from the SRD. */
 export interface ResolvedOrigin {
   classData: ClassData;
   species: SpeciesData;
@@ -49,7 +49,7 @@ export class CreationRulesService {
     return { slug: detail.slug, name: detail.name, data: detail.data };
   }
 
-  /** Espèce choisie et, pour une sous-espèce, son espèce parente. */
+  /** Chosen species and, for a subspecies, its parent species. */
   private async speciesEntries(slug: string): Promise<[SrdEntry, SrdEntry | null]> {
     const chosen = await this.entry("species", slug);
     const race = chosen.data.race;
@@ -61,16 +61,16 @@ export class CreationRulesService {
     if (!parentSlug && Array.isArray(subraces) && subraces.length > 0) {
       throw new UnprocessableEntityException({
         code: "SUBSPECIES_REQUIRED",
-        message: "Choisissez une sous-espèce avant de continuer.",
+        message: "Choose a subspecies before continuing.",
       });
     }
     return [chosen, parentSlug ? await this.entry("species", parentSlug) : null];
   }
 
   /**
-   * Résout les règles de création d'un brouillon au niveau donné. Le modificateur de la
-   * caractéristique d'incantation compte pour les sorts préparés : 0 tant qu'il n'est pas choisi.
-   * `improvements` ajoute les augmentations de caractéristique (montée de niveau).
+   * Resolves a draft's creation rules at the given level. The spellcasting ability modifier
+   * counts toward prepared spells: 0 until it is chosen.
+   * `improvements` adds the ability score increases (level-up).
    */
   async resolve(
     choices: DraftChoices,
@@ -80,7 +80,7 @@ export class CreationRulesService {
     if (!choices.species || !choices.class || !choices.background) {
       throw new UnprocessableEntityException({
         code: "ORIGIN_INCOMPLETE",
-        message: "Choisissez d'abord une espèce, une classe et un historique.",
+        message: "Choose a species, a class and a background first.",
       });
     }
     const [[speciesEntry, parentEntry], classEntry, backgroundEntry] = await Promise.all([
@@ -115,7 +115,7 @@ export class CreationRulesService {
         name: spell.name,
         level: Number(spell.data.level),
       }));
-      // La validation connaît toute la liste (pour signaler un niveau trop élevé) ; l'écran ne propose que l'accessible.
+      // Validation knows the whole list (to flag a level too high); the screen offers only what is reachable.
       const spellList = classSpells.filter((spell) => spell.level <= maxSpellLevel);
       const counts = {
         cantripsKnown: cantripsKnown(spellcasting, level),
@@ -166,7 +166,7 @@ export class CreationRulesService {
   }
 }
 
-/** Choix du brouillon au format attendu par la validation du moteur. */
+/** Draft choices in the format expected by the engine validation. */
 export function toCharacterChoices(
   choices: DraftChoices,
   rules: CreationRules,

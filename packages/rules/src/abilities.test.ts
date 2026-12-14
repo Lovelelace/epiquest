@@ -11,11 +11,11 @@ describe("abilityModifier", () => {
     [15, 2],
     [20, 5],
     [30, 10],
-  ])("valeur %i → modificateur %i", (score, expected) => {
+  ])("score %i → modifier %i", (score, expected) => {
     expect(abilityModifier(score)).toBe(expected);
   });
 
-  it.each([0, 31, 10.5, Number.NaN])("rejette la valeur %s", (score) => {
+  it.each([0, 31, 10.5, Number.NaN])("rejects score %s", (score) => {
     expect(() => abilityModifier(score)).toThrow(RangeError);
   });
 });
@@ -29,11 +29,11 @@ describe("proficiencyBonus", () => {
     [13, 5],
     [17, 6],
     [20, 6],
-  ])("niveau %i → bonus +%i", (level, expected) => {
+  ])("level %i → bonus +%i", (level, expected) => {
     expect(proficiencyBonus(level)).toBe(expected);
   });
 
-  it.each([0, 21, 2.5])("rejette le niveau %s", (level) => {
+  it.each([0, 21, 2.5])("rejects level %s", (level) => {
     expect(() => proficiencyBonus(level)).toThrow(RangeError);
   });
 });

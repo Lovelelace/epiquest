@@ -7,12 +7,12 @@ import { CELL_SIDE_LABELS, describePosition } from "../labels";
 
 export type SendAction = (event: string, payload: unknown) => Promise<TableAck>;
 
-/** Déplacement d'une case par touche fléchée. */
+/** One-cell move per arrow key. */
 const ARROW_MOVES: Record<string, { label: string; column: number; row: number }> = {
-  ArrowUp: { label: "Haut", column: 0, row: -1 },
-  ArrowLeft: { label: "Gauche", column: -1, row: 0 },
-  ArrowRight: { label: "Droite", column: 1, row: 0 },
-  ArrowDown: { label: "Bas", column: 0, row: 1 },
+  ArrowUp: { label: "Up", column: 0, row: -1 },
+  ArrowLeft: { label: "Left", column: -1, row: 0 },
+  ArrowRight: { label: "Right", column: 1, row: 0 },
+  ArrowDown: { label: "Down", column: 0, row: 1 },
 };
 
 const FIELD = "rounded border border-slate-500 px-2 py-1";
@@ -20,9 +20,9 @@ const BUTTON =
   "min-h-6 rounded border-2 border-slate-900 bg-white px-3 py-1 font-medium hover:bg-slate-100";
 
 /**
- * Commandes du MJ. Le client envoie des intentions ; le serveur valide, applique et diffuse
- * (ARCH-12). Tout se fait au clavier (A11Y-05) : les flèches déplacent le jeton sélectionné
- * quand un bouton de déplacement a le focus.
+ * GM controls. The client sends intents; the server validates, applies and broadcasts them
+ * (ARCH-12). Everything works from the keyboard (A11Y-05): the arrow keys move the selected token
+ * when a move button has focus.
  */
 export function GmControls({ state, send }: { state: TableState; send: SendAction }) {
   const ids = useId();
@@ -33,7 +33,7 @@ export function GmControls({ state, send }: { state: TableState; send: SendActio
 
   async function run(event: string, payload: object, success: string): Promise<void> {
     const ack = await send(event, { campaignId, ...payload });
-    setFeedback(ack.ok ? success : `Refusé : ${ack.error.message}`);
+    setFeedback(ack.ok ? success : `Refused: ${ack.error.message}`);
   }
 
   function move(delta: { column: number; row: number }): void {
@@ -45,7 +45,7 @@ export function GmControls({ state, send }: { state: TableState; send: SendActio
     void run(
       TABLE_EVENTS.moveToken,
       { tokenId: selected.id, position },
-      `${selected.name} déplacé en ${describePosition(position)}.`,
+      `${selected.name} moved to ${describePosition(position)}.`,
     );
   }
 
@@ -63,7 +63,7 @@ export function GmControls({ state, send }: { state: TableState; send: SendActio
     void run(
       TABLE_EVENTS.setHitPoints,
       { tokenId: selected.id, current },
-      `PV de ${selected.name} : ${current}.`,
+      `${selected.name}'s HP: ${current}.`,
     );
   }
 
@@ -77,7 +77,7 @@ export function GmControls({ state, send }: { state: TableState; send: SendActio
     void run(
       TABLE_EVENTS.setFog,
       { cells, isRevealed },
-      `${cells.length} cases ${isRevealed ? "révélées" : "recouvertes"}.`,
+      `${cells.length} cells ${isRevealed ? "revealed" : "covered"}.`,
     );
   }
 
@@ -89,27 +89,27 @@ export function GmControls({ state, send }: { state: TableState; send: SendActio
       { column: Number(data.get("wallFromColumn")) - 1, row: Number(data.get("wallFromRow")) - 1 },
       { column: Number(data.get("wallToColumn")) - 1, row: Number(data.get("wallToRow")) - 1 },
     );
-    // Les côtés sur le pourtour sont ignorés : le bord de la carte est déjà fermé (ADR 0004).
+    // Sides on the outer edge are ignored: the map border is already closed (ADR 0004).
     const walls = cells
       .map((cell) => wallOnSide(cell, side))
       .filter((wall) => isInteriorWall(wall, state.map));
     if (walls.length === 0) {
-      setFeedback("Aucun mur à modifier : ce côté de la zone est le pourtour de la carte.");
+      setFeedback("No walls to change: this side of the area is the outer edge of the map.");
       return;
     }
     void run(
       TABLE_EVENTS.setWalls,
       { walls, isPresent },
-      `${walls.length} ${walls.length > 1 ? "murs" : "mur"} ${isPresent ? "posé" : "retiré"}${walls.length > 1 ? "s" : ""}.`,
+      `${walls.length} ${walls.length > 1 ? "walls" : "wall"} ${isPresent ? "placed" : "removed"}.`,
     );
   }
 
-  if (selected === undefined) return <p>Aucun jeton sur la carte.</p>;
+  if (selected === undefined) return <p>No tokens on the map.</p>;
 
   return (
     <section aria-labelledby={`${ids}-title`} className="space-y-4">
       <h2 id={`${ids}-title`} className="text-xl font-semibold">
-        Commandes du MJ
+        GM controls
       </h2>
       <p role="status" className="min-h-6 font-medium">
         {feedback}
@@ -117,7 +117,7 @@ export function GmControls({ state, send }: { state: TableState; send: SendActio
 
       <div className="flex flex-wrap items-end gap-4">
         <label className="flex flex-col gap-1">
-          Jeton sélectionné
+          Selected token
           <select
             className={FIELD}
             value={selected.id}
@@ -139,18 +139,16 @@ export function GmControls({ state, send }: { state: TableState; send: SendActio
               void run(
                 TABLE_EVENTS.setTokenVisibility,
                 { tokenId: selected.id, isVisibleToPlayers: event.target.checked },
-                `${selected.name} ${event.target.checked ? "visible des joueurs" : "caché aux joueurs"}.`,
+                `${selected.name} ${event.target.checked ? "visible to players" : "hidden from players"}.`,
               )
             }
           />
-          Visible des joueurs
+          Visible to players
         </label>
       </div>
 
       <fieldset onKeyDown={onMoveKeyDown} className="space-y-2">
-        <legend className="font-medium">
-          Déplacer {selected.name} (flèches du clavier ou boutons)
-        </legend>
+        <legend className="font-medium">Move {selected.name} (arrow keys or buttons)</legend>
         <div className="flex flex-wrap gap-2">
           {Object.values(ARROW_MOVES).map((delta) => (
             <button key={delta.label} type="button" className={BUTTON} onClick={() => move(delta)}>
@@ -167,7 +165,7 @@ export function GmControls({ state, send }: { state: TableState; send: SendActio
           key={`${selected.id}-${selected.hitPoints.current}`}
         >
           <label className="flex flex-col gap-1">
-            PV actuels (maximum {selected.hitPoints.maximum})
+            Current HP (maximum {selected.hitPoints.maximum})
             <input
               name="current"
               type="number"
@@ -179,7 +177,7 @@ export function GmControls({ state, send }: { state: TableState; send: SendActio
             />
           </label>
           <button type="submit" className={BUTTON}>
-            Appliquer les PV
+            Apply HP
           </button>
         </form>
       )}
@@ -193,15 +191,15 @@ export function GmControls({ state, send }: { state: TableState; send: SendActio
         aria-labelledby={`${ids}-fog`}
       >
         <h3 id={`${ids}-fog`} className="font-medium">
-          Brouillard (zone rectangulaire, comptée à partir de 1)
+          Fog (rectangular area, counted from 1)
         </h3>
         <div className="flex flex-wrap items-end gap-2">
           {(
             [
-              ["fromColumn", "De la colonne", 1, state.map.columns],
-              ["toColumn", "À la colonne", state.map.columns, state.map.columns],
-              ["fromRow", "De la ligne", 1, state.map.rows],
-              ["toRow", "À la ligne", state.map.rows, state.map.rows],
+              ["fromColumn", "From column", 1, state.map.columns],
+              ["toColumn", "To column", state.map.columns, state.map.columns],
+              ["fromRow", "From row", 1, state.map.rows],
+              ["toRow", "To row", state.map.rows, state.map.rows],
             ] as const
           ).map(([name, label, initial, maximum]) => (
             <label key={name} className="flex flex-col gap-1">
@@ -218,14 +216,14 @@ export function GmControls({ state, send }: { state: TableState; send: SendActio
             </label>
           ))}
           <button type="submit" className={BUTTON}>
-            Révéler la zone
+            Reveal area
           </button>
           <button
             type="button"
             className={BUTTON}
             onClick={(event) => onFog(event.currentTarget.form, false)}
           >
-            Recouvrir la zone
+            Cover area
           </button>
         </div>
       </form>
@@ -239,15 +237,15 @@ export function GmControls({ state, send }: { state: TableState; send: SendActio
         aria-labelledby={`${ids}-walls`}
       >
         <h3 id={`${ids}-walls`} className="font-medium">
-          Murs (sur un côté de chaque case d&apos;une zone, comptée à partir de 1)
+          Walls (on one side of each cell in an area, counted from 1)
         </h3>
         <div className="flex flex-wrap items-end gap-2">
           {(
             [
-              ["wallFromColumn", "Colonne de départ", state.map.columns],
-              ["wallFromRow", "Ligne de départ", state.map.rows],
-              ["wallToColumn", "Colonne d'arrivée", state.map.columns],
-              ["wallToRow", "Ligne d'arrivée", state.map.rows],
+              ["wallFromColumn", "Start column", state.map.columns],
+              ["wallFromRow", "Start row", state.map.rows],
+              ["wallToColumn", "End column", state.map.columns],
+              ["wallToRow", "End row", state.map.rows],
             ] as const
           ).map(([name, label, maximum]) => (
             <label key={name} className="flex flex-col gap-1">
@@ -264,7 +262,7 @@ export function GmControls({ state, send }: { state: TableState; send: SendActio
             </label>
           ))}
           <label className="flex flex-col gap-1">
-            Côté des cases
+            Cell side
             <select name="side" defaultValue="east" className={FIELD}>
               {CELL_SIDES.map((side) => (
                 <option key={side} value={side}>
@@ -274,14 +272,14 @@ export function GmControls({ state, send }: { state: TableState; send: SendActio
             </select>
           </label>
           <button type="submit" className={BUTTON}>
-            Poser les murs
+            Place walls
           </button>
           <button
             type="button"
             className={BUTTON}
             onClick={(event) => onWalls(event.currentTarget.form, false)}
           >
-            Retirer les murs
+            Remove walls
           </button>
         </div>
       </form>
@@ -289,7 +287,7 @@ export function GmControls({ state, send }: { state: TableState; send: SendActio
   );
 }
 
-/** Toutes les cases du rectangle entre deux coins, dans n'importe quel ordre. */
+/** Every cell of the rectangle between two corners, given in any order. */
 export function rectangle(first: GridPosition, second: GridPosition): GridPosition[] {
   const cells: GridPosition[] = [];
   for (let row = Math.min(first.row, second.row); row <= Math.max(first.row, second.row); row++) {

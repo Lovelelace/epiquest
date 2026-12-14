@@ -24,7 +24,7 @@ describe("RealtimeGateway", () => {
     await app.close();
   });
 
-  it("répond pong à un ping", async () => {
+  it("replies pong to a ping", async () => {
     const reply = await new Promise<string>((resolve) => {
       socket.once("pong", resolve);
       socket.emit("ping");

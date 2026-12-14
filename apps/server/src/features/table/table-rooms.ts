@@ -1,6 +1,6 @@
 import type { CampaignId, TableAudience } from "@epiquest/schemas";
 
-/** Nom de la salle Socket.IO d'une campagne pour un public : `campaign:<id>:gm` ou `:players`. */
+/** Name of a campaign's Socket.IO room for an audience: `campaign:<id>:gm` or `:players`. */
 export function tableRoom(campaignId: CampaignId, audience: TableAudience): string {
   return `campaign:${campaignId}:${audience}`;
 }

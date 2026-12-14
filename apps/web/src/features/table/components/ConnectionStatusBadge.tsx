@@ -4,23 +4,23 @@ const STATUS_TEXT: Record<ConnectionStatus, { symbol: string; label: string; cla
   {
     connecting: {
       symbol: "…",
-      label: "Connexion en cours",
+      label: "Connecting",
       className: "border-slate-400 bg-slate-100",
     },
     connected: {
       symbol: "●",
-      label: "Connecté, synchronisé en direct",
+      label: "Connected, syncing live",
       className: "border-emerald-700 bg-emerald-50",
     },
     reconnecting: {
       symbol: "↻",
-      label: "Connexion perdue, reconnexion…",
+      label: "Connection lost, reconnecting…",
       className: "border-amber-700 bg-amber-50",
     },
-    refused: { symbol: "✕", label: "Accès refusé", className: "border-rose-700 bg-rose-50" },
+    refused: { symbol: "✕", label: "Access denied", className: "border-rose-700 bg-rose-50" },
   };
 
-/** État de la connexion temps réel, porté par un texte et un symbole, pas seulement une couleur. */
+/** Real-time connection status, conveyed by text and a symbol, not only by color. */
 export function ConnectionStatusBadge({
   status,
   refusal,
@@ -37,7 +37,7 @@ export function ConnectionStatusBadge({
       <span aria-hidden="true">{symbol}</span>
       <span>
         {label}
-        {status === "refused" && refusal !== null ? ` : ${refusal}` : null}
+        {status === "refused" && refusal !== null ? `: ${refusal}` : null}
       </span>
     </p>
   );

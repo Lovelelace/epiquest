@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { defineConfig } from "drizzle-kit";
 
-// Fichier .env de la racine du dépôt, s'il existe (les variables déjà définies sont prioritaires).
+// Repository root .env file, if it exists (variables that are already set take precedence).
 if (existsSync("../../.env")) {
   process.loadEnvFile("../../.env");
 }

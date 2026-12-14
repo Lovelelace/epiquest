@@ -17,7 +17,7 @@ describe("GET /health", () => {
     await app.close();
   });
 
-  it("répond que le serveur est en ligne", async () => {
+  it("reports that the server is up", async () => {
     const response = await request(app.getHttpServer()).get("/health");
     expect(response.status).toBe(200);
     expect(response.body).toEqual({ status: "ok" });

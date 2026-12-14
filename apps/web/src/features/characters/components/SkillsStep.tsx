@@ -11,11 +11,11 @@ interface SkillsStepProps {
   update: (choices: Partial<DraftChoices>) => void;
 }
 
-/** Étape des compétences : seules celles proposées par la classe sont cochables. */
+/** Skills step: only the skills offered by the class can be checked. */
 export function SkillsStep({ draft, update }: SkillsStepProps) {
   const { options, error } = useCreationOptions(draft.id, "skills");
   if (error) return <p role="alert">{error}</p>;
-  if (!options) return <p>Chargement des compétences…</p>;
+  if (!options) return <p>Loading skills…</p>;
   const granted = options.grantedSkills;
   const choosable = options.skillChoice.options.filter((skill) => !granted.includes(skill));
   const proficient: Skill[] = [...granted, ...draft.choices.chosenSkills];
@@ -23,15 +23,15 @@ export function SkillsStep({ draft, update }: SkillsStepProps) {
     <div className="grid gap-6">
       <section aria-labelledby="granted-skills">
         <h3 id="granted-skills" className="text-lg font-semibold">
-          Compétences déjà maîtrisées (espèce et historique)
+          Skills already proficient (species and background)
         </h3>
         <p>
-          {granted.length > 0 ? granted.map((skill) => SKILL_NAMES[skill]).join(", ") : "Aucune."}
+          {granted.length > 0 ? granted.map((skill) => SKILL_NAMES[skill]).join(", ") : "None."}
         </p>
       </section>
       <CheckboxGroup
-        legend="Compétences de classe"
-        hint={`Choisissez ${options.skillChoice.count} compétences`}
+        legend="Class skills"
+        hint={`Choose ${options.skillChoice.count} skills`}
         options={choosable.map((skill) => ({ value: skill, label: SKILL_NAMES[skill] }))}
         selected={draft.choices.chosenSkills}
         max={options.skillChoice.count}
@@ -40,7 +40,7 @@ export function SkillsStep({ draft, update }: SkillsStepProps) {
       {options.expertiseCount > 0 && (
         <CheckboxGroup
           legend="Expertise"
-          hint={`Doublez le bonus de maîtrise de ${options.expertiseCount} compétences maîtrisées`}
+          hint={`Double the proficiency bonus of ${options.expertiseCount} proficient skills`}
           options={proficient.map((skill) => ({ value: skill, label: SKILL_NAMES[skill] }))}
           selected={draft.choices.expertise}
           max={options.expertiseCount}

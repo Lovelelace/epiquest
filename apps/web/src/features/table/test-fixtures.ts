@@ -1,13 +1,13 @@
 import type { PlayerTableView, TableState } from "@epiquest/schemas";
 
-/** États de table utilisés par les tests de composants. */
+/** Table states used by the component tests. */
 export const CAMPAIGN_ID = "5e0c4a3b-2d1f-4e6a-9b8c-7d6e5f4a3b2c";
 
 export const playerView: PlayerTableView = {
   campaignId: CAMPAIGN_ID,
   revision: 3,
   map: {
-    name: "Clairière des ruines",
+    name: "Ruined Clearing",
     columns: 4,
     rows: 3,
     walls: [{ orientation: "vertical", column: 1, row: 0 }],
@@ -22,7 +22,7 @@ export const playerView: PlayerTableView = {
     },
     {
       id: "0d1e2f3a-4b5c-4d6e-8f70-81a2b3c4d5e3",
-      name: "Gobelin éclaireur",
+      name: "Goblin Scout",
       kind: "creature",
       position: { column: 1, row: 1 },
       health: { type: "approximate", status: "bloodied" },
@@ -37,7 +37,7 @@ export const playerView: PlayerTableView = {
   rolls: [
     {
       id: "d4d4d4d4-0000-4000-8000-000000000001",
-      label: "Attaque de Lyra",
+      label: "Lyra's attack",
       expression: "1d20 + 5",
       total: 19,
       groups: [
@@ -52,7 +52,7 @@ export const playerView: PlayerTableView = {
         },
       ],
       detail: "1d20 [14] + 5 = 19",
-      author: { id: "demo-player-1", name: "Joueur 1" },
+      author: { id: "demo-player-1", name: "Player 1" },
       rolledAt: "2026-11-24T12:00:00.000Z",
     },
   ],
@@ -74,12 +74,12 @@ export const gmState: TableState = {
     },
     {
       id: "0d1e2f3a-4b5c-4d6e-8f70-81a2b3c4d5e4",
-      name: "Chef gobelin",
+      name: "Goblin Boss",
       kind: "creature",
       position: { column: 3, row: 2 },
       isVisibleToPlayers: false,
       hitPoints: { current: 21, maximum: 21 },
-      gmNotes: "Embusqué derrière les ruines.",
+      gmNotes: "Lying in ambush behind the ruins.",
     },
   ],
   revealedCells: playerView.revealedCells,
@@ -87,7 +87,7 @@ export const gmState: TableState = {
     { ...playerView.rolls[0]!, visibility: "public" },
     {
       id: "d4d4d4d4-0000-4000-8000-000000000002",
-      label: "Discrétion du chef",
+      label: "Boss's stealth",
       expression: "1d20 + 6",
       total: 23,
       groups: [
@@ -102,7 +102,7 @@ export const gmState: TableState = {
         },
       ],
       detail: "1d20 [17] + 6 = 23",
-      author: { id: "demo-gm", name: "MJ" },
+      author: { id: "demo-gm", name: "GM" },
       visibility: "gm",
       rolledAt: "2026-11-24T12:00:05.000Z",
     },

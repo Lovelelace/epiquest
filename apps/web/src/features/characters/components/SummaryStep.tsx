@@ -13,7 +13,7 @@ interface SummaryStepProps {
   onCreated: (character: Character) => void;
 }
 
-/** Récapitulatif : nom, sous-classe éventuelle, statistiques du moteur et création. */
+/** Summary: name, optional subclass, rules engine statistics and creation. */
 export function SummaryStep({ draft, update, onCreated }: SummaryStepProps) {
   const { options } = useCreationOptions(draft.id, "summary");
   const [preview, setPreview] = useState<CreationPreview | null>(null);
@@ -31,9 +31,7 @@ export function SummaryStep({ draft, update, onCreated }: SummaryStepProps) {
     try {
       onCreated(await createCharacter(draft.id));
     } catch (error) {
-      setSubmitError(
-        error instanceof ApiError ? error.message : "La création a échoué. Réessayez.",
-      );
+      setSubmitError(error instanceof ApiError ? error.message : "Creation failed. Try again.");
       setPreview(await getCreationPreview(draft.id).catch(() => null));
     }
   }
@@ -44,7 +42,7 @@ export function SummaryStep({ draft, update, onCreated }: SummaryStepProps) {
     <div className="grid gap-6">
       <div>
         <label htmlFor="character-name" className="block font-semibold">
-          Nom du personnage
+          Character name
         </label>
         <input
           id="character-name"
@@ -59,7 +57,7 @@ export function SummaryStep({ draft, update, onCreated }: SummaryStepProps) {
       {needsSubclass && (
         <div>
           <label htmlFor="character-subclass" className="block font-semibold">
-            Sous-classe
+            Subclass
           </label>
           <select
             id="character-subclass"
@@ -67,7 +65,7 @@ export function SummaryStep({ draft, update, onCreated }: SummaryStepProps) {
             onChange={(event) => update({ subclass: event.target.value || null })}
             className="mt-1 rounded border border-slate-500 px-2 py-1"
           >
-            <option value="">À choisir</option>
+            <option value="">Choose</option>
             {options.subclass.options.map((subclass) => (
               <option key={subclass.slug} value={subclass.slug} lang="en">
                 {subclass.name}
@@ -79,7 +77,7 @@ export function SummaryStep({ draft, update, onCreated }: SummaryStepProps) {
       {violations.length > 0 && (
         <section aria-labelledby="violations-title" className="rounded border border-red-700 p-3">
           <h3 id="violations-title" className="font-semibold text-red-800">
-            À corriger avant de créer le personnage
+            To fix before creating the character
           </h3>
           <ul className="list-disc pl-6">
             {violations.map((item) => (
@@ -95,7 +93,7 @@ export function SummaryStep({ draft, update, onCreated }: SummaryStepProps) {
           className="rounded bg-blue-800 px-4 py-2 text-white"
           onClick={() => void create()}
         >
-          Créer le personnage
+          Create character
         </button>
         {submitError && (
           <p role="alert" className="mt-2 text-red-800">

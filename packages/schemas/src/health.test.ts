@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 import { healthResponseSchema } from "./health.js";
 
 describe("healthResponseSchema", () => {
-  it("accepte une réponse valide", () => {
+  it("accepts a valid response", () => {
     expect(healthResponseSchema.parse({ status: "ok" })).toEqual({ status: "ok" });
   });
 
-  it("refuse un statut inconnu", () => {
+  it("rejects an unknown status", () => {
     expect(healthResponseSchema.safeParse({ status: "ko" }).success).toBe(false);
   });
 });

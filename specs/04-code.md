@@ -2,53 +2,53 @@
 
 ## TypeScript
 
-- **CODE-01** — TypeScript est en mode `strict` partout. On NE DOIT PAS désactiver une option de rigueur pour faire passer du code.
-- **CODE-02** — `any` est interdit. On utilise `unknown` suivi d'une validation ou d'un rétrécissement de type.
-- **CODE-03** — `@ts-ignore` est interdit. `@ts-expect-error` est toléré avec un commentaire qui explique pourquoi.
-- **CODE-04** — Les assertions de type (`as X`) DEVRAIENT être évitées. Quand elles sont nécessaires, elles sont commentées.
-- **CODE-05** — Les fonctions exportées ont un type de retour explicite.
+- **CODE-01** — TypeScript runs in `strict` mode everywhere. You MUST NOT disable a strictness option to make code pass.
+- **CODE-02** — `any` is forbidden. Use `unknown` followed by validation or type narrowing.
+- **CODE-03** — `@ts-ignore` is forbidden. `@ts-expect-error` is tolerated with a comment explaining why.
+- **CODE-04** — Type assertions (`as X`) SHOULD be avoided. When they are needed, they are commented.
+- **CODE-05** — Exported functions have an explicit return type.
 
-## Formatage et lint
+## Formatting and lint
 
-- **CODE-06** — Le formatage est entièrement géré par Prettier. On ne discute pas de formatage en revue.
-- **CODE-07** — Le lint et le formatage tournent automatiquement avant chaque commit et en CI. Désactiver une règle ESLint sur une ligne exige un commentaire qui justifie l'exception.
+- **CODE-06** — Formatting is entirely handled by Prettier. Formatting is not discussed in review.
+- **CODE-07** — Lint and formatting run automatically before each commit and in CI. Disabling an ESLint rule on a line requires a comment justifying the exception.
 
-## Nommage et langue
+## Naming and language
 
-- **CODE-08** — Le code (variables, fonctions, types, fichiers) est écrit **en anglais**. Les messages visibles par l'utilisateur passent par les fichiers de traduction.
-- **CODE-09** — Conventions :
-  - `camelCase` pour les variables et fonctions, `PascalCase` pour les types et composants, `SCREAMING_SNAKE_CASE` pour les constantes globales.
-  - Fichiers en `kebab-case.ts`, composants React en `PascalCase.tsx`.
-  - Booléens préfixés : `isVisible`, `hasConcentration`, `canMove`.
-- **CODE-10** — Les noms décrivent l'intention du point de vue du métier (`armorClass`, pas `ac` ni `val2`). Les abréviations du jeu reconnues sont tolérées si elles sont documentées dans le glossaire.
+- **CODE-08** — Code (variables, functions, types, files) and user-visible text are written **in English** (no translation files yet).
+- **CODE-09** — Conventions:
+  - `camelCase` for variables and functions, `PascalCase` for types and components, `SCREAMING_SNAKE_CASE` for global constants.
+  - Files in `kebab-case.ts`, React components in `PascalCase.tsx`.
+  - Prefixed booleans: `isVisible`, `hasConcentration`, `canMove`.
+- **CODE-10** — Names describe the intent from the domain's point of view (`armorClass`, not `ac` or `val2`). Well-known game abbreviations are tolerated if they are documented in the glossary.
 
 ## Structure
 
-- **CODE-11** — Une fonction fait une seule chose. Une fonction de plus de 50 lignes DEVRAIT être découpée.
-- **CODE-12** — Pas de code mort : pas de code commenté, pas de fonction inutilisée, pas de fichier orphelin. L'historique Git garde le reste.
-- **CODE-13** — Pas de valeur magique : une règle numérique (bonus, seuil, taille) est une constante nommée ou une donnée, jamais un nombre isolé dans le code.
-- **CODE-14** — Les `TODO` sont interdits sur `main`, sauf s'ils renvoient à une issue ouverte : `// TODO(#42): ...`.
+- **CODE-11** — A function does one thing. A function longer than 50 lines SHOULD be split.
+- **CODE-12** — No dead code: no commented-out code, no unused function, no orphan file. Git history keeps the rest.
+- **CODE-13** — No magic values: a numeric rule (bonus, threshold, size) is a named constant or data, never a bare number in the code.
+- **CODE-14** — `TODO`s are forbidden on `main`, unless they point to an open issue: `// TODO(#42): ...`.
 
-## Erreurs
+## Errors
 
-- **CODE-15** — On NE DOIT JAMAIS ignorer une erreur en silence (`catch {}` vide).
-- **CODE-16** — Les erreurs métier attendues (choix invalide, action interdite) sont des **types d'erreur explicites** avec un code stable, pas des chaînes libres.
-- **CODE-17** — Le serveur renvoie des erreurs au format uniforme `{ code, message, details? }`. Un message destiné à l'utilisateur est compréhensible par un non-développeur.
-- **CODE-18** — Les erreurs inattendues ne remontent jamais de trace technique au client en production.
+- **CODE-15** — You MUST NEVER silently swallow an error (empty `catch {}`).
+- **CODE-16** — Expected business errors (invalid choice, forbidden action) are **explicit error types** with a stable code, not free-form strings.
+- **CODE-17** — The server returns errors in a uniform `{ code, message, details? }` format. A message meant for the user is understandable by a non-developer.
+- **CODE-18** — Unexpected errors never send a technical stack trace to the client in production.
 
 ## Logs
 
-- **CODE-19** — Les logs du serveur sont structurés (JSON en production, lisibles en développement) et ont un niveau (`debug`, `info`, `warn`, `error`).
-- **CODE-20** — On NE DOIT JAMAIS logger de mot de passe, de jeton, de cookie de session ni de donnée personnelle.
-- **CODE-21** — Pas de `console.log` dans le code mergé. On utilise le logger.
+- **CODE-19** — Server logs are structured (JSON in production, human-readable in development) and have a level (`debug`, `info`, `warn`, `error`).
+- **CODE-20** — You MUST NEVER log a password, token, session cookie or personal data.
+- **CODE-21** — No `console.log` in merged code. Use the logger.
 
-## Dépendances
+## Dependencies
 
-- **CODE-22** — Toute nouvelle dépendance est justifiée dans la PR : à quoi elle sert, pourquoi on ne l'écrit pas soi-même, si elle est maintenue, quelle est sa licence.
-- **CODE-23** — Le lockfile est commité, et la CI installe avec `--frozen-lockfile`.
-- **CODE-24** — Les licences des dépendances DOIVENT être compatibles avec celle du projet.
+- **CODE-22** — Every new dependency is justified in the PR: what it is for, why we don't write it ourselves, whether it is maintained, what its license is.
+- **CODE-23** — The lockfile is committed, and CI installs with `--frozen-lockfile`.
+- **CODE-24** — Dependency licenses MUST be compatible with the project's license.
 
 ## Performance
 
-- **CODE-25** — Tout calcul susceptible d'être coûteux (ligne de vue, probabilités, synchronisation) a une mesure de performance reproductible, et le résultat est documenté.
-- **CODE-26** — On n'optimise pas sans mesure préalable.
+- **CODE-25** — Any potentially expensive computation (line of sight, probabilities, synchronization) has a reproducible performance measurement, and the result is documented.
+- **CODE-26** — No optimization without a prior measurement.

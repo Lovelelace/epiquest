@@ -4,7 +4,7 @@ import { z } from "zod";
 import { srdDataFolder } from "../paths.js";
 import { sourceMonsterActionSchema } from "./monster-attacks.js";
 
-/** Référence vers une autre entrée de la source (`{ index, name, url }`). */
+/** Reference to another entry of the source (`{ index, name, url }`). */
 const reference = z.looseObject({ index: z.string().min(1) });
 const paragraphs = z.union([z.string(), z.array(z.string())]).nullish();
 
@@ -62,12 +62,12 @@ function readEntries<T extends z.ZodType>(file: string, schema: T, folder: strin
   const content: unknown = JSON.parse(readFileSync(join(folder, file), "utf8"));
   const result = z.array(schema).safeParse(content);
   if (!result.success) {
-    throw new Error(`Fichier SRD invalide (${file}) : ${z.prettifyError(result.error)}`);
+    throw new Error(`Invalid SRD file (${file}): ${z.prettifyError(result.error)}`);
   }
   return result.data;
 }
 
-/** Lit et valide les fichiers sources du SRD (DATA-05). Échoue si un fichier est invalide. */
+/** Reads and validates the SRD source files (DATA-05). Fails if a file is invalid. */
 export function loadSrdSource(folder: string = srdDataFolder): SrdSource {
   return {
     races: readEntries("5e-SRD-Races.json", sourceSchemas.races, folder),

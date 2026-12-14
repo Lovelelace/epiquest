@@ -2,12 +2,12 @@ import type { RollDie } from "@epiquest/rules";
 import { Global, Module } from "@nestjs/common";
 import { randomInt } from "node:crypto";
 
-/** Jeton d'injection du tirage de dés : `@Inject(ROLL_DIE) private readonly rollDie: RollDie`. */
+/** Injection token for die rolling: `@Inject(ROLL_DIE) private readonly rollDie: RollDie`. */
 export const ROLL_DIE = Symbol("ROLL_DIE");
 
 /**
- * Tirage d'un dé côté serveur avec un générateur cryptographiquement sûr (SEC-02). Le moteur de
- * dés (`rollDice`) l'utilise pour chaque dé : jets libres, jets de la table, jets de personnage.
+ * Server-side die roll with a cryptographically secure generator (SEC-02). The dice engine
+ * (`rollDice`) uses it for every die: free rolls, table rolls and character rolls.
  */
 export const cryptoRollDie: RollDie = (sides) => randomInt(1, sides + 1);
 

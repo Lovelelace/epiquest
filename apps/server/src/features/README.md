@@ -1,23 +1,23 @@
-# Features du serveur
+# Server features
 
-Un dossier par feature (par exemple `characters/`), qui contient tout ce qui la concerne :
+One folder per feature (for example `characters/`), containing everything related to it:
 
 ```text
 features/<feature>/
-├── <feature>.module.ts        module NestJS, importé dans app.module.ts
-├── <feature>.controller.ts    routes HTTP
-├── <feature>.gateway.ts       événements Socket.IO (si besoin)
-├── <feature>.service.ts       orchestration : validation, appel du moteur, accès à la base
-└── *.test.ts                  tests, à côté du code testé
+├── <feature>.module.ts        NestJS module, imported in app.module.ts
+├── <feature>.controller.ts    HTTP routes
+├── <feature>.gateway.ts       Socket.IO events (if needed)
+├── <feature>.service.ts       orchestration: validation, engine calls, database access
+└── *.test.ts                  tests, next to the code they test
 ```
 
-Règles :
+Rules:
 
-- Une feature n'importe pas les fichiers internes d'une autre feature : elle passe par le service
-  que l'autre module exporte (ARCH-14).
-- Les tables de la feature sont déclarées dans `apps/db/src/schema/<feature>.ts`.
-- Les contrats échangés avec le web et le mobile sont dans `packages/schemas`.
-- Les calculs de règles sont dans `packages/rules`, en fonctions pures.
+- A feature does not import another feature's internal files: it goes through the service that
+  the other module exports (ARCH-14).
+- The feature's tables are declared in `apps/db/src/schema/<feature>.ts`.
+- The contracts exchanged with web and mobile live in `packages/schemas`.
+- Rules calculations live in `packages/rules`, as pure functions.
 
-Ce qui sert à plusieurs features (configuration, base, santé, temps réel de base) est dans
+What several features share (configuration, database, health, basic real time) lives in
 `src/shared/`.

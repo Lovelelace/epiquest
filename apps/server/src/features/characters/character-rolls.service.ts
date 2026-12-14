@@ -30,11 +30,11 @@ const RECENT_ROLLS = 20;
 function unknownKey(kind: string): never {
   throw new BadRequestException({
     code: "INVALID_ROLL",
-    message: `Ce jet de ${kind} n'existe pas sur la fiche.`,
+    message: `This ${kind} roll does not exist on the sheet.`,
   });
 }
 
-/** Le serveur calcule le modificateur depuis la fiche : le client n'envoie qu'une intention (SEC-03). */
+/** The server computes the modifier from the sheet: the client only sends an intent (SEC-03). */
 function computeRoll(
   character: Character,
   request: CharacterRollRequest,
@@ -45,28 +45,27 @@ function computeRoll(
   if (request.kind === "damage" && mode !== "normal") {
     throw new BadRequestException({
       code: "INVALID_ROLL",
-      message: "L'avantage et le désavantage ne s'appliquent qu'aux jets de d20, pas aux dégâts.",
+      message: "Advantage and disadvantage only apply to d20 rolls, not to damage.",
     });
   }
   switch (request.kind) {
     case "ability":
     case "save": {
       const ability = abilitySchema.safeParse(request.key);
-      if (!ability.success)
-        return unknownKey(request.kind === "save" ? "sauvegarde" : "caractéristique");
+      if (!ability.success) return unknownKey(request.kind === "save" ? "saving throw" : "ability");
       const name = ABILITY_LABELS[ability.data];
       return request.kind === "save"
         ? {
-            label: `Sauvegarde de ${name}`,
+            label: `${name} saving throw`,
             result: rollCheck(rollDie, statistics.savingThrows[ability.data].modifier, mode),
           }
         : {
-            label: `Test de ${name}`,
+            label: `${name} check`,
             result: rollCheck(rollDie, statistics.abilityModifiers[ability.data], mode),
           };
     }
     case "skill": {
-      if (!request.key || !isSkill(request.key)) return unknownKey("compétence");
+      if (!request.key || !isSkill(request.key)) return unknownKey("skill");
       return {
         label: SKILL_LABELS[request.key],
         result: rollCheck(rollDie, statistics.skills[request.key].modifier, mode),
@@ -77,14 +76,14 @@ function computeRoll(
     case "attack":
     case "damage": {
       const attack = character.attacks.find((item) => item.slug === request.key);
-      if (!attack) return unknownKey("attaque");
+      if (!attack) return unknownKey("attack");
       if (request.kind === "attack")
         return {
-          label: `Attaque : ${attack.name}`,
+          label: `Attack: ${attack.name}`,
           result: rollCheck(rollDie, attack.attackBonus, mode),
         };
-      // `attack.damage` est déjà une expression du moteur : `1d6 + 2`.
-      return { label: `Dégâts : ${attack.name}`, result: rollDamage(rollDie, attack.damage, 0) };
+      // `attack.damage` is already an engine expression: `1d6 + 2`.
+      return { label: `Damage: ${attack.name}`, result: rollDamage(rollDie, attack.damage, 0) };
     }
   }
 }
@@ -96,7 +95,7 @@ function toRoll(row: RollRow): CharacterRoll {
     id: row.id,
     label: row.label,
     expression: row.expression,
-    // Les groupes, stockés en JSON, sont revalidés à la lecture (DATA-05).
+    // The groups, stored as JSON, are revalidated on read (DATA-05).
     groups: z.array(diceGroupRollSchema).parse(row.groups),
     detail: row.detail,
     total: row.total,
@@ -113,8 +112,8 @@ export class CharacterRollsService {
     private readonly characters: CharactersService,
   ) {}
 
-  // TODO(#27): déterminer le destinataire (joueur, MJ) depuis la session quand l'authentification existera.
-  /** Lance le jet demandé, l'enregistre et le renvoie tel que le joueur doit le voir. */
+  // TODO(#27): determine the recipient (player, GM) from the session once authentication exists.
+  /** Makes the requested roll, stores it and returns it as the player should see it. */
   async roll(characterId: string, request: CharacterRollRequest): Promise<CharacterRoll | null> {
     const character = await this.characters.get(characterId);
     const { label, result } = computeRoll(character, request, this.rollDie);
@@ -130,11 +129,11 @@ export class CharacterRollsService {
         visibility: request.visibility,
       })
       .returning();
-    if (!row) throw new Error("Jet enregistré sans ligne renvoyée");
+    if (!row) throw new Error("Stored roll returned no row");
     return rollForViewer(toRoll(row), "owner");
   }
 
-  /** Derniers jets du personnage, filtrés pour le joueur. */
+  /** The character's latest rolls, filtered for the player. */
   async recent(characterId: string): Promise<CharacterRoll[]> {
     await this.characters.findRecord(characterId);
     const rows = await this.db

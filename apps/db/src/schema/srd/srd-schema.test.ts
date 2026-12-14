@@ -20,8 +20,8 @@ const fireball = {
   duration: "Instantaneous",
 };
 
-// Le schéma SRD est vérifié sur PostgreSQL embarqué (PGlite), migrations appliquées.
-describe("schéma des entités du SRD", () => {
+// The SRD schema is checked on embedded PostgreSQL (PGlite), with migrations applied.
+describe("SRD entity schema", () => {
   const client = new PGlite();
   const db = drizzle(client, { schema });
 
@@ -33,13 +33,13 @@ describe("schéma des entités du SRD", () => {
     await client.close();
   });
 
-  it("enregistre un sort et le relie à une classe", async () => {
+  it("stores a spell and links it to a class", async () => {
     const [wizard] = await db
       .insert(srdClasses)
       .values({ slug: "wizard", name: "Wizard", raw: {}, hitDie: 6 })
       .returning();
     const [spell] = await db.insert(srdSpells).values(fireball).returning();
-    if (!wizard || !spell) throw new Error("insertion attendue");
+    if (!wizard || !spell) throw new Error("expected an insert");
     await db.insert(srdSpellClasses).values({ spellId: spell.id, classId: wizard.id });
 
     const links = await db
@@ -49,23 +49,23 @@ describe("schéma des entités du SRD", () => {
     expect(links).toEqual([{ spellId: spell.id, classId: wizard.id }]);
   });
 
-  it("refuse deux entrées avec le même slug", async () => {
+  it("rejects two entries with the same slug", async () => {
     await expect(db.insert(srdSpells).values(fireball)).rejects.toThrow();
   });
 
-  it("refuse un sort de niveau supérieur à 9", async () => {
+  it("rejects a spell above level 9", async () => {
     await expect(
       db.insert(srdSpells).values({ ...fireball, slug: "too-high", level: 10 }),
     ).rejects.toThrow();
   });
 
-  it("refuse un dé de vie qui n'existe pas", async () => {
+  it("rejects a hit die that does not exist", async () => {
     await expect(
       db.insert(srdClasses).values({ slug: "odd", name: "Odd", raw: {}, hitDie: 7 }),
     ).rejects.toThrow();
   });
 
-  it("trouve une entrée par recherche plein texte sur le nom ou la description", async () => {
+  it("finds an entry by full-text search on the name or the description", async () => {
     const byName = await db
       .select({ slug: srdSpells.slug })
       .from(srdSpells)
@@ -78,12 +78,12 @@ describe("schéma des entités du SRD", () => {
     expect(byDescription).toEqual([{ slug: "fireball" }]);
   });
 
-  it("supprime les sous-espèces avec leur espèce parente", async () => {
+  it("deletes subspecies along with their parent species", async () => {
     const [dwarf] = await db
       .insert(srdSpecies)
       .values({ slug: "dwarf", name: "Dwarf", raw: {}, size: "medium", speed: 25 })
       .returning();
-    if (!dwarf) throw new Error("insertion attendue");
+    if (!dwarf) throw new Error("expected an insert");
     await db
       .insert(srdSpecies)
       .values({ slug: "hill-dwarf", name: "Hill Dwarf", raw: {}, parentId: dwarf.id });
@@ -92,7 +92,7 @@ describe("schéma des entités du SRD", () => {
     expect(await db.select().from(srdSpecies)).toEqual([]);
   });
 
-  it("stocke un facteur de puissance fractionnaire", async () => {
+  it("stores a fractional challenge rating", async () => {
     await db.insert(srdMonsters).values({
       slug: "kobold",
       name: "Kobold",

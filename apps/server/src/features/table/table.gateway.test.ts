@@ -13,7 +13,7 @@ import {
 
 const OTHER_CAMPAIGN_ID = "11111111-2222-4333-8444-555555555555";
 
-describe("TableGateway : entrée dans les salles", () => {
+describe("TableGateway: joining rooms", () => {
   let table: TableTestApp;
 
   beforeEach(async () => {
@@ -24,7 +24,7 @@ describe("TableGateway : entrée dans les salles", () => {
     await table.close();
   });
 
-  it("envoie l'état complet au MJ qui rejoint la salle du MJ", async () => {
+  it("sends the full state to the GM who joins the GM room", async () => {
     const gm = await table.connect(DEMO_USERS.gameMaster);
     const state = nextGmState(gm);
     const ack = await emitWithAck(gm, TABLE_EVENTS.join, {
@@ -35,7 +35,7 @@ describe("TableGateway : entrée dans les salles", () => {
     expect((await state).tokens.some((token) => !token.isVisibleToPlayers)).toBe(true);
   });
 
-  it("envoie la vue projetée au joueur qui rejoint la salle des joueurs", async () => {
+  it("sends the projected view to the player who joins the players' room", async () => {
     const player = await table.connect(DEMO_USERS.firstPlayer);
     const view = nextPlayerView(player);
     await emitWithAck(player, TABLE_EVENTS.join, {
@@ -45,7 +45,7 @@ describe("TableGateway : entrée dans les salles", () => {
     expect(playerTableViewSchema.safeParse(await view).success).toBe(true);
   });
 
-  it("n'envoie que la vue projetée au MJ qui ouvre la salle des joueurs", async () => {
+  it("sends only the projected view to the GM who opens the players' room", async () => {
     const secondWindow = await table.connect(DEMO_USERS.gameMaster);
     const received = recordMessages(secondWindow);
     const view = nextPlayerView(secondWindow);
@@ -58,7 +58,7 @@ describe("TableGateway : entrée dans les salles", () => {
     expect(JSON.stringify(received)).not.toContain("gmNotes");
   });
 
-  it("refuse la salle du MJ à un joueur, sans rien lui envoyer", async () => {
+  it("refuses the GM room to a player, without sending them anything", async () => {
     const player = await table.connect(DEMO_USERS.firstPlayer);
     const received = recordMessages(player);
     const ack = await emitWithAck(player, TABLE_EVENTS.join, {
@@ -69,8 +69,8 @@ describe("TableGateway : entrée dans les salles", () => {
     expect(received).toEqual([]);
   });
 
-  it("refuse une campagne dont l'utilisateur n'est pas membre", async () => {
-    const stranger = await table.connect("intrus");
+  it("rejects a campaign the user is not a member of", async () => {
+    const stranger = await table.connect("intruder");
     const ack = await emitWithAck(stranger, TABLE_EVENTS.join, {
       campaignId: DEMO_CAMPAIGN_ID,
       audience: "players",
@@ -78,7 +78,7 @@ describe("TableGateway : entrée dans les salles", () => {
     expect(ack).toMatchObject({ ok: false, error: { code: "NOT_A_MEMBER" } });
   });
 
-  it("répond de la même façon pour une campagne inexistante, sans révéler qu'elle n'existe pas", async () => {
+  it("responds the same way for a nonexistent campaign, without revealing that it does not exist", async () => {
     const gm = await table.connect(DEMO_USERS.gameMaster);
     const ack = await emitWithAck(gm, TABLE_EVENTS.join, {
       campaignId: OTHER_CAMPAIGN_ID,
@@ -87,7 +87,7 @@ describe("TableGateway : entrée dans les salles", () => {
     expect(ack).toMatchObject({ ok: false, error: { code: "NOT_A_MEMBER" } });
   });
 
-  it("refuse une connexion sans identité", async () => {
+  it("rejects a connection without an identity", async () => {
     const anonymous = await table.connect();
     const ack = await emitWithAck(anonymous, TABLE_EVENTS.join, {
       campaignId: DEMO_CAMPAIGN_ID,
@@ -96,16 +96,16 @@ describe("TableGateway : entrée dans les salles", () => {
     expect(ack).toMatchObject({ ok: false, error: { code: "UNAUTHENTICATED" } });
   });
 
-  it("refuse un message mal formé", async () => {
+  it("rejects a malformed message", async () => {
     const gm = await table.connect(DEMO_USERS.gameMaster);
     const ack = await emitWithAck(gm, TABLE_EVENTS.join, {
-      campaignId: "pas-un-uuid",
+      campaignId: "not-a-uuid",
       audience: "gm",
     });
     expect(ack).toMatchObject({ ok: false, error: { code: "INVALID_MESSAGE" } });
   });
 
-  it("range chaque connexion dans la salle de sa campagne et de son public", async () => {
+  it("puts each connection in the room for its campaign and audience", async () => {
     const gm = await table.connect(DEMO_USERS.gameMaster);
     const player = await table.connect(DEMO_USERS.firstPlayer);
     await emitWithAck(gm, TABLE_EVENTS.join, { campaignId: DEMO_CAMPAIGN_ID, audience: "gm" });

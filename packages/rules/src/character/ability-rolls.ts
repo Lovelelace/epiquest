@@ -12,23 +12,23 @@ export interface AbilityScoreRoll {
   total: number;
 }
 
-/** La méthode du SRD en notation du moteur de dés : 4d6, garder les 3 meilleurs. */
+/** The SRD method in dice engine notation: 4d6, keep the 3 highest. */
 const ABILITY_ROLL = parseDiceExpression(
   `${ABILITY_ROLL_DICE}d${ABILITY_ROLL_SIDES}kh${ABILITY_ROLL_KEPT}`,
 );
 
 /**
- * Un tirage 4d6 dont on garde les 3 meilleurs dés, lancé par le moteur de dés. `dice` donne les
- * 4 dés dans l'ordre du tirage.
+ * A 4d6 roll keeping the 3 highest dice, rolled by the dice engine. `dice` gives the 4 dice in
+ * roll order.
  *
- * @throws RangeError si `rollDie` renvoie une valeur impossible.
+ * @throws RangeError if `rollDie` returns an impossible value.
  */
 export function rollAbilityScore(rollDie: RollDie): AbilityScoreRoll {
   const { total, groups } = evaluateDiceExpression(ABILITY_ROLL, rollDie);
   return { dice: groups[0]?.rolls ?? [], total };
 }
 
-/** Les six tirages de la méthode « 4d6, garder les 3 meilleurs ». */
+/** The six rolls of the "4d6, keep the 3 highest" method. */
 export function rollAbilityScores(rollDie: RollDie): AbilityScoreRoll[] {
   return Array.from({ length: ABILITY_SCORE_COUNT }, () => rollAbilityScore(rollDie));
 }
