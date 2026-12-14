@@ -1,8 +1,10 @@
 @import "tailwindcss";
 
-/* Main menu height, subtracted from full-screen pages (dice roller). */
+/* Main menu height, subtracted from full-screen pages (dice roller). On a game table, the menu
+   shrinks to a slim bar. */
 :root {
   --main-menu-height: 3.5rem;
+  --table-menu-height: 2.75rem;
 }
 
 /* Focus always visible (A11Y-07). */

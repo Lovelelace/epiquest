@@ -94,6 +94,11 @@ export function isCurrentSection(entryHref: string, pathname: string): boolean {
   return pathname === entryHref || pathname.startsWith(`${entryHref}/`);
 }
 
+/** True on a game table (GM or player view): the menu shrinks to a slim bar there. */
+export function isTablePage(pathname: string): boolean {
+  return /^\/campaigns\/[^/]+\/(gm|players)\/?$/.test(pathname);
+}
+
 /** Finds an entry by its URL, for the "coming soon" pages. */
 export function menuEntry(href: string): MenuEntry {
   const entry = [...MENU_ENTRIES, ...ACCOUNT_ENTRIES].find((candidate) => candidate.href === href);

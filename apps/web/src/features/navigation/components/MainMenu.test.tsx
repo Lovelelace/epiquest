@@ -77,6 +77,22 @@ describe("Main menu", () => {
     expect(document.getElementById(toggle.getAttribute("aria-controls") ?? "")).not.toBeNull();
   });
 
+  it("shrinks to a slim bar on a game table, with the full menu behind the Menu button", () => {
+    navigation.pathname = "/campaigns/demo/gm";
+    render(<MainMenu />);
+    expect(screen.getByRole("link", { name: /Back to games/ }).getAttribute("href")).toBe("/games");
+    const toggle = screen.getByRole("button", { name: "Menu" });
+    expect(toggle.className).not.toContain("xl:hidden");
+    fireEvent.click(toggle);
+    expect(screen.getByRole("link", { name: "Dice" })).toBeDefined();
+    navigation.pathname = "/";
+  });
+
+  it("keeps the full menu outside the tables", () => {
+    render(<MainMenu />);
+    expect(screen.queryByRole("link", { name: /Back to games/ })).toBeNull();
+  });
+
   it("has no automatically detectable accessibility violations", async () => {
     const { container } = render(<MainMenu />);
     const results = await axe.run(container);
