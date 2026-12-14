@@ -11,6 +11,13 @@ describe("Page d'accueil", () => {
     expect(screen.getByRole("heading", { level: 1, name: "EpiQuest" })).toBeDefined();
   });
 
+  it("renvoie vers chaque section du produit", () => {
+    render(<HomePage />);
+    expect(screen.getByRole("link", { name: "Parties" }).getAttribute("href")).toBe("/parties");
+    expect(screen.getByRole("link", { name: "Bestiaire" }).getAttribute("href")).toBe("/bestiaire");
+    expect(screen.getByRole("link", { name: "Créer un compte" })).toBeDefined();
+  });
+
   it("ne présente aucune violation d'accessibilité détectable automatiquement", async () => {
     const { container } = render(<HomePage />);
     const results = await axe.run(container);
