@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
-import { ComingSoon, menuEntry } from "@/features/navigation";
+import { SignUpForm } from "@/features/account";
 
-const entry = menuEntry("/inscription");
-
-export const metadata: Metadata = { title: `${entry.label} · EpiQuest` };
+export const metadata: Metadata = { title: "Créer un compte · EpiQuest" };
 
 export default function SignUpPage() {
-  return <ComingSoon entry={entry} />;
+  return (
+    <main className="mx-auto max-w-md px-6 py-12">
+      <SignUpForm />
+    </main>
+  );
 }

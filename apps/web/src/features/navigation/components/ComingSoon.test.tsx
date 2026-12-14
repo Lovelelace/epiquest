@@ -17,7 +17,7 @@ describe("Page « bientôt disponible »", () => {
   });
 
   it("ne présente aucune violation d'accessibilité détectable automatiquement", async () => {
-    const { container } = render(<ComingSoon entry={menuEntry("/connexion")} />);
+    const { container } = render(<ComingSoon entry={menuEntry("/bestiaire")} />);
     const results = await axe.run(container);
     expect(results.violations).toEqual([]);
   });

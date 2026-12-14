@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useState } from "react";
+import { useAccount } from "@/features/account";
 import { ACCOUNT_ENTRIES, isCurrentSection, MENU_ENTRIES, type MenuEntry } from "../menu-entries";
 
 function MenuLink({
@@ -28,6 +29,46 @@ function MenuLink({
         </span>
       )}
     </Link>
+  );
+}
+
+/** Liens de connexion, ou compte connecté et bouton de déconnexion. */
+function AccountLinks({ pathname }: { pathname: string }): React.JSX.Element | null {
+  const { state, signOut } = useAccount();
+  const [error, setError] = useState("");
+  // Rien tant que l'API n'a pas répondu : évite d'afficher « Se connecter » à un compte connecté.
+  if (state.status === "loading") return null;
+  if (state.status === "signed-out") {
+    return (
+      <ul className="xl:flex xl:gap-0.5">
+        {ACCOUNT_ENTRIES.map((entry) => (
+          <li key={entry.href}>
+            <MenuLink entry={entry} pathname={pathname} className={LINK_CLASS} />
+          </li>
+        ))}
+      </ul>
+    );
+  }
+  return (
+    <div className="flex flex-wrap items-center gap-2 xl:flex-nowrap">
+      <p className="px-2 text-slate-300 xl:px-1.5 xl:text-sm">
+        <span className="sr-only">Connecté en tant que </span>
+        <span className="font-semibold text-slate-50">{state.account.displayName}</span>
+      </p>
+      <button
+        type="button"
+        className="rounded border border-slate-600 px-2 py-1 text-slate-100 xl:text-sm whitespace-nowrap"
+        onClick={() => {
+          setError("");
+          signOut().catch(() => setError("La déconnexion a échoué. Réessayez."));
+        }}
+      >
+        Se déconnecter
+      </button>
+      <p role="alert" className="text-sm text-red-300">
+        {error}
+      </p>
+    </div>
   );
 }
 
@@ -79,13 +120,7 @@ export function MainMenu(): React.JSX.Element {
             aria-label="Compte"
             className="mt-4 border-t border-slate-800 pt-4 xl:mt-0 xl:border-0 xl:pt-0"
           >
-            <ul className="xl:flex xl:gap-0.5">
-              {ACCOUNT_ENTRIES.map((entry) => (
-                <li key={entry.href}>
-                  <MenuLink entry={entry} pathname={pathname} className={LINK_CLASS} />
-                </li>
-              ))}
-            </ul>
+            <AccountLinks pathname={pathname} />
           </nav>
         </div>
       </div>

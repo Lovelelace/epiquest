@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
-import { ComingSoon, menuEntry } from "@/features/navigation";
+import { SignInForm } from "@/features/account";
 
-const entry = menuEntry("/connexion");
-
-export const metadata: Metadata = { title: `${entry.label} · EpiQuest` };
+export const metadata: Metadata = { title: "Se connecter · EpiQuest" };
 
 export default function SignInPage() {
-  return <ComingSoon entry={entry} />;
+  return (
+    <main className="mx-auto max-w-md px-6 py-12">
+      <SignInForm />
+    </main>
+  );
 }

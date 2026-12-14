@@ -73,15 +73,13 @@ export const ACCOUNT_ENTRIES: readonly MenuEntry[] = [
     label: "Se connecter",
     href: "/connexion",
     summary: "Se connecter pour retrouver ses parties et ses personnages.",
-    isAvailable: false,
-    issue: 94,
+    isAvailable: true,
   },
   {
     label: "Créer un compte",
     href: "/inscription",
     summary: "Créer un compte pour lancer des parties et inviter ses joueurs.",
-    isAvailable: false,
-    issue: 94,
+    isAvailable: true,
   },
 ];
 
