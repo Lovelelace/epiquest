@@ -1,12 +1,17 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import axe from "axe-core";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { AccountProvider } from "@/features/account";
+import { mockFetch, TEST_ACCOUNT } from "@/features/account/test-fetch";
 import { MainMenu } from "./MainMenu";
 
 const navigation = vi.hoisted(() => ({ pathname: "/" }));
 vi.mock("next/navigation", () => ({ usePathname: () => navigation.pathname }));
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 describe("Menu principal", () => {
   it("liste les sections et signale celles à venir", () => {
@@ -25,6 +30,32 @@ describe("Menu principal", () => {
         .getAttribute("href"),
     ).toBe("/connexion");
     expect(within(account).getByRole("link", { name: /Créer un compte/ })).toBeDefined();
+  });
+
+  it("affiche le compte connecté et permet de se déconnecter", async () => {
+    let isSignedIn = true;
+    const calls = mockFetch((path) => {
+      if (path === "/auth/logout") {
+        isSignedIn = false;
+        return { status: 204 };
+      }
+      return isSignedIn ? { status: 200, body: TEST_ACCOUNT } : { status: 401 };
+    });
+    render(
+      <AccountProvider>
+        <MainMenu />
+      </AccountProvider>,
+    );
+    const account = screen.getByRole("navigation", { name: "Compte" });
+    await waitFor(() => expect(within(account).getByText("Morgane")).toBeDefined());
+    expect(account.textContent).toContain("Connecté en tant que Morgane");
+    expect(within(account).queryByRole("link", { name: /Se connecter/ })).toBeNull();
+
+    fireEvent.click(within(account).getByRole("button", { name: "Se déconnecter" }));
+    await waitFor(() =>
+      expect(within(account).getByRole("link", { name: /Se connecter/ })).toBeDefined(),
+    );
+    expect(calls.some((call) => call.path === "/auth/logout" && call.method === "POST")).toBe(true);
   });
 
   it("marque la section courante, sous-pages comprises", () => {
