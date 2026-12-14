@@ -34,8 +34,40 @@ describe("GmTable", () => {
     expect(link.getAttribute("target")).toBe("epiquest-player-view");
   });
 
+  it("puts the map in the middle and the rolls, tokens and map tools in sidebar tabs", () => {
+    renderGm();
+    expect(screen.getByRole("region", { name: "Map" })).toBeDefined();
+    const tabs = screen.getAllByRole("tab").map((tab) => tab.textContent);
+    expect(tabs).toEqual(["Rolls", "Tokens", "Map"]);
+    expect(screen.getByRole("tab", { name: "Rolls" }).getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("moves between tabs with the arrow keys", () => {
+    renderGm();
+    const rolls = screen.getByRole("tab", { name: "Rolls" });
+    fireEvent.keyDown(rolls, { key: "ArrowRight" });
+    const tokens = screen.getByRole("tab", { name: "Tokens" });
+    expect(tokens.getAttribute("aria-selected")).toBe("true");
+    expect(document.activeElement).toBe(tokens);
+    fireEvent.keyDown(tokens, { key: "End" });
+    expect(screen.getByRole("tab", { name: "Map" }).getAttribute("aria-selected")).toBe("true");
+    fireEvent.keyDown(screen.getByRole("tab", { name: "Map" }), { key: "ArrowRight" });
+    expect(rolls.getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("hides and shows the sidebar", () => {
+    renderGm();
+    const toggle = screen.getByRole("button", { name: "Hide the panel" });
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("tablist")).toBeNull();
+    expect(toggle.textContent).toBe("Show the panel");
+  });
+
   it("shows the GM hidden tokens and their notes", () => {
     renderGm();
+    fireEvent.click(screen.getByRole("tab", { name: "Tokens" }));
     expect(screen.getByRole("row", { name: /Goblin Boss/ }).textContent).toContain("No (hidden)");
     expect(screen.getByText("Lying in ambush behind the ruins.")).toBeDefined();
   });
@@ -53,7 +85,7 @@ describe("GmTable", () => {
         send={sendSpy}
       />,
     );
-    fireEvent.click(screen.getByLabelText("Places or removes the wall on the nearest side"));
+    fireEvent.click(screen.getByRole("radio", { name: "Walls" }));
     // jsdom does not measure cells: the chosen side is the top.
     fireEvent.click(screen.getByTestId("cell-1-1"));
     await waitFor(() => expect(sendSpy).toHaveBeenCalled());
@@ -78,7 +110,7 @@ describe("GmTable", () => {
         send={sendSpy}
       />,
     );
-    fireEvent.click(screen.getByLabelText("Places or removes the wall on the nearest side"));
+    fireEvent.click(screen.getByRole("radio", { name: "Walls" }));
     fireEvent.click(screen.getByTestId("cell-0-0"));
     expect(sendSpy).not.toHaveBeenCalled();
     expect(screen.getByText(/outer edge of the map is already closed/)).toBeDefined();
@@ -95,10 +127,10 @@ describe("GmTable", () => {
     expect(screen.getByText("[Secret]")).toBeDefined();
   });
 
-  it("offers the dice roller to the GM", () => {
+  it("offers the dice roller to the GM, in the Rolls tab", () => {
     renderGm();
     expect(screen.getByRole("heading", { name: "Roll the dice" })).toBeDefined();
-    expect(screen.getByRole("button", { name: "Roll the dice" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "Open the dice tray" })).toBeDefined();
   });
 
   it("shows the server's refusal", () => {

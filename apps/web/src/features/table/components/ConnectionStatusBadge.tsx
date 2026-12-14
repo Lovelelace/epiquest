@@ -32,7 +32,7 @@ export function ConnectionStatusBadge({
   return (
     <p
       role="status"
-      className={`inline-flex items-center gap-2 rounded border px-3 py-1 text-sm ${className}`}
+      className={`inline-flex items-center gap-2 rounded border px-3 py-1 text-sm text-slate-900 ${className}`}
     >
       <span aria-hidden="true">{symbol}</span>
       <span>

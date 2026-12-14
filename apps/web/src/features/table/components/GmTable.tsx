@@ -1,24 +1,37 @@
 "use client";
 
 import { isInteriorWall, wallKey, wallOnSide } from "@epiquest/rules";
-import { TABLE_EVENTS, type GridPosition, type TableState } from "@epiquest/schemas";
-import { useState } from "react";
+import {
+  TABLE_EVENTS,
+  type GridPosition,
+  type TableRollVisibility,
+  type TableState,
+} from "@epiquest/schemas";
+import { useMemo, useState } from "react";
 import { describeWall } from "../labels";
+import { rollAtTable } from "../table-roll";
 import type { ConnectionStatus } from "../use-table-connection";
 import { ConnectionStatusBadge } from "./ConnectionStatusBadge";
-import { GmControls, type SendAction } from "./GmControls";
-import { GmDiceRoller } from "./GmDiceRoller";
+import { GmMapControls, GmTokenControls, type SendAction } from "./GmControls";
+import { DiceTrayPanel, useDiceTray } from "./DiceTrayPanel";
+import { GmDiceRoller, VISIBILITY_NOTES } from "./GmDiceRoller";
 import { GmTokenTable } from "./GmTokenTable";
 import { RollLog } from "./RollLog";
+import { TableLayout } from "./TableLayout";
 import { TableMap, type CellActivation } from "./TableMap";
 import { WallList } from "./WallList";
 
 /** What a click on a map cell does. */
 type ClickMode = "fog" | "walls";
 
-const CLICK_MODES: { value: ClickMode; label: string }[] = [
-  { value: "fog", label: "Reveals or covers the cell" },
-  { value: "walls", label: "Places or removes the wall on the nearest side" },
+const CLICK_MODES: { value: ClickMode; label: string; symbol: string; description: string }[] = [
+  { value: "fog", label: "Fog", symbol: "▒", description: "A click reveals or covers the cell" },
+  {
+    value: "walls",
+    label: "Walls",
+    symbol: "▌",
+    description: "A click places or removes the wall on the nearest side",
+  },
 ];
 
 /** GM view: the full table state and access to the player view in a second window. */
@@ -37,6 +50,13 @@ export function GmTable({
 }) {
   const [clickMode, setClickMode] = useState<ClickMode>("fog");
   const [mapFeedback, setMapFeedback] = useState("");
+  const [visibility, setVisibility] = useState<TableRollVisibility>("public");
+  const tray = useDiceTray();
+  const campaignId = state?.campaignId ?? "";
+  const roll = useMemo(
+    () => rollAtTable(send, campaignId, visibility),
+    [send, campaignId, visibility],
+  );
 
   function onCellActivate(cell: GridPosition, { isRevealed, side }: CellActivation): void {
     if (state === null) return;
@@ -67,82 +87,138 @@ export function GmTable({
     );
   }
 
+  const tools = (
+    <fieldset className="flex shrink-0 gap-2 border-slate-700 bg-slate-950 p-2 lg:w-24 lg:flex-col lg:border-r">
+      <legend className="sr-only">Map tool: what a click on the map does</legend>
+      {CLICK_MODES.map((mode) => (
+        <label
+          key={mode.value}
+          title={mode.description}
+          className="flex min-h-14 min-w-16 cursor-pointer flex-col items-center justify-center rounded border-2 border-slate-600 px-2 py-1 text-sm font-semibold has-checked:border-amber-400 has-checked:bg-slate-800 has-checked:text-amber-300 has-focus-visible:outline-3 has-focus-visible:outline-amber-300"
+        >
+          <input
+            type="radio"
+            name="gm-click-mode"
+            value={mode.value}
+            className="sr-only"
+            aria-describedby={`gm-tool-${mode.value}`}
+            checked={clickMode === mode.value}
+            onChange={() => setClickMode(mode.value)}
+          />
+          <span aria-hidden="true" className="text-xl leading-none">
+            {mode.symbol}
+          </span>
+          {mode.label}
+        </label>
+      ))}
+      {CLICK_MODES.map((mode) => (
+        <span key={mode.value} id={`gm-tool-${mode.value}`} hidden>
+          {mode.description}
+        </span>
+      ))}
+    </fieldset>
+  );
+
   return (
-    <main className="mx-auto max-w-6xl space-y-6 px-4 py-6">
-      <header className="space-y-2">
-        <h1 className="text-2xl font-bold">
-          {state === null ? "GM view" : `GM view: ${state.map.name}`}
-        </h1>
-        <ConnectionStatusBadge status={status} refusal={refusal} />
-        <p>
+    <TableLayout
+      title={state === null ? "GM view" : `GM view: ${state.map.name}`}
+      header={
+        <>
+          <ConnectionStatusBadge status={status} refusal={refusal} />
           <a
             href={playersViewHref}
             target="epiquest-player-view"
             rel="noopener"
-            className="inline-block rounded border-2 border-slate-900 px-3 py-1 font-medium underline"
+            className="text-sm font-medium text-slate-100 underline"
           >
             Open the player view (new window)
           </a>
-        </p>
-      </header>
-
-      {state === null ? (
-        <p>Loading the table…</p>
-      ) : (
-        <>
-          <section aria-labelledby="gm-map-title" className="space-y-3">
-            <h2 id="gm-map-title" className="text-xl font-semibold">
-              Map
-            </h2>
-            <p className="text-sm text-slate-700">
-              Hatched cells are in fog for the players; dotted tokens are hidden from them; thick
-              lines are walls. From the keyboard, use the &quot;Fog&quot; and &quot;Walls&quot;
-              forms in the controls.
-            </p>
-            <fieldset className="flex flex-wrap items-center gap-x-4 gap-y-1">
-              <legend className="font-medium">A click on the map</legend>
-              {CLICK_MODES.map((mode) => (
-                <label key={mode.value} className="flex items-center gap-2">
-                  <input
-                    type="radio"
-                    name="gm-click-mode"
-                    value={mode.value}
-                    className="h-6 w-6"
-                    checked={clickMode === mode.value}
-                    onChange={() => setClickMode(mode.value)}
-                  />
-                  {mode.label}
-                </label>
-              ))}
-            </fieldset>
-            <p role="status" className="min-h-6 text-sm font-medium">
+          {state === null ? null : (
+            <p role="status" className="text-sm font-medium text-amber-200">
               {mapFeedback}
             </p>
-            <TableMap
-              map={state.map}
-              revealedCells={state.revealedCells}
-              tokens={state.tokens.map((token) => ({
-                ...token,
-                isHiddenFromPlayers: !token.isVisibleToPlayers,
-              }))}
-              fog="translucent"
-              onCellActivate={onCellActivate}
-            />
-            <GmTokenTable tokens={state.tokens} />
-            <WallList walls={state.map.walls} />
-          </section>
-          <GmControls state={state} send={send} />
-          <GmDiceRoller campaignId={state.campaignId} send={send} />
-          <section aria-labelledby="gm-rolls-title" className="space-y-3">
-            <h2 id="gm-rolls-title" className="text-xl font-semibold">
-              Rolls
-            </h2>
-            <RollLog
-              rolls={state.rolls.map((roll) => ({ ...roll, isSecret: roll.visibility === "gm" }))}
-            />
-          </section>
+          )}
         </>
-      )}
-    </main>
+      }
+      tools={state === null ? undefined : tools}
+      overlay={
+        state !== null && tray.isOpen ? (
+          <DiceTrayPanel roll={roll} note={VISIBILITY_NOTES[visibility]} onClose={tray.close} />
+        ) : null
+      }
+      map={
+        state === null ? (
+          <p>Loading the table…</p>
+        ) : (
+          <TableMap
+            map={state.map}
+            revealedCells={state.revealedCells}
+            tokens={state.tokens.map((token) => ({
+              ...token,
+              isHiddenFromPlayers: !token.isVisibleToPlayers,
+            }))}
+            fog="translucent"
+            fitsViewport
+            onCellActivate={onCellActivate}
+          />
+        )
+      }
+      tabs={
+        state === null
+          ? []
+          : [
+              {
+                id: "rolls",
+                label: "Rolls",
+                content: (
+                  <>
+                    <GmDiceRoller
+                      visibility={visibility}
+                      onVisibilityChange={setVisibility}
+                      isTrayOpen={tray.isOpen}
+                      onToggleTray={tray.toggle}
+                      toggleRef={tray.toggleRef}
+                    />
+                    <section aria-labelledby="gm-rolls-title" className="space-y-3">
+                      <h2 id="gm-rolls-title" className="text-lg font-semibold">
+                        Roll log
+                      </h2>
+                      <RollLog
+                        rolls={state.rolls.map((roll) => ({
+                          ...roll,
+                          isSecret: roll.visibility === "gm",
+                        }))}
+                      />
+                    </section>
+                  </>
+                ),
+              },
+              {
+                id: "tokens",
+                label: "Tokens",
+                content: (
+                  <>
+                    <GmTokenTable tokens={state.tokens} />
+                    <GmTokenControls state={state} send={send} />
+                  </>
+                ),
+              },
+              {
+                id: "map",
+                label: "Map",
+                content: (
+                  <>
+                    <p className="text-sm text-slate-700">
+                      Hatched cells are in fog for the players; dotted tokens are hidden from them;
+                      thick lines are walls.
+                    </p>
+                    <WallList walls={state.map.walls} />
+                    <GmMapControls state={state} send={send} />
+                  </>
+                ),
+              },
+            ]
+      }
+    />
   );
 }

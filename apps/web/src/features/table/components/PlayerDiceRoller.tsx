@@ -1,28 +1,29 @@
 "use client";
 
-import { useId, useMemo } from "react";
-import { DiceRoller } from "@/features/dice";
-import { rollAsPlayer } from "../table-roll";
-import type { SendAction } from "./GmControls";
+import { useId, type Ref } from "react";
+import { TrayToggle } from "./GmDiceRoller";
 
-/**
- * A player's dice roller: the 3D tray from `/dice`, wired to the table. The player sees their dice
- * roll; everyone receives the result in the roll log.
- */
-export function PlayerDiceRoller({ campaignId, send }: { campaignId: string; send: SendAction }) {
+export const PLAYER_ROLL_NOTE =
+  "Your rolls are public: the GM and the other players see their result.";
+
+/** A player's rolls, in the sidebar: opens the 3D dice tray over the map. */
+export function PlayerDiceRoller({
+  isTrayOpen,
+  onToggleTray,
+  toggleRef,
+}: {
+  isTrayOpen: boolean;
+  onToggleTray: () => void;
+  toggleRef: Ref<HTMLButtonElement>;
+}) {
   const id = useId();
-  const roll = useMemo(() => rollAsPlayer(send, campaignId), [send, campaignId]);
   return (
     <section aria-labelledby={`${id}-title`} className="space-y-3">
-      <h2 id={`${id}-title`} className="text-xl font-semibold">
+      <h2 id={`${id}-title`} className="text-lg font-semibold">
         Roll the dice
       </h2>
-      <p className="text-sm text-slate-700">
-        Your rolls are public: the GM and the other players see their result.
-      </p>
-      <div className="h-[680px] overflow-hidden rounded-2xl">
-        <DiceRoller roll={roll} />
-      </div>
+      <p className="text-sm text-slate-700">{PLAYER_ROLL_NOTE}</p>
+      <TrayToggle isOpen={isTrayOpen} onToggle={onToggleTray} toggleRef={toggleRef} />
     </section>
   );
 }

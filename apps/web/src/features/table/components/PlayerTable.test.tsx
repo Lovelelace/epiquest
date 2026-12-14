@@ -32,10 +32,20 @@ describe("PlayerTable", () => {
 
   it("offers only the dice roller: no other control changes the game", () => {
     renderView();
-    const roller = screen.getByRole("region", { name: "Roll the dice" });
+    fireEvent.click(screen.getByRole("button", { name: "Open the dice tray" }));
+    const rolls = [
+      screen.getByRole("region", { name: "Roll the dice" }),
+      screen.getByRole("region", { name: "Dice tray" }),
+    ];
+    // The panel toggle and the tabs only change what the player sees.
+    const layout = [
+      screen.getByRole("button", { name: "Hide the panel" }),
+      ...screen.getAllByRole("tab"),
+    ];
     for (const role of ["button", "textbox", "combobox", "checkbox", "spinbutton"] as const) {
       for (const control of screen.queryAllByRole(role)) {
-        expect(roller.contains(control)).toBe(true);
+        if (layout.includes(control)) continue;
+        expect(rolls.some((region) => region.contains(control))).toBe(true);
       }
     }
   });
@@ -44,6 +54,7 @@ describe("PlayerTable", () => {
     const roll = { ...playerView.rolls[0]!, visibility: "public" as const };
     const send = vi.fn().mockResolvedValue({ ok: true, roll });
     renderView(send);
+    fireEvent.click(screen.getByRole("button", { name: "Open the dice tray" }));
     fireEvent.click(screen.getByRole("button", { name: "Roll the dice" }));
     expect(await screen.findByText(`Total: ${roll.total}`)).toBeDefined();
     expect(send).toHaveBeenCalledWith(TABLE_EVENTS.playerRoll, {
@@ -55,6 +66,7 @@ describe("PlayerTable", () => {
 
   it("lists visible tokens with their position and health", () => {
     renderView();
+    fireEvent.click(screen.getByRole("tab", { name: "Tokens" }));
     const goblin = screen.getByRole("row", { name: /Goblin Scout/ });
     expect(within(goblin).getByText("column 2, row 2")).toBeDefined();
     expect(within(goblin).getByText("Bloodied")).toBeDefined();
