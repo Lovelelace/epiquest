@@ -12,18 +12,18 @@ import { DiceService } from "./dice.service.js";
 export class DiceController {
   constructor(private readonly dice: DiceService) {}
 
-  /** Lance un jet et l'enregistre : `{ "expression": "2d6 + 3", "label": "Dégâts" }`. */
+  /** Makes a roll and stores it: `{ "expression": "2d6 + 3", "label": "Damage" }`. */
   @Post("rolls")
   roll(@Body() body: unknown): Promise<DiceRoll> {
-    return this.dice.roll(parseOrReject(diceRollRequestSchema, body, "Demande de jet invalide."));
+    return this.dice.roll(parseOrReject(diceRollRequestSchema, body, "Invalid roll request."));
   }
 
   /**
-   * Historique, du plus récent au plus ancien, page par page : `GET /dice/rolls?limit=20`, puis
+   * History, from newest to oldest, page by page: `GET /dice/rolls?limit=20`, then
    * `GET /dice/rolls?limit=20&before=<nextCursor>`.
    */
   @Get("rolls")
   recent(@Query() query: unknown): Promise<DiceRollsPage> {
-    return this.dice.recent(parseOrReject(diceRollsQuerySchema, query, "Paramètres invalides."));
+    return this.dice.recent(parseOrReject(diceRollsQuerySchema, query, "Invalid parameters."));
   }
 }

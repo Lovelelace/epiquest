@@ -12,10 +12,10 @@ import {
 import { srdClasses } from "./classes.js";
 import { srdColumns } from "./common.js";
 
-/** Niveau maximal d'un sort (0 = sort mineur). */
+/** Maximum spell level (0 = cantrip). */
 export const MAX_SPELL_LEVEL = 9;
 
-/** Sorts. */
+/** Spells. */
 export const srdSpells = pgTable(
   "srd_spells",
   {
@@ -38,7 +38,7 @@ export const srdSpells = pgTable(
   ],
 );
 
-/** Classes qui ont accès à chaque sort. */
+/** Classes that have access to each spell. */
 export const srdSpellClasses = pgTable(
   "srd_spell_classes",
   {

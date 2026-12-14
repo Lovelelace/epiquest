@@ -1,11 +1,11 @@
 import { DEMO_GAME_MASTER_ID } from "./demo";
 
-/** Paramètre d'URL qui choisit l'utilisateur de démonstration (`?utilisateur=demo-player-1`). */
-export const DEV_IDENTITY_PARAM = "utilisateur";
+/** URL parameter that picks the demo user (`?user=demo-player-1`). */
+export const DEV_IDENTITY_PARAM = "user";
 
 /**
- * Identité provisoire, en attendant les comptes (feature 3) : elle est lue dans l'URL et envoyée
- * telle quelle au serveur. Elle n'a aucune valeur de sécurité.
+ * Temporary identity until accounts exist (feature 3): it is read from the URL and sent as is to
+ * the server. It provides no security whatsoever.
  */
 export function devIdentityFrom(
   searchParams: Record<string, string | string[] | undefined>,

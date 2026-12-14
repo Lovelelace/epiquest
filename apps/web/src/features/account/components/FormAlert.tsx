@@ -1,6 +1,6 @@
 import type { Ref } from "react";
 
-/** Erreur générale d'un formulaire. Toujours présente pour que `role="alert"` soit annoncé. */
+/** General error of a form. Always rendered so that `role="alert"` is announced. */
 export function FormAlert({
   message,
   ref,

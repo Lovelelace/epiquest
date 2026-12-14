@@ -1,8 +1,8 @@
 import type { ActionEffectsInput } from "../effects.js";
 
-/** Exemples tirés du SRD 5.1, vérifiés à la main contre le texte des règles. */
+/** Examples taken from SRD 5.1, checked by hand against the rules text. */
 export const validActions: Record<string, ActionEffectsInput> = {
-  // Attaque de monstre : bonus fixe, dégâts d'arme.
+  // Monster attack: fixed bonus, weapon damage.
   "goblin-scimitar": {
     activation: "action",
     effects: [
@@ -15,7 +15,7 @@ export const validActions: Record<string, ActionEffectsInput> = {
       },
     ],
   },
-  // Attaque à distance avec portée longue.
+  // Ranged attack with long range.
   "goblin-shortbow": {
     activation: "action",
     effects: [
@@ -28,7 +28,7 @@ export const validActions: Record<string, ActionEffectsInput> = {
       },
     ],
   },
-  // Arme de lancer : au contact ou à distance.
+  // Thrown weapon: melee or ranged.
   "bandit-dagger": {
     activation: "action",
     effects: [
@@ -42,7 +42,7 @@ export const validActions: Record<string, ActionEffectsInput> = {
       },
     ],
   },
-  // Nuée : allonge nulle, la cible doit être dans son espace.
+  // Swarm: zero reach, the target must be in its space.
   "swarm-of-rats-bites": {
     activation: "action",
     effects: [
@@ -55,7 +55,7 @@ export const validActions: Record<string, ActionEffectsInput> = {
       },
     ],
   },
-  // Sauvegarde, zone, moitié des dégâts en cas de réussite, dés par niveau d'emplacement.
+  // Saving throw, area, half damage on a success, dice per slot level.
   fireball: {
     activation: "action",
     range: 150,
@@ -69,7 +69,7 @@ export const validActions: Record<string, ActionEffectsInput> = {
       },
     ],
   },
-  // Attaque de sort, effet à l'échec (moitié des dégâts initiaux exprimée directement).
+  // Spell attack, effect on a miss (half the initial damage, written directly).
   "acid-arrow": {
     activation: "action",
     range: 90,
@@ -82,13 +82,13 @@ export const validActions: Record<string, ActionEffectsInput> = {
       },
     ],
   },
-  // Soins avec modificateur de caractéristique.
+  // Healing with ability modifier.
   "cure-wounds": {
     activation: "action",
     range: "touch",
     effects: [{ type: "healing", dice: "1d8", addAbilityModifier: true, perSlotLevel: "1d8" }],
   },
-  // État avec durée, sauvegarde répétée et concentration.
+  // Condition with duration, repeated saving throw and concentration.
   "hold-person": {
     activation: "action",
     range: 60,
@@ -108,7 +108,7 @@ export const validActions: Record<string, ActionEffectsInput> = {
       },
     ],
   },
-  // Modificateur en dés sur les jets d'attaque et de sauvegarde.
+  // Dice modifier on attack rolls and saving throws.
   bless: {
     activation: "action",
     range: 30,
@@ -128,7 +128,7 @@ export const validActions: Record<string, ActionEffectsInput> = {
       },
     ],
   },
-  // Modificateur fixe : bonus à la CA.
+  // Fixed modifier: AC bonus.
   "shield-of-faith": {
     activation: "bonus_action",
     range: 60,
@@ -144,32 +144,32 @@ export const validActions: Record<string, ActionEffectsInput> = {
   },
 };
 
-/** Entrées refusées, avec la raison attendue. */
+/** Rejected inputs, with the expected reason. */
 export const invalidActions: Record<string, unknown> = {
-  "aucun effet": { activation: "action", effects: [] },
-  "type d'effet inconnu": { activation: "action", effects: [{ type: "teleport" }] },
-  "dés invalides": {
+  "no effect": { activation: "action", effects: [] },
+  "unknown effect type": { activation: "action", effects: [{ type: "teleport" }] },
+  "invalid dice": {
     activation: "action",
     effects: [{ type: "damage", dice: "2d", damageType: "fire" }],
   },
-  "type de dégâts inconnu": {
+  "unknown damage type": {
     activation: "action",
     effects: [{ type: "damage", dice: "1d6", damageType: "holy" }],
   },
-  "soins sans dés": { activation: "action", effects: [{ type: "healing" }] },
-  "état inconnu": {
+  "healing without dice": { activation: "action", effects: [{ type: "healing" }] },
+  "unknown condition": {
     activation: "action",
     effects: [{ type: "apply_condition", condition: "asleep" }],
   },
-  "modificateur sans cible": {
+  "modifier without target": {
     activation: "action",
     effects: [{ type: "modifier", value: 2 }],
   },
-  "attaque sans conséquence": {
+  "attack without outcome": {
     activation: "action",
     effects: [{ type: "attack", kind: "melee_weapon", onHit: [] }],
   },
-  "attaque imbriquée dans une attaque": {
+  "attack nested in an attack": {
     activation: "action",
     effects: [
       {
@@ -179,7 +179,7 @@ export const invalidActions: Record<string, unknown> = {
       },
     ],
   },
-  "sauvegarde sur une caractéristique inconnue": {
+  "saving throw on an unknown ability": {
     activation: "action",
     effects: [
       {
@@ -189,7 +189,7 @@ export const invalidActions: Record<string, unknown> = {
       },
     ],
   },
-  "allonge négative": {
+  "negative reach": {
     activation: "action",
     effects: [
       {
@@ -200,10 +200,10 @@ export const invalidActions: Record<string, unknown> = {
       },
     ],
   },
-  "portée négative": {
+  "negative range": {
     activation: "action",
     range: -5,
     effects: [{ type: "healing", dice: "1d4" }],
   },
-  "activation inconnue": { activation: "free", effects: [{ type: "healing", dice: "1d4" }] },
+  "unknown activation": { activation: "free", effects: [{ type: "healing", dice: "1d4" }] },
 };

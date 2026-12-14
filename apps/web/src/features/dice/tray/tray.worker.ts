@@ -1,6 +1,6 @@
 import { simulate, type SimulationRequest } from "./simulate";
 
-/** Calcule le mouvement des dés hors du fil principal, pour que la page reste fluide. */
+/** Computes the dice motion off the main thread, so the page stays smooth. */
 const scope = self as unknown as {
   onmessage: ((event: MessageEvent<SimulationRequest>) => void) | null;
   postMessage(message: unknown, transfer: Transferable[]): void;

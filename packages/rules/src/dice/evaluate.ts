@@ -3,45 +3,43 @@ import { DiceEvaluationError, type Span } from "./errors.js";
 import { formatDiceExpression } from "./format.js";
 import type { RollDie } from "./random.js";
 
-/** Résultat d'un groupe de dés : `2d6` → `rolls: [3, 5]`, `subtotal: 8`. */
+/** Result of a dice group: `2d6` → `rolls: [3, 5]`, `subtotal: 8`. */
 export interface DiceGroupRoll {
   count: number;
   sides: number;
-  /** Valeur finale de chaque dé, dans l'ordre du tirage (après une éventuelle relance). */
+  /** Final value of each die, in roll order (after any reroll). */
   rolls: number[];
-  /** Pour chaque dé, dans le même ordre : sa première valeur s'il a été relancé (`ro`), sinon `null`. */
+  /** For each die, in the same order: its first value if it was rerolled (`ro`), otherwise `null`. */
   rerolledFrom: (number | null)[];
-  /** Pour chaque dé, dans le même ordre : vrai s'il compte dans le sous-total (`kh`, `kl`). */
+  /** For each die, in the same order: true if it counts toward the subtotal (`kh`, `kl`). */
   kept: boolean[];
-  /** Somme des dés gardés. */
+  /** Sum of the kept dice. */
   subtotal: number;
-  /** Position du groupe dans le texte saisi. */
+  /** Position of the group in the entered text. */
   span: Span;
 }
 
-/** Résultat complet d'un jet. */
+/** Complete result of a roll. */
 export interface DiceEvaluation {
   total: number;
-  /** Un élément par groupe de dés, dans l'ordre où ils apparaissent dans l'expression. */
+  /** One item per dice group, in the order they appear in the expression. */
   groups: DiceGroupRoll[];
 }
 
-/** Évite d'obtenir -0 (par exemple 0 * (-1)), qui s'afficherait comme 0 mais fausserait les comparaisons. */
+/** Avoids getting -0 (for example 0 * (-1)), which would display as 0 but break comparisons. */
 const normalize = (value: number): number => (value === 0 ? 0 : value);
 
 /**
- * Lance les dés d'une expression analysée et calcule le total.
+ * Rolls the dice of a parsed expression and computes the total.
  *
- * - Les dés sont lancés dans l'ordre du texte, de gauche à droite.
- * - Avec `ro`, chaque dé trop faible est relancé une seule fois, aussitôt après son tirage ; la
- *   nouvelle valeur est gardée, même si elle est aussi faible.
- * - Avec `kh` ou `kl`, seuls les dés gardés comptent dans le sous-total du groupe (après les
- *   relances).
- * - La division est arrondie à l'entier inférieur, comme dans le jeu : `7 / 2` vaut 3,
- *   `-7 / 2` vaut -4.
+ * - Dice are rolled in text order, left to right.
+ * - With `ro`, each die that is too low is rerolled only once, right after it is rolled; the
+ *   new value is kept, even if it is just as low.
+ * - With `kh` or `kl`, only the kept dice count toward the group subtotal (after rerolls).
+ * - Division rounds down, as in the game: `7 / 2` is 3, `-7 / 2` is -4.
  *
- * @throws DiceEvaluationError `DIVISION_BY_ZERO` si un diviseur vaut 0.
- * @throws RangeError si `rollDie` renvoie une valeur impossible pour le dé lancé.
+ * @throws DiceEvaluationError `DIVISION_BY_ZERO` if a divisor is 0.
+ * @throws RangeError if `rollDie` returns an impossible value for the rolled die.
  */
 export function evaluateDiceExpression(
   expression: DiceExpression,
@@ -91,7 +89,7 @@ function rollGroup(node: DiceNode, rollDie: RollDie): DiceGroupRoll {
   const rollOne = (): number => {
     const value = rollDie(node.sides);
     if (!Number.isInteger(value) || value < 1 || value > node.sides) {
-      throw new RangeError(`Dé invalide : ${value} (attendu : entier de 1 à ${node.sides})`);
+      throw new RangeError(`Invalid die: ${value} (expected: integer from 1 to ${node.sides})`);
     }
     return value;
   };
@@ -100,7 +98,7 @@ function rollGroup(node: DiceNode, rollDie: RollDie): DiceGroupRoll {
   const rerolledFrom: (number | null)[] = [];
   for (let i = 0; i < node.count; i += 1) {
     const first = rollOne();
-    // Relance unique : la nouvelle valeur est gardée, même si elle est aussi faible.
+    // Single reroll: the new value is kept, even if it is just as low.
     if (node.reroll && first <= node.reroll.threshold) {
       rerolledFrom.push(first);
       rolls.push(rollOne());
@@ -122,8 +120,8 @@ function rollGroup(node: DiceNode, rollDie: RollDie): DiceGroupRoll {
 }
 
 /**
- * Indique quels dés comptent. Sans modificateur, tous. Avec `kh` ou `kl`, les N plus hauts ou
- * plus bas ; à valeur égale, le dé tiré en premier est gardé en premier.
+ * Tells which dice count. Without a modifier, all of them. With `kh` or `kl`, the N highest or
+ * lowest; on equal values, the die rolled first is kept first.
  */
 function keptDice(rolls: number[], node: DiceNode): boolean[] {
   const { keep } = node;
@@ -138,13 +136,13 @@ function keptDice(rolls: number[], node: DiceNode): boolean[] {
   return rolls.map((_, index) => keptIndexes.has(index));
 }
 
-/** Erreur levée quand un diviseur vaut 0 (utilisée aussi par le calcul des probabilités). */
+/** Error thrown when a divisor is 0 (also used by the probability computation). */
 export function divisionByZero(divisor: DiceExpression): DiceEvaluationError {
   const text = formatDiceExpression(divisor);
   const position = divisor.span.start + 1;
   return new DiceEvaluationError(
     "DIVISION_BY_ZERO",
-    `Division par zéro : le diviseur « ${text} » vaut 0 (position ${position}).`,
+    `Division by zero: the divisor "${text}" is 0 (position ${position}).`,
     divisor.span,
     { divisor: text, position },
   );

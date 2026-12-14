@@ -1,22 +1,22 @@
 import { index, integer, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 /**
- * Historique des jets de dés libres, lancés par le serveur (`POST /dice/rolls`).
+ * History of free dice rolls, made by the server (`POST /dice/rolls`).
  *
- * Pas encore rattaché à une campagne ni à un joueur : ces notions n'existent pas en base.
- * TODO(#50): ajouter la campagne et l'auteur quand la feature comptes et campagnes existera.
+ * Not yet linked to a campaign or a player: those concepts do not exist in the database yet.
+ * TODO(#50): add the campaign and the author once the accounts and campaigns feature exists.
  */
 export const diceRolls = pgTable(
   "dice_rolls",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    /** Forme canonique de l'expression (`2d6 + 3`). */
+    /** Canonical form of the expression (`2d6 + 3`). */
     expression: text("expression").notNull(),
     label: text("label"),
     total: integer("total").notNull(),
-    /** Détail de chaque groupe de dés (valeurs, relances, dés gardés), validé côté serveur. */
+    /** Breakdown of each dice group (values, rerolls, kept dice), validated on the server. */
     groups: jsonb("groups").notNull(),
-    /** Texte lisible du jet (`2d6 [3, 5] + 3 = 11`). */
+    /** Human-readable text of the roll (`2d6 [3, 5] + 3 = 11`). */
     detail: text("detail").notNull(),
     rolledAt: timestamp("rolled_at", { withTimezone: true }).notNull().defaultNow(),
   },

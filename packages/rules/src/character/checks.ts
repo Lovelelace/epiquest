@@ -4,12 +4,12 @@ import { rollDice } from "../dice/roll.js";
 
 export const D20_SIDES = 20;
 
-/** Jet de d20 normal, avec avantage (le meilleur de 2d20) ou avec désavantage (le pire). */
+/** d20 roll: normal, with advantage (the best of 2d20) or with disadvantage (the worst). */
 export type D20Mode = "normal" | "advantage" | "disadvantage";
 
 /**
- * Jet de la fiche, au format du moteur de dés : expression canonique, total, détail de chaque
- * groupe de dés (dés gardés, écartés) et texte lisible (`2d20kh1 [15, (9)] + 5 = 20`).
+ * Character sheet roll, in the dice engine format: canonical expression, total, detail of each
+ * dice group (kept and dropped dice) and readable text (`2d20kh1 [15, (9)] + 5 = 20`).
  */
 export interface RollResult {
   expression: string;
@@ -30,10 +30,10 @@ const D20_BY_MODE: Record<D20Mode, string> = {
 };
 
 /**
- * Jet de d20 plus un modificateur : test de caractéristique, sauvegarde, compétence, attaque,
- * initiative. Avec avantage, le moteur lance 2d20 et garde le meilleur.
+ * d20 roll plus a modifier: ability check, saving throw, skill, attack, initiative. With
+ * advantage, the engine rolls 2d20 and keeps the best.
  *
- * @throws RangeError si `rollDie` renvoie une valeur impossible.
+ * @throws RangeError if `rollDie` returns an impossible value.
  */
 export function rollCheck(
   rollDie: RollDie,
@@ -48,11 +48,11 @@ export function rollCheck(
 }
 
 /**
- * Jet de dégâts : les dés de l'arme ou du sort, dans toute la notation du moteur (`1d8`,
- * `2d6 + 1d4`…), plus un modificateur. Les dégâts ne descendent pas sous 0 : le détail le dit.
+ * Damage roll: the weapon or spell dice, in the full engine notation (`1d8`, `2d6 + 1d4`…), plus
+ * a modifier. Damage never goes below 0: the detail says so.
  *
- * @throws DiceSyntaxError si les dés ne sont pas une expression valide.
- * @throws RangeError si `rollDie` renvoie une valeur impossible.
+ * @throws DiceSyntaxError if the dice are not a valid expression.
+ * @throws RangeError if `rollDie` returns an impossible value.
  */
 export function rollDamage(rollDie: RollDie, damageDice: string, modifier: number): RollResult {
   const { expression, total, groups, detail } = rollDice(
@@ -60,5 +60,5 @@ export function rollDamage(rollDie: RollDie, damageDice: string, modifier: numbe
     rollDie,
   );
   if (total >= 0) return { expression, total, groups, detail };
-  return { expression, total: 0, groups, detail: `${detail}, dégâts ramenés à 0` };
+  return { expression, total: 0, groups, detail: `${detail}, damage reduced to 0` };
 }

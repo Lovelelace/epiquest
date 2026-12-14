@@ -10,11 +10,11 @@ import { hashSessionToken, newSessionToken, SESSION_DURATION_MS } from "./sessio
 
 const { sessions, users } = schema;
 
-/** Jeton d'injection de l'horloge des sessions, remplacée dans les tests. */
+/** Injection token for the session clock, replaced in tests. */
 export const AUTH_CLOCK = Symbol("AUTH_CLOCK");
 export type Clock = () => Date;
 
-/** Session ouverte : le jeton en clair, à mettre dans le cookie, et le compte. */
+/** Opened session: the plain token, to put in the cookie, and the account. */
 export interface OpenedSession {
   token: string;
   account: Account;
@@ -24,7 +24,7 @@ type UserRow = typeof users.$inferSelect;
 
 const toAccount = ({ id, email, displayName }: UserRow): Account => ({ id, email, displayName });
 
-/** Code PostgreSQL d'une contrainte d'unicité violée (deux inscriptions simultanées). */
+/** PostgreSQL code for a violated unique constraint (two simultaneous sign-ups). */
 const UNIQUE_VIOLATION = "23505";
 
 function isUniqueViolation(error: unknown): boolean {
@@ -35,12 +35,12 @@ function isUniqueViolation(error: unknown): boolean {
 }
 
 /**
- * Comptes et sessions (ADR 0005). Le mot de passe en clair ne quitte jamais ce service : il
- * n'est ni enregistré, ni journalisé, ni renvoyé (SEC-04).
+ * Accounts and sessions (ADR 0005). The plain password never leaves this service: it is
+ * never stored, logged or returned (SEC-04).
  */
 @Injectable()
 export class AuthService {
-  /** Empreinte factice, vérifiée pour une adresse inconnue : même durée qu'un vrai compte. */
+  /** Decoy hash, verified for an unknown address: same duration as a real account. */
   private decoyHash: Promise<string> | undefined;
 
   constructor(
@@ -64,7 +64,7 @@ export class AuthService {
       if (isUniqueViolation(error)) throw emailTaken();
       throw error;
     }
-    if (!user) throw new Error("Compte enregistré sans ligne renvoyée");
+    if (!user) throw new Error("Account inserted but no row returned");
     return this.openSession(user);
   }
 
@@ -80,13 +80,13 @@ export class AuthService {
     return this.openSession(user);
   }
 
-  /** Ferme la session du jeton, s'il en a une. Sans effet sinon. */
+  /** Closes the token's session, if it has one. No effect otherwise. */
   async logout(token: string | undefined): Promise<void> {
     if (token === undefined) return;
     await this.db.delete(sessions).where(eq(sessions.tokenHash, hashSessionToken(token)));
   }
 
-  /** Compte de la session du jeton ; refuse un jeton absent, inconnu ou expiré. */
+  /** Account of the token's session; rejects a missing, unknown or expired token. */
   async accountFor(token: string | undefined): Promise<Account> {
     if (token === undefined) throw unauthenticated();
     const [row] = await this.db

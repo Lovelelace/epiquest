@@ -6,12 +6,12 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "EpiQuest",
-  description: "Table de jeu de rôle virtuelle compatible 5e édition",
+  description: "Virtual tabletop for 5th edition role-playing games",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="fr">
+    <html lang="en">
       <body className="min-h-screen bg-white text-slate-900 antialiased">
         <AccountProvider>
           <SkipLink />

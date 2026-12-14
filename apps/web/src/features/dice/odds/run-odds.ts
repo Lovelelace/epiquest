@@ -11,8 +11,8 @@ interface Pending {
 }
 
 /**
- * Calcule les probabilités dans un Web Worker, gardé d'un calcul à l'autre. Sans Worker (tests,
- * vieux navigateurs) ou s'il échoue, le calcul se fait sur la page.
+ * Computes the odds in a Web Worker, kept from one computation to the next. Without a Worker
+ * (tests, old browsers) or if it fails, the computation runs on the page.
  */
 export class OddsCalculator {
   private worker: Worker | null = null;
@@ -44,7 +44,7 @@ export class OddsCalculator {
         this.pending.delete(event.data.id);
       };
       worker.onerror = () => {
-        // Le Worker ne marche pas ici : ce qui attendait, et la suite, se calcule sur la page.
+        // The Worker does not work here: pending and later computations run on the page.
         worker.terminate();
         this.worker = null;
         this.broken = true;

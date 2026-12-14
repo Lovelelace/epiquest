@@ -21,27 +21,27 @@ const coins = (values: Partial<Record<"cp" | "sp" | "ep" | "gp" | "pp", number>>
   ...values,
 });
 
-describe("points de vie", () => {
-  it("retire d'abord les PV temporaires", () => {
+describe("hit points", () => {
+  it("removes temporary HP first", () => {
     expect(applyDamage({ current: 10, temporary: 4 }, 6)).toEqual({ current: 8, temporary: 0 });
     expect(applyDamage({ current: 10, temporary: 4 }, 3)).toEqual({ current: 10, temporary: 1 });
   });
 
-  it("ne descend pas sous 0 PV", () => {
+  it("does not go below 0 HP", () => {
     expect(applyDamage({ current: 5, temporary: 0 }, 12)).toEqual({ current: 0, temporary: 0 });
   });
 
-  it("ne soigne pas au-delà du maximum ni les PV temporaires", () => {
+  it("heals neither above the maximum nor temporary HP", () => {
     expect(heal({ current: 5, temporary: 2 }, 10, 12)).toEqual({ current: 12, temporary: 2 });
   });
 
-  it("garde la plus haute valeur de PV temporaires sans les cumuler", () => {
+  it("keeps the highest temporary HP value without stacking", () => {
     expect(grantTemporaryHitPoints({ current: 5, temporary: 6 }, 4).temporary).toBe(6);
     expect(grantTemporaryHitPoints({ current: 5, temporary: 2 }, 4).temporary).toBe(4);
   });
 });
 
-describe("repos", () => {
+describe("rests", () => {
   const state = {
     hitPoints: { current: 3, temporary: 2 },
     hitDiceRemaining: 3,
@@ -49,7 +49,7 @@ describe("repos", () => {
     pactSlotsUsed: 1,
   };
 
-  it("repos court : chaque dé de vie rend dé + Con et récupère la magie de pacte", () => {
+  it("short rest: each hit die restores die + Con and Pact Magic is recovered", () => {
     const values = [4, 1];
     const result = shortRest({
       state,
@@ -71,7 +71,7 @@ describe("repos", () => {
     });
   });
 
-  it("repos court : refuse de dépenser plus de dés de vie qu'il n'en reste", () => {
+  it("short rest: refuses to spend more hit dice than remain", () => {
     expect(() =>
       shortRest({
         state,
@@ -84,7 +84,7 @@ describe("repos", () => {
     ).toThrow(LifeRuleError);
   });
 
-  it("repos long : tous les PV et emplacements, la moitié des dés de vie (au moins 1)", () => {
+  it("long rest: all HP and slots, half the hit dice (at least 1)", () => {
     expect(longRest({ ...state, hitDiceRemaining: 0 }, 20, 5)).toEqual({
       hitPoints: { current: 20, temporary: 0 },
       hitDiceRemaining: 2,
@@ -96,40 +96,40 @@ describe("repos", () => {
   });
 });
 
-describe("argent", () => {
-  it("ajoute des pièces", () => {
+describe("money", () => {
+  it("adds coins", () => {
     expect(changeMoney(coins({ gp: 15 }), { gp: 5, sp: 3 })).toEqual(coins({ gp: 20, sp: 3 }));
   });
 
-  it("rend la monnaie avec la plus petite pièce supérieure", () => {
+  it("makes change with the smallest larger coin", () => {
     expect(changeMoney(coins({ gp: 1 }), { sp: -3 })).toEqual(coins({ ep: 1, sp: 2 }));
     expect(changeMoney(coins({ pp: 1 }), { cp: -1 })).toEqual(
       coins({ gp: 9, ep: 1, sp: 4, cp: 9 }),
     );
   });
 
-  it("refuse une dépense supérieure à la bourse", () => {
+  it("refuses spending more than the purse holds", () => {
     expect(() => changeMoney(coins({ gp: 1 }), { gp: -2 })).toThrow(LifeRuleError);
   });
 });
 
-describe("inventaire", () => {
+describe("inventory", () => {
   const dagger = { slug: "dagger", name: "Dagger", quantity: 1, weight: 1 };
 
-  it("ajoute un objet ou augmente sa quantité", () => {
+  it("adds an item or increases its quantity", () => {
     const once = addItem([], dagger);
     expect(once).toEqual([{ ...dagger, isEquipped: false }]);
     expect(addItem(once, dagger)[0]?.quantity).toBe(2);
   });
 
-  it("retire une quantité ou l'objet entier", () => {
+  it("removes a quantity or the whole item", () => {
     const inventory = addItem([], { ...dagger, quantity: 3 });
     expect(removeItem(inventory, "dagger", 1)[0]?.quantity).toBe(2);
     expect(removeItem(inventory, "dagger", 5)).toEqual([]);
     expect(() => removeItem(inventory, "rope", 1)).toThrow(LifeRuleError);
   });
 
-  it("équipe et déséquipe un objet de l'inventaire", () => {
+  it("equips and unequips an inventory item", () => {
     expect(equipItem(addItem([], dagger), "dagger", true)[0]?.isEquipped).toBe(true);
     expect(() => equipItem([], "dagger", true)).toThrow(LifeRuleError);
   });

@@ -11,7 +11,7 @@ import { CreationRulesService } from "./creation-rules.service.js";
 import { DraftsController } from "./drafts.controller.js";
 import { DraftsService } from "./drafts.service.js";
 
-/** Personnages : assistant de création, fiche, vie du personnage et montée de niveau. */
+/** Characters: creation wizard, sheet, character life and level-up. */
 @Module({
   imports: [SrdModule],
   controllers: [DraftsController, CharactersController],

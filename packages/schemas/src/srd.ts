@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-/** Entités du SRD consultables par l'API (`GET /srd/<entité>`). */
+/** SRD entities available through the API (`GET /srd/<entity>`). */
 export const srdEntitySchema = z.enum([
   "species",
   "classes",
@@ -12,12 +12,12 @@ export const srdEntitySchema = z.enum([
   "conditions",
 ]);
 
-/** Taille de page maximale des listes du SRD. */
+/** Maximum page size of SRD lists. */
 export const SRD_MAX_PAGE_SIZE = 100;
 const DEFAULT_PAGE_SIZE = 20;
 const slug = z.string().trim().min(1).max(100);
 
-/** Paramètres communs des listes : recherche par nom ou texte et pagination. */
+/** Common list parameters: search by name or text, and pagination. */
 export const srdListQuerySchema = z.object({
   q: z.string().trim().min(1).max(100).optional(),
   page: z.coerce.number().int().min(1).default(1),
@@ -26,7 +26,7 @@ export const srdListQuerySchema = z.object({
 
 const sizeSchema = z.enum(["tiny", "small", "medium", "large", "huge", "gargantuan"]);
 
-/** Filtres propres à chaque entité, ajoutés aux paramètres communs. */
+/** Entity-specific filters, added to the common parameters. */
 export const srdFilterSchemas = {
   species: z.object({}),
   classes: z.object({}),
@@ -53,7 +53,7 @@ export const srdFilterSchemas = {
 
 const entrySummary = z.object({ id: z.uuid(), slug: z.string(), name: z.string() });
 
-/** Champs renvoyés dans les listes, par entité. */
+/** Fields returned in lists, by entity. */
 export const srdSummarySchemas = {
   species: entrySummary.extend({
     size: sizeSchema.nullable(),
@@ -83,13 +83,13 @@ export const srdSummarySchemas = {
   conditions: entrySummary,
 } satisfies Record<z.infer<typeof srdEntitySchema>, z.ZodObject>;
 
-/** Détail d'une entrée : résumé, texte de règles et données complètes de la source. */
+/** Detail of an entry: summary, rules text and full source data. */
 export const srdDetailExtension = {
   description: z.string(),
   data: z.record(z.string(), z.unknown()),
 };
 
-/** Page de résultats. */
+/** Page of results. */
 export function srdPageSchema<T extends z.ZodType>(item: T) {
   return z.object({
     items: z.array(item),
@@ -99,7 +99,7 @@ export function srdPageSchema<T extends z.ZodType>(item: T) {
   });
 }
 
-/** Version du SRD importée en base (`GET /srd/version`). */
+/** SRD version imported into the database (`GET /srd/version`). */
 export const srdVersionSchema = z.object({
   srdVersion: z.string(),
   sourceRepository: z.string(),

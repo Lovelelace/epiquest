@@ -5,7 +5,7 @@ const check = (modifier: number, proficiency: "none" | "proficient" | "expertise
   proficiency,
 });
 
-/** Magicien haut-elfe de niveau 1 (personnage de référence), tel que l'API le renvoie. */
+/** Level 1 high elf wizard (reference character), as returned by the API. */
 export const TEST_CHARACTER: Character = {
   id: "33333333-3333-4333-8333-333333333333",
   name: "Elara",

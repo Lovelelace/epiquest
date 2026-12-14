@@ -1,6 +1,6 @@
-# Mises à jour de dépendances : une PR groupée par écosystème et par semaine.
-# Les mises à jour mineures et correctives sont fusionnées automatiquement
-# quand la CI passe (voir .github/workflows/dependabot-auto-merge.yml).
+# Dependency updates: one grouped PR per ecosystem per week.
+# Minor and patch updates are merged automatically
+# when CI passes (see .github/workflows/dependabot-auto-merge.yml).
 version: 2
 updates:
   - package-ecosystem: npm

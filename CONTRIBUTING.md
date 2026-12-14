@@ -1,35 +1,37 @@
-# Contribuer
+# Contributing
 
-Merci de contribuer. Ce guide décrit le déroulé d'une contribution, de l'issue au merge.
+Thank you for contributing. This guide describes how a contribution goes, from the issue to the
+merge.
 
-## Déroulé
+## Workflow
 
-1. **Une issue par tâche.** Toute tâche a une issue dans GitHub Projects, avec un responsable,
-   un label, une priorité et un milestone. Pas d'issue, pas de code.
-2. **Une branche par issue**, créée depuis `develop` :
-   `git switch develop && git pull && git switch -c feat/42-analyseur-des`
-3. **Des commits au format [Conventional Commits](https://www.conventionalcommits.org/fr/)**,
-   vérifiés par un hook local et par la CI.
-4. **Une pull request vers `develop`**, reliée à l'issue (`Closes #42`), avec le modèle rempli.
-5. **Une relecture** par au moins un autre membre et une CI verte avant le merge.
-6. **Squash merge**, puis suppression de la branche.
+1. **One issue per task.** Every task has an issue in GitHub Projects, with an owner, a label,
+   a priority and a milestone. No issue, no code.
+2. **One branch per issue**, created from `develop`:
+   `git switch develop && git pull && git switch -c feat/42-dice-parser`
+3. **Commits in [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) format**,
+   checked by a local hook and by CI.
+4. **A pull request to `develop`**, linked to the issue (`Closes #42`), with the template filled
+   in.
+5. **A review** by at least one other member and a green CI before merging.
+6. **Squash merge**, then delete the branch.
 
-La stratégie complète (branches, releases, déploiement) est décrite dans
-[docs/branches-et-ci-cd.md](docs/branches-et-ci-cd.md).
+The full strategy (branches, releases, deployment) is described in
+[docs/branches-and-ci-cd.md](docs/branches-and-ci-cd.md).
 
-## Nommage des branches
+## Branch naming
 
-`<type>/<numéro-issue>-<description-courte>`, par exemple `feat/42-analyseur-des`,
-`fix/57-brouillard-porte`, `docs/12-guide-mj`.
+`<type>/<issue-number>-<short-description>`, for example `feat/42-dice-parser`,
+`fix/57-door-fog`, `docs/12-gm-guide`.
 
-## Messages de commit
+## Commit messages
 
 ```text
-<type>(<portée optionnelle>): <description à l'impératif, en anglais>
+<type>(<optional scope>): <description in the imperative mood, in English>
 ```
 
-Types acceptés : `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `build`, `ci`, `chore`,
-`style`, `revert`. Exemples :
+Accepted types: `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `build`, `ci`, `chore`,
+`style`, `revert`. Examples:
 
 ```text
 feat(rules): add proficiency bonus by level
@@ -37,7 +39,9 @@ fix(sync): never send hidden tokens to player view
 docs: add dice notation cheat sheet
 ```
 
-## Avant d'ouvrir une PR
+Issues, pull requests and review comments are also written in English.
+
+## Before opening a PR
 
 ```bash
 pnpm lint
@@ -45,17 +49,17 @@ pnpm typecheck
 pnpm test
 ```
 
-Le hook `pre-commit` formate et corrige automatiquement les fichiers modifiés.
+The `pre-commit` hook automatically formats and fixes the changed files.
 
-## Définition de « terminé »
+## Definition of "done"
 
-- Le code est testé (unitaire ou fonctionnel) et la CI est verte.
-- La documentation utilisateur ou technique concernée est à jour.
-- L'interface est utilisable au clavier et au lecteur d'écran, avec des contrastes conformes.
-- Aucun secret, aucun contenu sous licence non libre.
-- Tout membre du groupe peut expliquer le code.
+- The code is tested (unit or functional) and CI is green.
+- The relevant user or technical documentation is up to date.
+- The interface is usable with the keyboard and a screen reader, with compliant contrast.
+- No secrets, no non-free licensed content.
+- Any group member can explain the code.
 
-## Usage de l'IA
+## AI usage
 
-L'IA est autorisée. Le code généré suit les mêmes règles que le reste (tests, revue, sécurité).
-Indiquez dans la PR quand une partie notable a été produite avec une IA.
+AI is allowed. Generated code follows the same rules as the rest (tests, review, security).
+State in the PR when a significant part was produced with AI.

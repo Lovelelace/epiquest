@@ -8,7 +8,7 @@ const fixed = (...values: number[]) => {
 };
 
 describe("rollCheck", () => {
-  it("ajoute le modificateur au d20, au format du moteur", () => {
+  it("adds the modifier to the d20, in the engine format", () => {
     expect(rollCheck(fixed(14), 3)).toEqual({
       expression: "1d20 + 3",
       total: 17,
@@ -27,12 +27,12 @@ describe("rollCheck", () => {
     });
   });
 
-  it("écrit un modificateur négatif et omet un modificateur nul", () => {
+  it("writes a negative modifier and omits a zero modifier", () => {
     expect(rollCheck(fixed(5), -1).expression).toBe("1d20 - 1");
     expect(rollCheck(fixed(5), 0).expression).toBe("1d20");
   });
 
-  it("garde le meilleur de 2d20 avec avantage, le pire avec désavantage", () => {
+  it("keeps the best of 2d20 with advantage, the worst with disadvantage", () => {
     expect(rollCheck(fixed(4, 17), 2, "advantage")).toMatchObject({
       expression: "2d20kh1 + 2",
       total: 19,
@@ -44,13 +44,13 @@ describe("rollCheck", () => {
     });
   });
 
-  it("refuse un dé hors de 1 à 20", () => {
+  it("rejects a die outside 1 to 20", () => {
     expect(() => rollCheck(fixed(21), 0)).toThrow(RangeError);
   });
 });
 
 describe("rollDamage", () => {
-  it("lance les dés de l'arme et ajoute le modificateur", () => {
+  it("rolls the weapon dice and adds the modifier", () => {
     expect(rollDamage(fixed(3, 5), "2d6", 2)).toMatchObject({
       expression: "2d6 + 2",
       total: 10,
@@ -58,21 +58,21 @@ describe("rollDamage", () => {
     });
   });
 
-  it("accepte toute la notation du moteur", () => {
+  it("accepts the full engine notation", () => {
     expect(rollDamage(fixed(3, 5, 2), "2d6 + 1d4", 1)).toMatchObject({
       expression: "2d6 + 1d4 + 1",
       total: 11,
     });
   });
 
-  it("ne descend pas sous 0 dégât, et le dit dans le détail", () => {
+  it("does not go below 0 damage, and says so in the detail", () => {
     expect(rollDamage(fixed(1), "1d4", -3)).toMatchObject({
       total: 0,
-      detail: "1d4 [1] - 3 = -2, dégâts ramenés à 0",
+      detail: "1d4 [1] - 3 = -2, damage reduced to 0",
     });
   });
 
-  it("refuse des dés qui ne sont pas une expression valide", () => {
+  it("rejects dice that are not a valid expression", () => {
     expect(() => rollDamage(fixed(1), "2d7", 0)).toThrow(DiceSyntaxError);
   });
 });

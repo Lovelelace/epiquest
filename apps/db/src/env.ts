@@ -1,12 +1,12 @@
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-/** Fichier .env à la racine du dépôt (même chemin depuis src/ et depuis dist/). */
+/** .env file at the repository root (same path from src/ and from dist/). */
 const ROOT_ENV_FILE = fileURLToPath(new URL("../../../.env", import.meta.url));
 
 /**
- * Charge le fichier .env de la racine du dépôt s'il existe. Les variables déjà définies
- * (Docker, CI) gardent leur valeur : le fichier ne sert qu'en développement local.
+ * Loads the repository root .env file if it exists. Variables that are already set
+ * (Docker, CI) keep their value: the file is only used in local development.
  */
 export function loadRootEnvFile(path: string = ROOT_ENV_FILE): void {
   if (existsSync(path)) {
@@ -14,12 +14,12 @@ export function loadRootEnvFile(path: string = ROOT_ENV_FILE): void {
   }
 }
 
-/** Lit l'URL de connexion PostgreSQL et échoue avec un message clair si elle manque. */
+/** Reads the PostgreSQL connection URL and fails with a clear message if it is missing. */
 export function getDatabaseUrl(env: NodeJS.ProcessEnv = process.env): string {
   const url = env.DATABASE_URL;
   if (!url) {
     throw new Error(
-      "DATABASE_URL n'est pas définie. Copiez .env.example en .env ou passez la variable au processus.",
+      "DATABASE_URL is not set. Copy .env.example to .env or pass the variable to the process.",
     );
   }
   return url;

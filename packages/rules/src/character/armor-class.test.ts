@@ -15,28 +15,28 @@ const base: ArmorClassInput = {
 };
 
 describe("armorClass", () => {
-  it("vaut 10 + Dextérité sans armure", () => {
+  it("is 10 + Dexterity without armor", () => {
     expect(armorClass({ ...base, modifiers: modifiers(3) })).toBe(13);
   });
 
-  it("ajoute toute la Dextérité en armure légère", () => {
+  it("adds full Dexterity in light armor", () => {
     expect(armorClass({ ...base, modifiers: modifiers(4), armor: LEATHER })).toBe(15);
   });
 
-  it("plafonne la Dextérité à +2 en armure intermédiaire", () => {
+  it("caps Dexterity at +2 in medium armor", () => {
     expect(armorClass({ ...base, modifiers: modifiers(4), armor: SCALE_MAIL })).toBe(16);
   });
 
-  it("ignore la Dextérité en armure lourde, même négative", () => {
+  it("ignores Dexterity in heavy armor, even when negative", () => {
     expect(armorClass({ ...base, modifiers: modifiers(-1), armor: CHAIN_MAIL })).toBe(16);
     expect(armorClass({ ...base, modifiers: modifiers(3), armor: CHAIN_MAIL })).toBe(16);
   });
 
-  it("ajoute +2 avec un bouclier", () => {
+  it("adds +2 with a shield", () => {
     expect(armorClass({ ...base, armor: CHAIN_MAIL, hasShield: true })).toBe(18);
   });
 
-  it("garde la meilleure formule de base sans les cumuler (barbare)", () => {
+  it("keeps the best base formula without stacking (barbarian)", () => {
     const barbarian = { ability: "con" as const, allowsShield: true };
     expect(
       armorClass({
@@ -51,7 +51,7 @@ describe("armorClass", () => {
     );
   });
 
-  it("n'applique pas la défense sans armure en armure", () => {
+  it("does not apply Unarmored Defense while wearing armor", () => {
     const barbarian = { ability: "con" as const, allowsShield: true };
     expect(
       armorClass({
@@ -63,7 +63,7 @@ describe("armorClass", () => {
     ).toBe(13);
   });
 
-  it("perd la défense sans armure du moine avec un bouclier", () => {
+  it("loses the monk's Unarmored Defense with a shield", () => {
     const monk = { ability: "wis" as const, allowsShield: false };
     expect(armorClass({ ...base, modifiers: modifiers(3, 0, 2), unarmoredDefense: monk })).toBe(15);
     expect(
@@ -76,13 +76,13 @@ describe("armorClass", () => {
     ).toBe(15);
   });
 
-  it("n'ajoute un bonus « en armure » que si une armure est portée", () => {
+  it('adds an "armored" bonus only when armor is worn', () => {
     const defense = [{ source: "fighting-style-defense", amount: 1, requiresArmor: true }];
     expect(armorClass({ ...base, bonuses: defense })).toBe(10);
     expect(armorClass({ ...base, armor: CHAIN_MAIL, bonuses: defense })).toBe(17);
   });
 
-  it("cumule les bonus de sources différentes", () => {
+  it("stacks bonuses from different sources", () => {
     const bonuses = [
       { source: "fighting-style-defense", amount: 1, requiresArmor: true },
       { source: "ring-of-protection", amount: 1, requiresArmor: false },

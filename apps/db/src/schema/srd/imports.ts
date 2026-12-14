@@ -1,6 +1,6 @@
 import { pgTable, text, timestamp } from "drizzle-orm/pg-core";
 
-/** Versions du SRD importées : une ligne par version, mise à jour à chaque import. */
+/** Imported SRD versions: one row per version, updated on every import. */
 export const srdImports = pgTable("srd_imports", {
   srdVersion: text("srd_version").primaryKey(),
   sourceRepository: text("source_repository").notNull(),

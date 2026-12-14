@@ -33,13 +33,13 @@ function renderForm() {
 }
 
 function fill(email: string, password: string) {
-  fireEvent.change(screen.getByLabelText("Adresse e-mail"), { target: { value: email } });
-  fireEvent.change(screen.getByLabelText("Mot de passe"), { target: { value: password } });
-  fireEvent.click(screen.getByRole("button", { name: "Se connecter" }));
+  fireEvent.change(screen.getByLabelText("Email address"), { target: { value: email } });
+  fireEvent.change(screen.getByLabelText("Password"), { target: { value: password } });
+  fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
 }
 
-describe("Formulaire de connexion", () => {
-  it("connecte le compte puis renvoie à l'accueil", async () => {
+describe("Sign-in form", () => {
+  it("signs the account in, then goes back to the home page", async () => {
     const calls = mockFetch((path) =>
       path === "/auth/me"
         ? { status: 401, body: { code: "UNAUTHENTICATED" } }
@@ -47,29 +47,29 @@ describe("Formulaire de connexion", () => {
     );
     renderForm();
     await waitFor(() => expect(screen.getByTestId("account").textContent).toBe("signed-out"));
-    fill(" MJ@epiquest.fr ", "un mot de passe");
+    fill(" MJ@epiquest.fr ", "a long passphrase");
     await waitFor(() => expect(router.push).toHaveBeenCalledWith("/"));
     expect(screen.getByTestId("account").textContent).toBe("Morgane");
     expect(calls.at(-1)).toEqual({
       path: "/auth/login",
       method: "POST",
-      body: { email: "mj@epiquest.fr", password: "un mot de passe" },
+      body: { email: "mj@epiquest.fr", password: "a long passphrase" },
     });
   });
 
-  it("signale les champs vides sans appeler l'API", async () => {
+  it("flags empty fields without calling the API", async () => {
     const calls = mockFetch(() => ({ status: 401 }));
     renderForm();
     fill("", "");
-    const email = screen.getByLabelText("Adresse e-mail");
+    const email = screen.getByLabelText("Email address");
     expect(email.getAttribute("aria-invalid")).toBe("true");
-    expect(screen.getByText(/Saisissez une adresse e-mail valide/)).toBeDefined();
-    expect(screen.getByText("Saisissez votre mot de passe.")).toBeDefined();
-    expect(screen.getByRole("alert").textContent).toContain("Corrigez les champs signalés");
+    expect(screen.getByText(/Enter a valid email address/)).toBeDefined();
+    expect(screen.getByText("Enter your password.")).toBeDefined();
+    expect(screen.getByRole("alert").textContent).toContain("Fix the highlighted fields");
     expect(calls.filter((call) => call.path === "/auth/login")).toHaveLength(0);
   });
 
-  it("affiche le message de l'API quand les identifiants sont faux", async () => {
+  it("shows the API message when the credentials are wrong", async () => {
     mockFetch((path) =>
       path === "/auth/me"
         ? { status: 401 }
@@ -77,33 +77,31 @@ describe("Formulaire de connexion", () => {
             status: 401,
             body: {
               code: "INVALID_CREDENTIALS",
-              message: "Adresse e-mail ou mot de passe incorrect.",
+              message: "Incorrect email address or password.",
             },
           },
     );
     renderForm();
-    fill("mj@epiquest.fr", "faux");
+    fill("mj@epiquest.fr", "wrong");
     await waitFor(() =>
-      expect(screen.getByRole("alert").textContent).toBe(
-        "Adresse e-mail ou mot de passe incorrect.",
-      ),
+      expect(screen.getByRole("alert").textContent).toBe("Incorrect email address or password."),
     );
     expect(router.push).not.toHaveBeenCalled();
-    expect(
-      (screen.getByRole("button", { name: "Se connecter" }) as HTMLButtonElement).disabled,
-    ).toBe(false);
+    expect((screen.getByRole("button", { name: "Sign in" }) as HTMLButtonElement).disabled).toBe(
+      false,
+    );
   });
 
-  it("peut afficher le mot de passe en clair", () => {
+  it("can show the password in plain text", () => {
     mockFetch(() => ({ status: 401 }));
     renderForm();
-    const password = screen.getByLabelText("Mot de passe");
+    const password = screen.getByLabelText("Password");
     expect(password.getAttribute("type")).toBe("password");
-    fireEvent.click(screen.getByLabelText("Afficher le mot de passe"));
+    fireEvent.click(screen.getByLabelText("Show password"));
     expect(password.getAttribute("type")).toBe("text");
   });
 
-  it("ne présente aucune violation d'accessibilité détectable automatiquement", async () => {
+  it("has no automatically detectable accessibility violations", async () => {
     mockFetch(() => ({ status: 401 }));
     const { container } = renderForm();
     fill("", "");

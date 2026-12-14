@@ -7,18 +7,18 @@ import {
 } from "@epiquest/schemas";
 import { apiRequest } from "@/shared/lib/http";
 
-/** Lance un jet sur le serveur, qui tire les dés et l'enregistre. */
+/** Sends a roll to the server, which rolls the dice and records it. */
 export function postDiceRoll(request: DiceRollRequest): Promise<DiceRoll> {
   return apiRequest(diceRollSchema, "/dice/rolls", { method: "POST", body: request });
 }
 
-/** Demande d'une page de l'historique : `before` est le `nextCursor` de la page précédente. */
+/** Request for a page of history: `before` is the previous page's `nextCursor`. */
 export interface DiceHistoryQuery {
   limit?: number;
   before?: string;
 }
 
-/** Une page de l'historique des jets, du plus récent au plus ancien. */
+/** One page of the roll history, newest first. */
 export function getDiceRolls({ limit, before }: DiceHistoryQuery = {}): Promise<DiceRollsPage> {
   const params = new URLSearchParams();
   if (limit !== undefined) params.set("limit", String(limit));
@@ -28,8 +28,8 @@ export function getDiceRolls({ limit, before }: DiceHistoryQuery = {}): Promise<
 }
 
 /**
- * Jet refusé pour une raison à montrer telle quelle (expression invalide, droits…). Une autre vue
- * que `/des` peut la lever depuis sa propre fonction de lancer.
+ * Roll refused for a reason to show as is (invalid expression, permissions…). A view other than
+ * `/dice` can throw it from its own roll function.
  */
 export class RollRefusedError extends Error {
   override readonly name = "RollRefusedError";

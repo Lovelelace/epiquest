@@ -3,21 +3,21 @@ import { actionEffectsSchema } from "./effects.js";
 import { invalidActions, validActions } from "./fixtures/effects.js";
 
 describe("actionEffectsSchema", () => {
-  it.each(Object.entries(validActions))("accepte l'exemple %s", (_name, action) => {
+  it.each(Object.entries(validActions))("accepts the example %s", (_name, action) => {
     expect(actionEffectsSchema.safeParse(action).success).toBe(true);
   });
 
-  it.each(Object.entries(invalidActions))("refuse : %s", (_name, action) => {
+  it.each(Object.entries(invalidActions))("rejects: %s", (_name, action) => {
     expect(actionEffectsSchema.safeParse(action).success).toBe(false);
   });
 
-  it("applique les valeurs par défaut", () => {
+  it("applies default values", () => {
     const parsed = actionEffectsSchema.parse(validActions["goblin-scimitar"]);
     expect(parsed.requiresConcentration).toBe(false);
     expect(parsed.effects[0]).toMatchObject({ type: "attack", onMiss: [] });
   });
 
-  it("couvre chaque type d'effet dans les exemples valides", () => {
+  it("covers every effect type in the valid examples", () => {
     const types = new Set(
       Object.values(validActions).flatMap((action) =>
         actionEffectsSchema

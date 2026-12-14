@@ -17,10 +17,10 @@ import { LifePanel } from "./LifePanel";
 const VISIBILITIES: RollVisibility[] = ["public", "private", "hidden"];
 const D20_MODES: [D20Mode, string][] = [
   ["normal", "Normal"],
-  ["advantage", "Avantage"],
-  ["disadvantage", "Désavantage"],
+  ["advantage", "Advantage"],
+  ["disadvantage", "Disadvantage"],
 ];
-const PROFICIENCY_MARKS = { none: "", proficient: " (maîtrise)", expertise: " (expertise)" };
+const PROFICIENCY_MARKS = { none: "", proficient: " (proficient)", expertise: " (expertise)" };
 
 interface RollButtonProps {
   label: string;
@@ -28,7 +28,7 @@ interface RollButtonProps {
   onRoll: () => void;
 }
 
-/** Un bouton par jet : Entrée ou Espace le lance, comme un clic. */
+/** One button per roll: Enter or Space triggers it, like a click. */
 function RollButton({ label, value, onRoll }: RollButtonProps) {
   return (
     <button
@@ -41,7 +41,7 @@ function RollButton({ label, value, onRoll }: RollButtonProps) {
   );
 }
 
-/** Fiche de personnage : chaque compétence, sauvegarde ou attaque lance son jet côté serveur. */
+/** Character sheet: each skill, saving throw or attack makes its roll on the server. */
 export function CharacterSheet({ characterId }: { characterId: string }) {
   const [character, setCharacter] = useState<Character | null>(null);
   const [rolls, setRolls] = useState<CharacterRoll[]>([]);
@@ -53,7 +53,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
   useEffect(() => {
     getCharacter(characterId)
       .then(setCharacter)
-      .catch(() => setError("Ce personnage est introuvable."));
+      .catch(() => setError("This character could not be found."));
     getRecentRolls(characterId)
       .then(setRolls)
       .catch(() => setRolls([]));
@@ -61,7 +61,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
 
   async function roll(request: Pick<CharacterRollRequest, "kind" | "key">) {
     try {
-      // L'avantage vaut pour un seul jet de d20 : il revient à « Normal » après chaque jet.
+      // Advantage applies to a single d20 roll: it goes back to "Normal" after each roll.
       const d20 = request.kind !== "damage";
       const result = await rollFromSheet(characterId, {
         ...request,
@@ -72,12 +72,12 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
       setRolls((previous) => [result, ...previous].slice(0, 20));
       setAnnouncement(describeRoll(result));
     } catch {
-      setAnnouncement("Le jet a échoué. Réessayez.");
+      setAnnouncement("The roll failed. Try again.");
     }
   }
 
   if (error) return <p role="alert">{error}</p>;
-  if (!character) return <p>Chargement du personnage…</p>;
+  if (!character) return <p>Loading character…</p>;
   const { statistics } = character;
 
   return (
@@ -93,12 +93,12 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
           download
           className="mt-2 inline-block font-semibold text-indigo-700 underline hover:text-indigo-900 focus-visible:outline-2 focus-visible:outline-offset-2"
         >
-          Exporter la fiche en PDF
+          Export the sheet as PDF
         </a>
       </header>
 
       <fieldset>
-        <legend className="font-semibold">Visibilité des jets</legend>
+        <legend className="font-semibold">Roll visibility</legend>
         <div className="mt-1 flex flex-wrap gap-4">
           {VISIBILITIES.map((item) => (
             <label key={item} className="flex items-center gap-2">
@@ -115,7 +115,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
       </fieldset>
 
       <fieldset>
-        <legend className="font-semibold">Prochain jet de d20</legend>
+        <legend className="font-semibold">Next d20 roll</legend>
         <div className="mt-1 flex flex-wrap gap-4">
           {D20_MODES.map(([item, label]) => (
             <label key={item} className="flex items-center gap-2">
@@ -130,14 +130,14 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
           ))}
         </div>
         <p className="mt-1 text-sm text-slate-700">
-          Avantage : 2d20, le meilleur compte. Revient à « Normal » après le jet ; sans effet sur
-          les dégâts.
+          Advantage: 2d20, the higher one counts. Goes back to "Normal" after the roll; no effect on
+          damage.
         </p>
       </fieldset>
 
       <p
         role="status"
-        aria-label="Résultat du jet"
+        aria-label="Roll result"
         className="min-h-6 rounded bg-slate-100 px-3 py-2 font-medium"
       >
         {announcement}
@@ -149,23 +149,23 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
         </h2>
         <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           <div>
-            <dt className="text-sm text-slate-700">Classe d&apos;armure</dt>
+            <dt className="text-sm text-slate-700">Armor Class</dt>
             <dd className="text-xl font-semibold">{statistics.armorClass}</dd>
           </div>
           <div>
-            <dt className="text-sm text-slate-700">Points de vie</dt>
+            <dt className="text-sm text-slate-700">Hit points</dt>
             <dd className="text-xl font-semibold">
               {character.state.currentHitPoints} / {statistics.hitPointMaximum}
               {character.state.temporaryHitPoints > 0 &&
-                ` (+${character.state.temporaryHitPoints} temporaires)`}
+                ` (+${character.state.temporaryHitPoints} temporary)`}
             </dd>
           </div>
           <div>
-            <dt className="text-sm text-slate-700">Vitesse</dt>
-            <dd className="text-xl font-semibold">{statistics.speed} pieds</dd>
+            <dt className="text-sm text-slate-700">Speed</dt>
+            <dd className="text-xl font-semibold">{statistics.speed} feet</dd>
           </div>
           <div>
-            <dt className="text-sm text-slate-700">Perception passive</dt>
+            <dt className="text-sm text-slate-700">Passive Perception</dt>
             <dd className="text-xl font-semibold">{statistics.passivePerception}</dd>
           </div>
         </dl>
@@ -181,12 +181,12 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
             {character.attacks.map((attack) => (
               <li key={attack.slug} className="grid gap-1">
                 <RollButton
-                  label={`Attaque : ${attack.name}`}
+                  label={`Attack: ${attack.name}`}
                   value={signed(attack.attackBonus)}
                   onRoll={() => void roll({ kind: "attack", key: attack.slug })}
                 />
                 <RollButton
-                  label={`Dégâts : ${attack.name}`}
+                  label={`Damage: ${attack.name}`}
                   value={`${attack.damage} ${attack.damageType}`}
                   onRoll={() => void roll({ kind: "damage", key: attack.slug })}
                 />
@@ -198,7 +198,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
 
       <section aria-labelledby="abilities-title">
         <h2 id="abilities-title" className="text-2xl font-semibold">
-          Caractéristiques et sauvegardes
+          Abilities and saving throws
         </h2>
         <ul className="mt-2 grid gap-3 sm:grid-cols-2">
           {ABILITIES.map((ability) => (
@@ -207,12 +207,12 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                 {ABILITY_LABELS[ability]} {statistics.abilityScores[ability]}
               </p>
               <RollButton
-                label={`Test de ${ABILITY_LABELS[ability]}`}
+                label={`${ABILITY_LABELS[ability]} check`}
                 value={signed(statistics.abilityModifiers[ability])}
                 onRoll={() => void roll({ kind: "ability", key: ability })}
               />
               <RollButton
-                label={`Sauvegarde de ${ABILITY_LABELS[ability]}${PROFICIENCY_MARKS[statistics.savingThrows[ability].proficiency]}`}
+                label={`${ABILITY_LABELS[ability]} saving throw${PROFICIENCY_MARKS[statistics.savingThrows[ability].proficiency]}`}
                 value={signed(statistics.savingThrows[ability].modifier)}
                 onRoll={() => void roll({ kind: "save", key: ability })}
               />
@@ -223,7 +223,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
 
       <section aria-labelledby="skills-title">
         <h2 id="skills-title" className="text-2xl font-semibold">
-          Compétences
+          Skills
         </h2>
         <ul className="mt-2 grid gap-1 sm:grid-cols-2">
           {SKILLS.map((skill) => (
@@ -241,14 +241,14 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
       {statistics.spellcasting && (
         <section aria-labelledby="spells-title">
           <h2 id="spells-title" className="text-2xl font-semibold">
-            Sorts
+            Spells
           </h2>
           <p>
-            DD des sorts {statistics.spellcasting.saveDc}, attaque des sorts{" "}
-            {signed(statistics.spellcasting.attackBonus)}. Emplacements :{" "}
+            Spell save DC {statistics.spellcasting.saveDc}, spell attack{" "}
+            {signed(statistics.spellcasting.attackBonus)}. Spell slots:{" "}
             {statistics.spellcasting.slots.slots
-              .map((count, index) => `niveau ${index + 1} : ${count}`)
-              .join(", ") || "aucun"}
+              .map((count, index) => `level ${index + 1}: ${count}`)
+              .join(", ") || "none"}
             .
           </p>
           <ul lang="en" className="mt-1 list-disc pl-6">
@@ -257,10 +257,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
               ...character.spells,
             ].map((spell) => (
               <li key={spell.slug}>
-                {spell.name}{" "}
-                <span lang="fr">
-                  ({spell.level === 0 ? "sort mineur" : `niveau ${spell.level}`})
-                </span>
+                {spell.name} <span>({spell.level === 0 ? "cantrip" : `level ${spell.level}`})</span>
               </li>
             ))}
           </ul>
@@ -269,12 +266,12 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
 
       <section aria-labelledby="features-title">
         <h2 id="features-title" className="text-2xl font-semibold">
-          Capacités
+          Features
         </h2>
         <ul lang="en" className="mt-1 list-disc pl-6">
           {character.features.map((feature) => (
             <li key={`${feature.slug}-${feature.level}`}>
-              {feature.name} <span lang="fr">(niveau {feature.level})</span>
+              {feature.name} <span>(level {feature.level})</span>
             </li>
           ))}
         </ul>
@@ -286,10 +283,10 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
 
       <section aria-labelledby="rolls-title">
         <h2 id="rolls-title" className="text-2xl font-semibold">
-          Derniers jets
+          Recent rolls
         </h2>
         {rolls.length === 0 ? (
-          <p>Aucun jet pour l&apos;instant.</p>
+          <p>No rolls yet.</p>
         ) : (
           <ol className="mt-1 list-disc pl-6">
             {rolls.map((item) => (

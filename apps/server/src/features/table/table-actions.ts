@@ -9,14 +9,14 @@ import {
   type Wall,
 } from "@epiquest/schemas";
 
-/** Résultat d'une action : le nouvel état, ou un code d'erreur stable (CODE-16). */
-/** `message` remplace le message par défaut du code, quand l'action sait dire mieux. */
+/** Result of an action: the new state, or a stable error code (CODE-16). */
+/** `message` replaces the code's default message when the action can say something better. */
 export type ActionResult =
   { ok: true; state: TableState } | { ok: false; code: TableErrorCode; message?: string };
 
 /*
- * Actions du MJ sur la table, en fonctions pures (ARCH-08) : elles ne modifient jamais l'état
- * reçu et renvoient un nouvel état dont la révision a augmenté d'une unité.
+ * GM actions on the table, as pure functions (ARCH-08): they never modify the state they
+ * receive and return a new state whose revision has increased by one.
  */
 
 export function moveToken(
@@ -52,7 +52,7 @@ export function setHitPoints(state: TableState, tokenId: string, current: number
   });
 }
 
-/** Révèle (`isRevealed`) ou recouvre des cases. Les doublons sont ignorés. */
+/** Reveals (`isRevealed`) or covers cells. Duplicates are ignored. */
 export function setFog(
   state: TableState,
   cells: readonly GridPosition[],
@@ -66,8 +66,8 @@ export function setFog(
 }
 
 /**
- * Pose (`isPresent`) ou retire des murs (ADR 0004). Les doublons sont ignorés ; un mur sur le
- * pourtour ou hors de la carte fait refuser toute l'action.
+ * Places (`isPresent`) or removes walls (ADR 0004). Duplicates are ignored; a wall on the edge
+ * or outside the map rejects the whole action.
  */
 export function setWalls(
   state: TableState,
@@ -83,7 +83,7 @@ export function setWalls(
   return { ok: true, state: nextRevision(state, { map: { ...state.map, walls: next } }) };
 }
 
-/** Ajoute un jet à l'historique, en ne gardant que les `MAX_ROLL_HISTORY` plus récents. */
+/** Adds a roll to the history, keeping only the `MAX_ROLL_HISTORY` most recent ones. */
 export function appendRoll(state: TableState, roll: TableRoll): ActionResult {
   const rolls = [...state.rolls, roll].slice(-MAX_ROLL_HISTORY);
   return { ok: true, state: nextRevision(state, { rolls }) };

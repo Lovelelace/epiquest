@@ -3,7 +3,7 @@ import { diceDatabaseProvider } from "./dice-database.js";
 import { DiceController } from "./dice.controller.js";
 import { DiceService } from "./dice.service.js";
 
-/** Jets de dés libres, lancés par le serveur avec le moteur de dés de `@epiquest/rules`, et leur historique. */
+/** Free dice rolls, made by the server with the dice engine from `@epiquest/rules`, and their history. */
 @Module({
   controllers: [DiceController],
   providers: [DiceService, diceDatabaseProvider],

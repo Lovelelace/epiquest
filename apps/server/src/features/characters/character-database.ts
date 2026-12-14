@@ -1,7 +1,7 @@
 import type { DatabaseConnection, SrdDatabase } from "@epiquest/db";
 import { DATABASE } from "../../shared/database/database.module.js";
 
-/** Jeton d'injection de la base des personnages (remplacée par PGlite dans les tests). */
+/** Injection token for the characters database (replaced by PGlite in tests). */
 export const CHARACTER_DATABASE = Symbol("CHARACTER_DATABASE");
 
 export const characterDatabaseProvider = {

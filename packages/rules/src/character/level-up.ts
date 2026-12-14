@@ -9,26 +9,26 @@ import { averageHitDieGain } from "./hit-points.js";
 
 export type HitPointMethod = "average" | "roll";
 
-/** Gain de PV d'un nouveau niveau : la moyenne du dé de vie, ou un jet tiré par le serveur. */
+/** HP gain of a new level: the hit die average, or a roll made by the server. */
 export function hitPointGain(method: HitPointMethod, hitDie: number, rollDie: RollDie): number {
   return method === "average" ? averageHitDieGain(hitDie) : rollDie(hitDie);
 }
 
-/** Ce que le passage au niveau suivant apporte, pour guider le joueur. */
+/** What reaching the next level brings, to guide the player. */
 export interface LevelUpGains {
   nextLevel: number;
-  /** La sous-classe se choisit à ce niveau. */
+  /** The subclass is chosen at this level. */
   choosesSubclass: boolean;
   abilityScoreImprovement: boolean;
   expertiseCount: number;
   newCantrips: number;
 }
 
-/** Gains du niveau suivant ; lève une erreur au-delà du niveau maximal pris en charge. */
+/** Gains of the next level; throws beyond the highest supported level. */
 export function levelUpGains(progression: ClassProgression, currentLevel: number): LevelUpGains {
   const nextLevel = currentLevel + 1;
   if (nextLevel > MAX_SUPPORTED_LEVEL) {
-    throw new RangeError(`Niveau maximal atteint : ${MAX_SUPPORTED_LEVEL}`);
+    throw new RangeError(`Maximum level reached: ${MAX_SUPPORTED_LEVEL}`);
   }
   const spellcasting = progression.spellcasting;
   return {
@@ -43,7 +43,7 @@ export function levelUpGains(progression: ClassProgression, currentLevel: number
   };
 }
 
-/** Emplacements dépensés après une montée de niveau : les nouveaux emplacements sont libres. */
+/** Spent slots after leveling up: the new slots are available. */
 export function extendUsedSlots(used: readonly number[], slotCount: number): number[] {
   return Array.from({ length: slotCount }, (_, index) => used[index] ?? 0);
 }

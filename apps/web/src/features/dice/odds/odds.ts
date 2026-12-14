@@ -1,9 +1,9 @@
 import { diceProbabilities, parseDiceExpression, type DiceProbabilities } from "@epiquest/rules";
 
-/** Réponse du calcul : les probabilités, ou `null` si l'expression ne se calcule pas. */
+/** Result of the computation: the odds, or `null` if the expression cannot be computed. */
 export type OddsResult = DiceProbabilities | null;
 
-/** Probabilités d'une expression de la palette. `null` si elle est vide ou invalide. */
+/** Odds of a palette expression. `null` if it is empty or invalid. */
 export function computeOdds(expression: string): OddsResult {
   if (expression.trim() === "") return null;
   try {
@@ -13,7 +13,7 @@ export function computeOdds(expression: string): OddsResult {
   }
 }
 
-/** Au-delà de ce nombre de totaux possibles, des barres seraient trop fines : on trace une courbe. */
+/** Beyond this many possible totals, bars would be too thin: draw a curve instead. */
 export const MAX_BARS = 40;
 
 export function oddsShape(odds: DiceProbabilities): "bars" | "curve" {
@@ -26,10 +26,9 @@ export interface Point {
 }
 
 /**
- * Courbe lissée qui passe par chaque point sans dépasser (interpolation cubique monotone de
- * Fritsch et Carlson) : entre deux totaux, la courbe ne monte jamais au-dessus du plus haut des
- * deux ni ne descend sous le plus bas. Une courbe lissée ordinaire ferait des bosses, et pourrait
- * même passer sous zéro.
+ * Smooth curve through every point without overshooting (Fritsch–Carlson monotone cubic
+ * interpolation): between two totals, the curve never rises above the higher of the two nor dips
+ * below the lower. An ordinary smoothed curve would bulge, and could even go below zero.
  */
 export function monotonePath(points: Point[]): string {
   const n = points.length;
@@ -64,21 +63,21 @@ export function monotonePath(points: Point[]): string {
   return path;
 }
 
-const percent = new Intl.NumberFormat("fr-FR", { style: "percent", maximumFractionDigits: 1 });
-const smallPercent = new Intl.NumberFormat("fr-FR", {
+const percent = new Intl.NumberFormat("en-US", { style: "percent", maximumFractionDigits: 1 });
+const smallPercent = new Intl.NumberFormat("en-US", {
   style: "percent",
   maximumSignificantDigits: 2,
 });
 
 /**
- * Pourcentage lisible : `8,3 %`, `0,042 %` pour les très petites chances, `< 0,001 %` en deçà,
- * `> 99,9 %` pour un presque certain.
+ * Readable percentage: `8.3%`, `0.042%` for very small chances, `< 0.001%` below that,
+ * `> 99.9%` for a near certainty.
  */
 export function formatChance(probability: number): string {
-  if (probability <= 0) return "0 %";
-  if (probability >= 1) return "100 %";
-  // Presque certain sans l'être : « 100 % » mentirait.
-  if (probability > 0.999) return "> 99,9 %";
-  if (probability < 0.00001) return "< 0,001 %";
+  if (probability <= 0) return "0%";
+  if (probability >= 1) return "100%";
+  // Nearly but not quite certain: "100%" would be a lie.
+  if (probability > 0.999) return "> 99.9%";
+  if (probability < 0.00001) return "< 0.001%";
   return probability < 0.001 ? smallPercent.format(probability) : percent.format(probability);
 }

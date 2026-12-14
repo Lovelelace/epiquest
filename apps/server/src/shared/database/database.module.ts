@@ -3,7 +3,7 @@ import { Global, Inject, Module, type OnApplicationShutdown } from "@nestjs/comm
 import { APP_CONFIG } from "../config/config.module.js";
 import type { AppConfig } from "../config/config.js";
 
-/** Jeton d'injection de la connexion Drizzle : `@Inject(DATABASE) private readonly database: DatabaseConnection`. */
+/** Injection token for the Drizzle connection: `@Inject(DATABASE) private readonly database: DatabaseConnection`. */
 export const DATABASE = Symbol("DATABASE");
 
 @Global()

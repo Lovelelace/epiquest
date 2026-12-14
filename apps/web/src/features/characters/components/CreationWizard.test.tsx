@@ -13,24 +13,24 @@ afterEach(() => {
 
 const DRAFT_ID = "11111111-1111-4111-8111-111111111111";
 
-describe("Assistant de création : espèce, classe, historique", () => {
-  it("annonce l'étape courante et la marque dans la liste des étapes", async () => {
+describe("Creation wizard: species, class, background", () => {
+  it("announces the current step and marks it in the step list", async () => {
     mockApi();
     render(<CreationWizard draftId={DRAFT_ID} />);
     expect(
-      await screen.findByRole("heading", { level: 2, name: /Étape 1 sur \d+ : Espèce/ }),
+      await screen.findByRole("heading", { level: 2, name: /Step 1 of \d+: Species/ }),
     ).toBeDefined();
-    expect(screen.getByText("1. Espèce").getAttribute("aria-current")).toBe("step");
+    expect(screen.getByText("1. Species").getAttribute("aria-current")).toBe("step");
   });
 
-  it("bloque l'étape suivante tant que rien n'est choisi", async () => {
+  it("blocks the next step until something is chosen", async () => {
     mockApi();
     render(<CreationWizard draftId={DRAFT_ID} />);
-    const next = await screen.findByRole("button", { name: "Suivant : Classe" });
+    const next = await screen.findByRole("button", { name: "Next: Class" });
     expect(next.hasAttribute("disabled")).toBe(true);
   });
 
-  it("enregistre la sous-espèce choisie dans le brouillon côté serveur", async () => {
+  it("saves the chosen subspecies to the server-side draft", async () => {
     const api = mockApi();
     render(<CreationWizard draftId={DRAFT_ID} />);
     fireEvent.click(await screen.findByRole("radio", { name: "Elf" }));
@@ -38,7 +38,7 @@ describe("Assistant de création : espèce, classe, historique", () => {
     await waitFor(() => expect(api.current().choices.species).toBe("high-elf"));
   });
 
-  it("revient en arrière sans perdre les choix", async () => {
+  it("goes back without losing choices", async () => {
     const api = mockApi({
       step: "class",
       choices: { ...mockApi().current().choices, species: "human" },
@@ -46,23 +46,23 @@ describe("Assistant de création : espèce, classe, historique", () => {
     render(<CreationWizard draftId={DRAFT_ID} />);
     fireEvent.click(await screen.findByRole("radio", { name: "Wizard" }));
     await waitFor(() => expect(api.current().choices.class).toBe("wizard"));
-    fireEvent.click(screen.getByRole("button", { name: "Précédent : Espèce" }));
+    fireEvent.click(screen.getByRole("button", { name: "Previous: Species" }));
     const human = await screen.findByRole("radio", { name: "Human" });
     expect((human as HTMLInputElement).checked).toBe(true);
-    fireEvent.click(await screen.findByRole("button", { name: "Suivant : Classe" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Next: Class" }));
     const wizard = await screen.findByRole("radio", { name: "Wizard" });
     expect((wizard as HTMLInputElement).checked).toBe(true);
   });
 
-  it("déplace le focus sur le titre de la nouvelle étape", async () => {
+  it("moves focus to the new step's heading", async () => {
     mockApi({ choices: { ...mockApi().current().choices, species: "human" } });
     render(<CreationWizard draftId={DRAFT_ID} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Suivant : Classe" }));
-    const heading = await screen.findByRole("heading", { level: 2, name: /Classe/ });
+    fireEvent.click(await screen.findByRole("button", { name: "Next: Class" }));
+    const heading = await screen.findByRole("heading", { level: 2, name: /Class/ });
     await waitFor(() => expect(document.activeElement).toBe(heading));
   });
 
-  it("ne présente aucune violation d'accessibilité détectable automatiquement", async () => {
+  it("has no automatically detectable accessibility violations", async () => {
     mockApi({ step: "class" });
     const { container } = render(<CreationWizard draftId={DRAFT_ID} />);
     fireEvent.click(await screen.findByRole("radio", { name: "Wizard" }));

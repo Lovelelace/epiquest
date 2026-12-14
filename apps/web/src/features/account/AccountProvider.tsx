@@ -5,20 +5,20 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import type { ReactNode } from "react";
 import { getCurrentAccount, logout } from "./api";
 
-/** `loading` tant que l'API n'a pas dit qui est connecté. */
+/** `loading` until the API has said who is signed in. */
 export type AccountState =
   { status: "loading" } | { status: "signed-out" } | { status: "signed-in"; account: Account };
 
 interface AccountContextValue {
   state: AccountState;
-  /** À appeler après une connexion ou une inscription réussie. */
+  /** Call after a successful sign-in or sign-up. */
   signedIn: (account: Account) => void;
   signOut: () => Promise<void>;
 }
 
 const AccountContext = createContext<AccountContextValue | null>(null);
 
-/** Garde le compte connecté pour toute l'app, lu une fois au chargement via `GET /auth/me`. */
+/** Keeps the signed-in account for the whole app, read once on load via `GET /auth/me`. */
 export function AccountProvider({ children }: { children: ReactNode }): React.JSX.Element {
   const [state, setState] = useState<AccountState>({ status: "loading" });
 
@@ -29,7 +29,7 @@ export function AccountProvider({ children }: { children: ReactNode }): React.JS
         if (isActive)
           setState(account ? { status: "signed-in", account } : { status: "signed-out" });
       })
-      // API injoignable : on affiche le site comme pour un visiteur.
+      // API unreachable: show the site as for a visitor.
       .catch(() => isActive && setState({ status: "signed-out" }));
     return () => {
       isActive = false;
@@ -49,7 +49,7 @@ export function AccountProvider({ children }: { children: ReactNode }): React.JS
   return <AccountContext.Provider value={value}>{children}</AccountContext.Provider>;
 }
 
-/** Compte connecté et actions de session. Hors `AccountProvider`, personne n'est connecté. */
+/** Signed-in account and session actions. Outside `AccountProvider`, nobody is signed in. */
 export function useAccount(): AccountContextValue {
   return useContext(AccountContext) ?? SIGNED_OUT;
 }

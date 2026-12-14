@@ -24,7 +24,7 @@ import { TooManyAttemptsFilter } from "./too-many-attempts.filter.js";
 import { AuthService, type OpenedSession } from "./auth.service.js";
 import { readCookie, SESSION_COOKIE, sessionCookieOptions } from "./session-cookie.js";
 
-/** Inscription, connexion, déconnexion et compte connecté (ADR 0005). */
+/** Sign-up, sign-in, sign-out and the signed-in account (ADR 0005). */
 @Controller("auth")
 @UseFilters(TooManyAttemptsFilter)
 export class AuthController {
@@ -33,18 +33,18 @@ export class AuthController {
     @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
 
-  /** Crée un compte et ouvre sa session : `{ "email", "displayName", "password" }`. */
+  /** Creates an account and opens its session: `{ "email", "displayName", "password" }`. */
   @Post("register")
   async register(
     @Body() body: unknown,
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ): Promise<Account> {
-    const input = parseOrReject(registerRequestSchema, body, "Inscription invalide.");
+    const input = parseOrReject(registerRequestSchema, body, "Invalid sign-up.");
     return this.startSession(response, await this.auth.register(input, clientIp(request)));
   }
 
-  /** Ouvre une session : `{ "email", "password" }`. */
+  /** Opens a session: `{ "email", "password" }`. */
   @Post("login")
   @HttpCode(HttpStatus.OK)
   async login(
@@ -52,11 +52,11 @@ export class AuthController {
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ): Promise<Account> {
-    const input = parseOrReject(loginRequestSchema, body, "Connexion invalide.");
+    const input = parseOrReject(loginRequestSchema, body, "Invalid sign-in.");
     return this.startSession(response, await this.auth.login(input, clientIp(request)));
   }
 
-  /** Ferme la session et efface le cookie, qu'une session soit ouverte ou non. */
+  /** Closes the session and clears the cookie, whether or not a session is open. */
   @Post("logout")
   @HttpCode(HttpStatus.NO_CONTENT)
   async logout(
@@ -64,11 +64,11 @@ export class AuthController {
     @Res({ passthrough: true }) response: Response,
   ): Promise<void> {
     await this.auth.logout(sessionToken(request));
-    // Express 5 ignore `maxAge` ici et met une date d'expiration passée.
+    // Express 5 ignores `maxAge` here and sets an expiration date in the past.
     response.clearCookie(SESSION_COOKIE, sessionCookieOptions(this.config.secureCookies));
   }
 
-  /** Compte de la session ouverte, ou `401 UNAUTHENTICATED`. */
+  /** Account of the open session, or `401 UNAUTHENTICATED`. */
   @Get("me")
   me(@Req() request: Request): Promise<Account> {
     return this.auth.accountFor(sessionToken(request));
@@ -82,5 +82,5 @@ export class AuthController {
 
 const sessionToken = (request: Request) => readCookie(request.headers.cookie, SESSION_COOKIE);
 
-/** Adresse du client, pour la limite de tentatives. Derrière un proxy, voir `trust proxy`. */
-const clientIp = (request: Request) => request.ip ?? request.socket.remoteAddress ?? "inconnue";
+/** Client address, for the attempt limit. Behind a proxy, see `trust proxy`. */
+const clientIp = (request: Request) => request.ip ?? request.socket.remoteAddress ?? "unknown";

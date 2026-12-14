@@ -1,7 +1,7 @@
-# Dépendances
+# Dependencies
 node_modules/
 
-# Builds et caches
+# Builds and caches
 dist/
 build/
 coverage/
@@ -20,12 +20,12 @@ ios/
 *.apk
 *.aab
 
-# Environnement et secrets
+# Environment and secrets
 .env
 .env.*
 !.env.example
 
-# Éditeurs et système
+# Editors and OS
 .vscode/*
 !.vscode/extensions.json
 .idea/

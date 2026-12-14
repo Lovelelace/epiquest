@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createTestApp, type TestApp } from "./test-app.js";
 import { createWizard } from "./test-characters.js";
 
-describe("Montée de niveau", () => {
+describe("Level-up", () => {
   let testApp: TestApp;
   const http = () => request(testApp.app.getHttpServer());
   const options = (id: string) => http().get(`/characters/${id}/level-up`);
@@ -11,7 +11,7 @@ describe("Montée de niveau", () => {
     http().post(`/characters/${id}/level-up`).send(body);
 
   beforeAll(async () => {
-    // Dé de vie tiré fixé à 2 pour le choix « jet ».
+    // Hit die roll fixed at 2 for the "roll" choice.
     testApp = await createTestApp(() => 2);
   }, 60_000);
 
@@ -19,7 +19,7 @@ describe("Montée de niveau", () => {
     await testApp.close();
   });
 
-  it("mène le magicien de référence au niveau 5 avec les valeurs calculées à la main", async () => {
+  it("takes the reference wizard to level 5 with the hand-computed values", async () => {
     const id = await createWizard(testApp);
 
     const second = await options(id).expect(200);
@@ -64,16 +64,16 @@ describe("Montée de niveau", () => {
     expect(refused.body.code).toBe("LEVEL_MAX_REACHED");
   });
 
-  it("tire le dé de vie côté serveur et garde les PV perdus", async () => {
+  it("rolls the hit die server-side and keeps lost HP", async () => {
     const id = await createWizard(testApp);
     await http().post(`/characters/${id}/actions`).send({ type: "damage", amount: 3 });
     const leveled = await levelUp(id, { hitPointMethod: "roll", subclass: "evocation" });
-    // Niveau 1 : 6 + 2 (Con) = 8 ; jet 2 + 2 (Con) = 4 de plus ; 5 PV restants + 4.
+    // Level 1: 6 + 2 (Con) = 8; roll 2 + 2 (Con) = 4 more; 5 remaining HP + 4.
     expect(leveled.body.statistics.hitPointMaximum).toBe(12);
     expect(leveled.body.state.currentHitPoints).toBe(9);
   });
 
-  it("refuse des choix invalides avec les erreurs du moteur", async () => {
+  it("rejects invalid choices with the engine errors", async () => {
     const id = await createWizard(testApp);
     const missingSubclass = await levelUp(id, { hitPointMethod: "average" });
     expect(missingSubclass.status).toBe(422);

@@ -1,47 +1,48 @@
-# EpiQuest (nom provisoire)
+# EpiQuest (working title)
 
 [![CI](https://github.com/lovelelace/epiquest/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/lovelelace/epiquest/actions/workflows/ci.yml)
 [![CD](https://github.com/lovelelace/epiquest/actions/workflows/cd.yml/badge.svg?branch=main)](https://github.com/lovelelace/epiquest/actions/workflows/cd.yml)
 
-Table de jeu de rôle virtuelle **compatible 5e édition** : création de personnages, dés, cartes
-avec brouillard de guerre et ligne de vue, combat assisté, et deux vues synchronisées (MJ et
-joueurs). Web et application mobile.
+**5th edition compatible** virtual tabletop: character creation, dice, maps with fog of war and
+line of sight, assisted combat, and two synchronized views (GM and players). Web and mobile
+application.
 
-> « EpiQuest » est le nom du sujet. Le nom et la charte du produit sont à définir (jalon M0).
+> "EpiQuest" is the name of the project brief. The product's name and branding are still to be
+> defined (milestone M0).
 
-## Sommaire
+## Contents
 
-- [État du projet](#état-du-projet)
-- [Prérequis](#prérequis)
+- [Project status](#project-status)
+- [Prerequisites](#prerequisites)
 - [Installation](#installation)
-- [Lancer les tests](#lancer-les-tests)
-- [Structure du dépôt](#structure-du-dépôt)
+- [Running the tests](#running-the-tests)
+- [Repository structure](#repository-structure)
 - [Documentation](#documentation)
-- [Contribuer](#contribuer)
-- [Usage de l'IA](#usage-de-lia)
-- [Licences et attribution](#licences-et-attribution)
+- [Contributing](#contributing)
+- [AI usage](#ai-usage)
+- [Licenses and attribution](#licenses-and-attribution)
 
-## État du projet
+## Project status
 
-Jalon **M0 Fondations** en cours : monorepo, CI/CD, conventions et squelettes des applications.
-Les features arrivent aux jalons suivants (voir le tableau GitHub Projects).
+Milestone **M0 Foundations** in progress: monorepo, CI/CD, conventions and application
+skeletons. Features arrive in the following milestones (see the GitHub Projects board).
 
-| Élément                | État                                                      |
-| ---------------------- | --------------------------------------------------------- |
-| Moteur de règles       | Premiers calculs (modificateurs, maîtrise)                |
-| Serveur (NestJS)       | Squelette : `GET /health`, Socket.IO, connexion à la base |
-| Base (Drizzle)         | Squelette : migration initiale vide, migrations auto      |
-| Web (Next.js)          | Squelette : page d'accueil                                |
-| Application mobile     | Squelette Expo Router (Android) : écran d'accueil         |
-| Environnement en ligne | URL fournie ici après le premier déploiement              |
+| Component          | Status                                                  |
+| ------------------ | ------------------------------------------------------- |
+| Rules engine       | First calculations (modifiers, proficiency)             |
+| Server (NestJS)    | Skeleton: `GET /health`, Socket.IO, database connection |
+| Database (Drizzle) | Skeleton: empty initial migration, automatic migrations |
+| Web (Next.js)      | Skeleton: home page                                     |
+| Mobile application | Expo Router skeleton (Android): home screen             |
+| Online environment | URL provided here after the first deployment            |
 
-## Prérequis
+## Prerequisites
 
-- [Node.js](https://nodejs.org/) 22 (version dans `.nvmrc`)
-- [pnpm](https://pnpm.io/) 10, activé par Corepack : `corepack enable`
+- [Node.js](https://nodejs.org/) 22 (version in `.nvmrc`)
+- [pnpm](https://pnpm.io/) 10, enabled through Corepack: `corepack enable`
 - Git
 
-Ou, à la place de Node et pnpm : [Docker](https://docs.docker.com/get-docker/) avec Docker Compose v2.
+Or, instead of Node and pnpm: [Docker](https://docs.docker.com/get-docker/) with Docker Compose v2.
 
 ## Installation
 
@@ -53,111 +54,110 @@ pnpm install
 cp .env.example .env
 ```
 
-### Avec Docker
+### With Docker
 
-Sans rien installer d'autre que Docker :
+With nothing installed but Docker:
 
 ```bash
 git clone https://github.com/lovelelace/epiquest.git
 cd epiquest
-docker compose run --rm dev          # installe les dépendances et lance tous les tests
-docker compose up -d db              # démarre la base PostgreSQL de développement (port 5432)
-docker compose run --rm dev sh       # shell avec Node 22 et pnpm, sources montées
+docker compose run --rm dev          # installs dependencies and runs all tests
+docker compose up -d db              # starts the development PostgreSQL database (port 5432)
+docker compose run --rm dev sh       # shell with Node 22 and pnpm, sources mounted
 ```
 
-### Développer en mode watch
+### Developing in watch mode
 
 ```bash
-docker compose watch                 # base, migrations, API et web avec rechargement automatique
+docker compose watch                 # database, migrations, API and web with automatic reload
 ```
 
-| Service    | Adresse               |
+| Service    | Address               |
 | ---------- | --------------------- |
-| API NestJS | http://localhost:3000 |
+| NestJS API | http://localhost:3000 |
 | Web        | http://localhost:3001 |
 | PostgreSQL | localhost:5432        |
 
-Les migrations s'appliquent automatiquement au démarrage (service `migrate`), puis à chaque
-nouvelle migration. Compose copie dans le conteneur chaque fichier modifié dans `packages/` et
-`apps/` : l'API, le web, le build et les tests se relancent automatiquement. Une modification de `turbo.json` ou de
-`tsconfig.base.json` redémarre le conteneur. Une modification des dépendances (`package.json`
-racine, `pnpm-lock.yaml`, `pnpm-workspace.yaml`) reconstruit l'image. `Ctrl+C` arrête le watch.
-Docker Compose 2.22 ou plus récent est requis.
+Migrations are applied automatically on startup (`migrate` service), then on each new
+migration. Compose copies every file changed in `packages/` and `apps/` into the container: the
+API, the web app, the build and the tests restart automatically. A change to `turbo.json` or
+`tsconfig.base.json` restarts the container. A change to the dependencies (root `package.json`,
+`pnpm-lock.yaml`, `pnpm-workspace.yaml`) rebuilds the image. `Ctrl+C` stops the watch.
+Docker Compose 2.22 or later is required.
 
-Sans Docker : démarrer la base (`docker compose up -d db` ou un PostgreSQL local), appliquer les
-migrations avec `pnpm --filter @epiquest/db migrate`, puis lancer `pnpm dev`. Le serveur et les
-scripts de la base lisent le fichier `.env` de la racine.
+Without Docker: start the database (`docker compose up -d db` or a local PostgreSQL), apply the
+migrations with `pnpm --filter @epiquest/db migrate`, then run `pnpm dev`. The server and the
+database scripts read the root `.env` file.
 
-L'application mobile se lance à part, hors Docker : voir
+The mobile application runs separately, outside Docker: see
 [apps/mobile/README.md](apps/mobile/README.md).
 
-Les identifiants de la base de développement sont ceux de `.env.example`. Ils ne servent qu'en
-local.
+The development database credentials are those in `.env.example`. They are only used locally.
 
-## Lancer les tests
+## Running the tests
 
-Tous les tests du dépôt, en une seule commande :
+All the tests in the repository, with a single command:
 
 ```bash
 pnpm test
 ```
 
-Autres commandes utiles :
+Other useful commands:
 
-| Commande         | Rôle                                                          |
-| ---------------- | ------------------------------------------------------------- |
-| `pnpm lint`      | ESLint et vérification Prettier                               |
-| `pnpm format`    | Formate tout le code avec Prettier                            |
-| `pnpm typecheck` | Vérification des types TypeScript                             |
-| `pnpm build`     | Build de tous les paquets                                     |
-| `pnpm dev`       | API, web, build incrémental et tests en continu (hors mobile) |
+| Command          | Role                                                            |
+| ---------------- | --------------------------------------------------------------- |
+| `pnpm lint`      | ESLint and Prettier check                                       |
+| `pnpm format`    | Formats all the code with Prettier                              |
+| `pnpm typecheck` | TypeScript type checking                                        |
+| `pnpm build`     | Builds all packages                                             |
+| `pnpm dev`       | API, web, incremental build and tests in watch mode (no mobile) |
 
-Lancer les tests d'un seul paquet : `pnpm --filter @epiquest/rules test`.
-Lancer un seul fichier de test : `pnpm --filter @epiquest/rules exec vitest run src/abilities.test.ts`.
+Run the tests of a single package: `pnpm --filter @epiquest/rules test`.
+Run a single test file: `pnpm --filter @epiquest/rules exec vitest run src/abilities.test.ts`.
 
-Dans chaque app, le code est rangé par feature : `src/features/<feature>/`, plus `src/shared/`
-pour ce qui est transverse. Chaque dossier `features/` a un README qui décrit la convention.
+In each app, the code is organized by feature: `src/features/<feature>/`, plus `src/shared/` for
+cross-cutting code. Each `features/` folder has a README that describes the convention.
 
-## Structure du dépôt
+## Repository structure
 
 ```text
-apps/server/       API NestJS + Socket.IO (le serveur fait autorité)
-apps/web/          Client web Next.js (App Router, Tailwind) : vues MJ et joueurs
-apps/mobile/       Application Android Expo (Expo Router)
-apps/db/           Base de données : schéma Drizzle, migrations, seed, import du SRD
-packages/rules/    Moteur de règles partagé (TypeScript pur)
-packages/schemas/  Contrats zod partagés entre serveur, web et mobile
-specs/             Règles générales de développement
-docs/              Documentation utilisateur et technique, décisions (ADR)
-.github/           CI/CD, modèles d'issue et de pull request
+apps/server/       NestJS + Socket.IO API (the server is authoritative)
+apps/web/          Next.js web client (App Router, Tailwind): GM and player views
+apps/mobile/       Expo Android application (Expo Router)
+apps/db/           Database: Drizzle schema, migrations, seed, SRD import
+packages/rules/    Shared rules engine (pure TypeScript)
+packages/schemas/  zod contracts shared between server, web and mobile
+specs/             General development rules
+docs/              User and technical documentation, decisions (ADR)
+.github/           CI/CD, issue and pull request templates
 ```
 
 ## Documentation
 
-- [Stratégie de branches et CI/CD](docs/branches-et-ci-cd.md)
-- [Décisions d'architecture (ADR)](docs/adr/)
-- Documentation utilisateur : à venir
+- [Branching strategy and CI/CD](docs/branches-and-ci-cd.md)
+- [Architecture decisions (ADR)](docs/adr/)
+- User documentation: coming soon
 
-## Contribuer
+## Contributing
 
-Voir [CONTRIBUTING.md](CONTRIBUTING.md) : branches, conventions de commit, revue de code.
-Le projet suit un [code de conduite](CODE_OF_CONDUCT.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md): branches, commit conventions, code review.
+The project follows a [code of conduct](CODE_OF_CONDUCT.md).
 
-## Usage de l'IA
+## AI usage
 
-Le groupe utilise des outils d'IA et le déclare ici, conformément au sujet. Chaque contenu
-généré est relu, testé et doit pouvoir être expliqué par chaque membre.
+The group uses AI tools and declares it here, as required by the project brief. All generated
+content is reviewed, tested and must be explainable by every member.
 
-| Outil  | Usage                                                                              |
-| ------ | ---------------------------------------------------------------------------------- |
-| Claude | Plan de projet initial, squelette du dépôt (configuration, CI/CD, README, modèles) |
+| Tool   | Usage                                                                               |
+| ------ | ----------------------------------------------------------------------------------- |
+| Claude | Initial project plan, repository skeleton (configuration, CI/CD, README, templates) |
 
-Les PR indiquent dans leur description si une partie notable a été produite avec une IA.
+PRs state in their description whether a significant part was produced with AI.
 
-## Licences et attribution
+## Licenses and attribution
 
-Le code est distribué sous licence [MIT](LICENSE).
+The code is distributed under the [MIT](LICENSE) license.
 
-Ce produit utilise du contenu du System Reference Document 5.1 sous licence CC BY 4.0. Voir
-[NOTICE.md](NOTICE.md) pour la mention d'attribution complète. Il n'est ni affilié ni approuvé
-par Wizards of the Coast.
+This product uses content from the System Reference Document 5.1 under the CC BY 4.0 license. See
+[NOTICE.md](NOTICE.md) for the full attribution notice. It is neither affiliated with nor endorsed
+by Wizards of the Coast.

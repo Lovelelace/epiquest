@@ -1,29 +1,29 @@
-# Features du mobile
+# Mobile features
 
-Un dossier par feature (par exemple `characters/`), qui contient ses écrans, ses composants,
-ses appels à l'API et ses tests :
+One folder per feature (for example `characters/`), which holds its screens, components, API
+calls and tests:
 
 ```text
 features/<feature>/
-├── screens/        écrans de la feature
-├── components/     composants propres à la feature
-├── api.ts          appels à l'API NestJS (contrats de @epiquest/schemas)
-└── *.test.tsx      tests, à côté du code testé
+├── screens/        feature screens
+├── components/     components specific to the feature
+├── api.ts          NestJS API calls (contracts from @epiquest/schemas)
+└── *.test.tsx      tests, next to the code under test
 ```
 
-Les routes Expo Router restent dans `src/app/` et ne contiennent qu'une réexportation de l'écran
-de la feature, par exemple :
+Expo Router routes stay in `src/app/` and only contain a re-export of the feature's screen, for
+example:
 
 ```tsx
 // src/app/characters/[id].tsx
 export { default } from "../../features/characters/screens/CharacterSheetScreen";
 ```
 
-Expo Router traite **chaque fichier** de `src/app/` comme une route : n'y mettez ni test, ni
-composant, ni utilitaire.
+Expo Router treats **every file** in `src/app/` as a route: do not put tests, components or
+utilities there.
 
-Règles :
+Rules:
 
-- Une feature n'importe pas les fichiers internes d'une autre feature (ARCH-14).
-- Les calculs de règles viennent de `@epiquest/rules`, le même moteur que le web.
-- Ce qui sert à plusieurs features est dans `src/shared/`.
+- A feature does not import another feature's internal files (ARCH-14).
+- Rules calculations come from `@epiquest/rules`, the same engine as the web app.
+- Anything used by several features lives in `src/shared/`.

@@ -2,12 +2,12 @@ import type { PlayerTableView } from "@epiquest/schemas";
 import { describeHealth, describePosition } from "./labels";
 
 /**
- * Phrases à annoncer aux lecteurs d'écran quand la vue joueurs change (A11Y-10).
- * Fonction pure : compare deux vues successives, sans rien savoir du réseau.
+ * Sentences to announce to screen readers when the player view changes (A11Y-10).
+ * Pure function: compares two successive views, knowing nothing about the network.
  */
 export function describeChanges(previous: PlayerTableView | null, next: PlayerTableView): string[] {
   if (previous === null) {
-    return [`Table « ${next.map.name} » chargée : ${next.tokens.length} jetons visibles.`];
+    return [`Table "${next.map.name}" loaded: ${next.tokens.length} visible tokens.`];
   }
   return [
     ...describeTokenChanges(previous, next),
@@ -24,18 +24,18 @@ function describeTokenChanges(previous: PlayerTableView, next: PlayerTableView):
   for (const token of next.tokens) {
     const old = before.get(token.id);
     if (old === undefined) {
-      messages.push(`${token.name} apparaît en ${describePosition(token.position)}.`);
+      messages.push(`${token.name} appears at ${describePosition(token.position)}.`);
       continue;
     }
     if (old.position.column !== token.position.column || old.position.row !== token.position.row) {
-      messages.push(`${token.name} se déplace en ${describePosition(token.position)}.`);
+      messages.push(`${token.name} moves to ${describePosition(token.position)}.`);
     }
     if (describeHealth(old.health) !== describeHealth(token.health)) {
-      messages.push(`${token.name} : ${describeHealth(token.health)}.`);
+      messages.push(`${token.name}: ${describeHealth(token.health)}.`);
     }
   }
   for (const token of previous.tokens) {
-    if (!after.has(token.id)) messages.push(`${token.name} n'est plus visible.`);
+    if (!after.has(token.id)) messages.push(`${token.name} is no longer visible.`);
   }
   return messages;
 }
@@ -45,13 +45,13 @@ function describeNewRolls(previous: PlayerTableView, next: PlayerTableView): str
   return next.rolls
     .filter((roll) => !known.has(roll.id))
     .map(
-      (roll) => `${roll.author.name} : jet « ${roll.label} » (${roll.expression}) : ${roll.total}.`,
+      (roll) => `${roll.author.name}: roll "${roll.label}" (${roll.expression}): ${roll.total}.`,
     );
 }
 
 function describeFog(previous: PlayerTableView, next: PlayerTableView): string[] {
   const difference = next.revealedCells.length - previous.revealedCells.length;
-  if (difference > 0) return [`${difference} cases révélées.`];
-  if (difference < 0) return [`${-difference} cases recouvertes par le brouillard.`];
+  if (difference > 0) return [`${difference} cells revealed.`];
+  if (difference < 0) return [`${-difference} cells covered by fog.`];
   return [];
 }

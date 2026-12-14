@@ -1,10 +1,10 @@
 /**
- * Murs d'une carte en grille carrée (ADR 0004). Un mur occupe le bord commun à deux cases
- * voisines : `vertical` est le bord gauche de la case (`column`, `row`), `horizontal` son bord
- * haut. Chaque bord a ainsi une seule écriture.
+ * Walls of a square-grid map (ADR 0004). A wall sits on the shared edge of two neighboring
+ * cells: `vertical` is the left edge of the cell (`column`, `row`), `horizontal` its top edge.
+ * Each edge thus has a single representation.
  */
 
-/** Case de la grille, comptée à partir de 0 en haut à gauche. */
+/** Grid cell, counted from 0 at the top left. */
 export interface GridCell {
   column: number;
   row: number;
@@ -23,12 +23,12 @@ export interface WallEdge {
   row: number;
 }
 
-/** Côté d'une case. */
+/** Side of a cell. */
 export type CellSide = "north" | "south" | "east" | "west";
 
 export const CELL_SIDES: readonly CellSide[] = ["north", "south", "east", "west"];
 
-/** Le bord `side` de la case `cell`, écrit dans sa forme unique. */
+/** The `side` edge of the cell `cell`, written in its unique form. */
 export function wallOnSide(cell: GridCell, side: CellSide): WallEdge {
   switch (side) {
     case "north":
@@ -43,8 +43,8 @@ export function wallOnSide(cell: GridCell, side: CellSide): WallEdge {
 }
 
 /**
- * Vrai si le mur sépare deux cases de la carte. Un mur sur le pourtour (ou au-delà) est refusé :
- * le bord de la carte arrête déjà tout.
+ * True if the wall separates two cells of the map. A wall on the border (or beyond) is rejected:
+ * the map edge already stops everything.
  */
 export function isInteriorWall(wall: WallEdge, size: GridSize): boolean {
   if (wall.orientation === "vertical") {
@@ -53,7 +53,7 @@ export function isInteriorWall(wall: WallEdge, size: GridSize): boolean {
   return wall.row >= 1 && wall.row < size.rows && wall.column >= 0 && wall.column < size.columns;
 }
 
-/** Les deux cases séparées par le mur : celle de gauche (ou du haut), puis l'autre. */
+/** The two cells separated by the wall: the left (or top) one, then the other. */
 export function cellsAlongWall(wall: WallEdge): [GridCell, GridCell] {
   if (wall.orientation === "vertical") {
     return [
@@ -67,12 +67,12 @@ export function cellsAlongWall(wall: WallEdge): [GridCell, GridCell] {
   ];
 }
 
-/** Clé texte unique d'un mur, pour les ensembles et les comparaisons. */
+/** Unique text key of a wall, for sets and comparisons. */
 export function wallKey(wall: WallEdge): string {
   return `${wall.orientation === "vertical" ? "v" : "h"}:${wall.column}:${wall.row}`;
 }
 
-/** Le bord commun à deux cases voisines (haut, bas, gauche ou droite), ou `null`. */
+/** The shared edge of two neighboring cells (top, bottom, left or right), or `null`. */
 export function wallBetween(first: GridCell, second: GridCell): WallEdge | null {
   const columnStep = second.column - first.column;
   const rowStep = second.row - first.row;
@@ -84,11 +84,10 @@ export function wallBetween(first: GridCell, second: GridCell): WallEdge | null 
 }
 
 /**
- * Vrai si les murs empêchent d'aller de `from` à `to` (ADR 0004) :
- * - un pas vers une case voisine est bloqué par un mur sur leur bord commun ;
- * - un déplacement plus long est bloqué s'il n'existe aucun chemin de cases voisines qui ne
- *   traverse aucun mur.
- * Les cases sont supposées dans la carte : le contrôle des bornes revient à l'appelant.
+ * True if walls prevent moving from `from` to `to` (ADR 0004):
+ * - a step to a neighboring cell is blocked by a wall on their shared edge;
+ * - a longer move is blocked if there is no path of neighboring cells that crosses no wall.
+ * Cells are assumed to be inside the map: bounds checking is the caller's job.
  */
 export function isMoveBlocked(
   walls: readonly WallEdge[],
@@ -103,7 +102,7 @@ export function isMoveBlocked(
   return !isReachable(blocked, size, from, to);
 }
 
-/** Parcours en largeur des cases accessibles depuis `from`, sans traverser de mur. */
+/** Breadth-first search of the cells reachable from `from`, without crossing a wall. */
 function isReachable(
   blocked: ReadonlySet<string>,
   size: GridSize,
@@ -112,7 +111,7 @@ function isReachable(
 ): boolean {
   const visited = new Set<number>([indexOf(from, size)]);
   const queue: GridCell[] = [from];
-  // Un indice de lecture plutôt que `shift()` : le parcours reste linéaire sur 100 × 100 cases.
+  // A read index rather than `shift()`: the search stays linear on 100 × 100 cells.
   for (let head = 0; head < queue.length; head++) {
     const next = queue[head]!;
     for (const side of CELL_SIDES) {

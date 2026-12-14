@@ -2,12 +2,12 @@ import { useId, type InputHTMLAttributes } from "react";
 
 interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "id"> {
   label: string;
-  /** Aide affichée sous le libellé, lue avec le champ. */
+  /** Hint shown below the label, read with the field. */
   hint?: string | undefined;
   error?: string | undefined;
 }
 
-/** Champ libellé, avec aide et erreur reliées par `aria-describedby`. */
+/** Labeled field, with hint and error linked through `aria-describedby`. */
 export function TextField({ label, hint, error, ...input }: TextFieldProps): React.JSX.Element {
   const id = useId();
   const hintId = `${id}-hint`;

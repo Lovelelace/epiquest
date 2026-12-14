@@ -13,21 +13,21 @@ import type {
   Wall,
 } from "@epiquest/schemas";
 
-/** Une créature est « en sang » à la moitié de ses PV maximum ou moins (convention 5e). */
+/** A creature is "bloodied" at half its maximum HP or less (5e convention). */
 const BLOODIED_RATIO = 0.5;
 
 /**
- * Seule fonction qui construit ce que les joueurs voient de la table (SEC-09).
+ * The only function that builds what players see of the table (SEC-09).
  *
- * Tout est caché par défaut (SEC-10) : chaque champ envoyé est recopié explicitement, jamais
- * par décomposition de l'objet du MJ. Sont retirés :
- * - les jetons marqués cachés ;
- * - les créatures et objets placés dans une case non révélée (les personnages joueurs restent
- *   visibles : le groupe sait où il se trouve) ;
- * - les notes du MJ, les PV exacts des créatures (remplacés par un état approximatif) ;
- * - les jets secrets du MJ ;
- * - les murs dont aucune des deux cases n'est révélée : le plan d'une zone dans le brouillard ne
- *   fuit pas (ADR 0004).
+ * Everything is hidden by default (SEC-10): each field sent is copied explicitly, never by
+ * spreading the GM's object. Removed:
+ * - tokens marked as hidden;
+ * - creatures and objects placed on an unrevealed cell (player characters stay visible: the
+ *   party knows where it is);
+ * - GM notes, and creatures' exact HP (replaced by an approximate status);
+ * - the GM's secret rolls;
+ * - walls with neither of their two cells revealed: the layout of an area in the fog does not
+ *   leak (ADR 0004).
  */
 export function projectForPlayers(state: TableState): PlayerTableView {
   const revealed = new Set(state.revealedCells.map(cellKey));
@@ -48,7 +48,7 @@ export function projectForPlayers(state: TableState): PlayerTableView {
   };
 }
 
-/** État de santé approximatif : ce qu'un personnage peut deviner en regardant la créature. */
+/** Approximate health status: what a character can guess by looking at the creature. */
 export function healthStatusOf(hitPoints: HitPoints): HealthStatus {
   if (hitPoints.current === 0) return "down";
   if (hitPoints.current >= hitPoints.maximum) return "unharmed";

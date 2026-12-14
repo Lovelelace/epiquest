@@ -3,14 +3,14 @@ import { SESSION_DURATION_MS } from "./session-token.js";
 
 export const SESSION_COOKIE = "epiquest_session";
 
-/** Attributs du cookie de session (SEC-05) : jamais lisible par le JavaScript de la page. */
+/** Session cookie attributes (SEC-05): never readable by the page's JavaScript. */
 export function sessionCookieOptions(secure: boolean): CookieOptions {
   return { httpOnly: true, secure, sameSite: "lax", path: "/", maxAge: SESSION_DURATION_MS };
 }
 
 /**
- * Lit un cookie dans l'en-tête `Cookie` (`a=1; epiquest_session=xyz`). Renvoie `undefined` si
- * l'en-tête est absent, si le cookie n'y est pas ou si sa valeur est mal encodée.
+ * Reads a cookie from the `Cookie` header (`a=1; epiquest_session=xyz`). Returns `undefined` if
+ * the header is missing, if the cookie is not in it or if its value is badly encoded.
  */
 export function readCookie(header: string | undefined, name: string): string | undefined {
   if (header === undefined) return undefined;

@@ -1,29 +1,30 @@
 /**
- * Formes des dés du plateau 3D, numérotation de leurs faces et symétries.
+ * Shapes of the 3D dice tray's dice, their face numbering and their symmetries.
  *
- * Le résultat d'un jet vient du serveur. Le plateau calcule d'abord la trajectoire des dés, regarde
- * quelle face finit en haut, puis tourne la numérotation du dé (par une de ses symétries) pour que
- * cette face porte la valeur tirée. Le dé reste un vrai dé : chaque face a un nombre différent, et
- * les faces opposées gardent leur somme habituelle (7 pour un d6, 21 pour un d20…).
+ * A roll's result comes from the server. The tray first computes the dice trajectories, checks
+ * which face ends up on top, then rotates the die's numbering (by one of its symmetries) so that
+ * this face shows the rolled value. The die stays a real die: every face has a different number,
+ * and opposite faces keep their usual sum (7 for a d6, 21 for a d20…).
  *
- * Ce module ne dépend ni de three.js ni du moteur physique : il est utilisé par les deux, et testé seul.
+ * This module depends on neither three.js nor the physics engine: both use it, and it is tested
+ * on its own.
  */
 
 export type Vec3 = readonly [number, number, number];
-/** Quaternion `[x, y, z, w]`, comme dans le moteur physique et three.js. */
+/** Quaternion `[x, y, z, w]`, as in the physics engine and three.js. */
 export type Quat = readonly [number, number, number, number];
 
-/** Dés physiques du plateau. Un d100 est lancé comme deux d10 : `"pct"` (dizaines) et `10` (unités). */
+/** Physical dice in the tray. A d100 is thrown as two d10s: `"pct"` (tens) and `10` (units). */
 export type DieKind = 4 | 6 | 8 | 10 | 12 | 20 | "pct";
 export type DieShape = 4 | 6 | 8 | 10 | 12 | 20;
 
 export interface Face {
-  /** Indices des sommets, dans le sens trigonométrique vu de l'extérieur. */
+  /** Vertex indices, counterclockwise as seen from outside. */
   vertices: number[];
   center: Vec3;
-  /** Normale sortante, de longueur 1. */
+  /** Outward normal, of length 1. */
   normal: Vec3;
-  /** Distance du centre de la face à son bord le plus proche : sert à dimensionner les nombres. */
+  /** Distance from the face center to its nearest edge: used to size the numbers. */
   inradius: number;
 }
 
@@ -32,17 +33,17 @@ export interface Polyhedron {
   faces: Face[];
 }
 
-/** Rotation qui laisse le dé inchangé, et la façon dont elle échange ses faces et ses sommets. */
+/** Rotation that leaves the die unchanged, and how it permutes its faces and vertices. */
 export interface Symmetry {
-  /** `faces[i]` : face où arrive la face `i`. */
+  /** `faces[i]`: face that face `i` moves to. */
   faces: number[];
-  /** `vertices[i]` : sommet où arrive le sommet `i`. */
+  /** `vertices[i]`: vertex that vertex `i` moves to. */
   vertices: number[];
 }
 
 const EPSILON = 1e-6;
 
-/** Rayon de chaque dé (distance du centre aux sommets), en unités du plateau. */
+/** Radius of each die (distance from center to vertices), in tray units. */
 const RADIUS: Record<DieShape, number> = { 4: 1.3, 6: 1, 8: 1.08, 10: 1, 12: 1.08, 20: 1.12 };
 
 const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -57,7 +58,7 @@ const scale = (a: Vec3, k: number): Vec3 => [a[0] * k, a[1] * k, a[2] * k];
 const normalize = (a: Vec3): Vec3 => scale(a, 1 / length(a));
 const close = (a: Vec3, b: Vec3, epsilon = EPSILON): boolean => length(sub(a, b)) < epsilon;
 
-/** Fait tourner `v` par le quaternion `q`. */
+/** Rotates `v` by the quaternion `q`. */
 export function rotate(q: Quat, v: Vec3): Vec3 {
   const [x, y, z, w] = q;
   const u: Vec3 = [x, y, z];
@@ -85,8 +86,8 @@ function rawVertices(shape: DieShape): Vec3[] {
       for (const s of signs) out.push([s, 0, 0], [0, s, 0], [0, 0, s]);
       return out;
     case 10: {
-      // Trapézoèdre pentagonal : deux pôles et dix sommets en zigzag. La hauteur des pôles rend
-      // chaque face (un cerf-volant) parfaitement plane.
+      // Pentagonal trapezohedron: two poles and ten zigzag vertices. The pole height makes each
+      // face (a kite) perfectly flat.
       const a = 0.105;
       const c = Math.cos(Math.PI / 5);
       const h = (a * (1 + c)) / (1 - c);
@@ -114,8 +115,8 @@ function rawVertices(shape: DieShape): Vec3[] {
 }
 
 /**
- * Enveloppe convexe d'un petit nuage de points : chaque plan passant par trois sommets et laissant
- * tous les autres du même côté porte une face. Assez rapide pour 20 sommets.
+ * Convex hull of a small point cloud: every plane through three vertices that leaves all the
+ * others on the same side holds a face. Fast enough for 20 vertices.
  */
 function hullFaces(vertices: Vec3[]): Face[] {
   const faces: Face[] = [];
@@ -175,7 +176,7 @@ function makeFace(vertices: Vec3[], indices: number[], normal: Vec3): Face {
   return { vertices: ordered, center, normal, inradius };
 }
 
-/** Ordre fixe des faces : de haut en bas, puis par angle. Le même pour tous les clients. */
+/** Fixed face order: top to bottom, then by angle. The same for every client. */
 function sortFaces(faces: Face[]): Face[] {
   const key = (face: Face) => [
     -Math.round(face.normal[1] * 1e4),
@@ -190,7 +191,7 @@ function sortFaces(faces: Face[]): Face[] {
 
 const polyhedra = new Map<DieShape, Polyhedron>();
 
-/** Forme d'un dé, centrée sur l'origine. Calculée une fois, puis gardée. */
+/** Shape of a die, centered on the origin. Computed once, then cached. */
 export function polyhedron(shape: DieShape): Polyhedron {
   const cached = polyhedra.get(shape);
   if (cached) return cached;
@@ -206,7 +207,7 @@ export function shapeOf(kind: DieKind): DieShape {
   return kind === "pct" ? 10 : kind;
 }
 
-/** Le d4 se lit au sommet du haut ; les autres dés, à la face du haut. */
+/** The d4 is read at its top vertex; the other dice, at their top face. */
 export function readsVertex(kind: DieKind): boolean {
   return kind === 4;
 }
@@ -214,9 +215,8 @@ export function readsVertex(kind: DieKind): boolean {
 const symmetryCache = new Map<DieShape, Symmetry[]>();
 
 /**
- * Toutes les rotations qui laissent le dé inchangé : on envoie la face 0 et l'un de ses sommets sur
- * chaque face et chacun de ses sommets, et on garde les rotations qui envoient tous les sommets
- * sur des sommets.
+ * All rotations that leave the die unchanged: map face 0 and one of its vertices onto every face
+ * and each of its vertices, and keep the rotations that map every vertex onto a vertex.
  */
 export function symmetries(shape: DieShape): Symmetry[] {
   const cached = symmetryCache.get(shape);
@@ -233,7 +233,7 @@ export function symmetries(shape: DieShape): Symmetry[] {
     if (target.vertices.length !== source.vertices.length) continue;
     for (const vertex of target.vertices) {
       const targetFrame = frame(target, vertex);
-      // Rotation qui envoie le repère source sur le repère cible.
+      // Rotation that maps the source frame onto the target frame.
       const apply = (v: Vec3): Vec3 => {
         const coords = sourceFrame.map((axis) => dot(v, axis));
         return [0, 1, 2].map((c) =>
@@ -261,12 +261,12 @@ function text(kind: DieKind, value: number): string {
   return String(value);
 }
 
-/** Nombres que porte le dé dans sa position de référence (par face, ou par sommet pour le d4). */
+/** Numbers the die carries in its reference position (per face, or per vertex for the d4). */
 export function standardLabels(kind: DieKind): string[] {
   const shape = shapeOf(kind);
   const { vertices, faces } = polyhedron(shape);
   if (readsVertex(kind)) return vertices.map((_, index) => String(index + 1));
-  // Valeurs du dé, de la plus petite à la plus grande : 1..n, 0..9 pour un d10, 00..90 pour les dizaines.
+  // Die values, smallest to largest: 1..n, 0..9 for a d10, 00..90 for the tens.
   const values =
     kind === "pct"
       ? Array.from({ length: 10 }, (_, i) => i * 10)
@@ -276,7 +276,7 @@ export function standardLabels(kind: DieKind): string[] {
   const labels: string[] = new Array<string>(faces.length);
   let low = 0;
   let high = values.length - 1;
-  // Chaque paire de faces opposées reçoit la plus petite et la plus grande valeur restantes.
+  // Each pair of opposite faces gets the smallest and largest remaining values.
   faces.forEach((face, index) => {
     if (labels[index] !== undefined) return;
     const opposite = faces.findIndex((other) => close(other.normal, scale(face.normal, -1), 1e-4));
@@ -288,7 +288,7 @@ export function standardLabels(kind: DieKind): string[] {
   return labels;
 }
 
-/** Texte attendu en haut du dé physique pour une valeur tirée. */
+/** Text expected on top of the physical die for a rolled value. */
 export function labelForValue(kind: DieKind, value: number): string {
   if (kind === "pct") return text(kind, Math.floor((value % 100) / 10) * 10);
   if (kind === 10) return String(value % 10);
@@ -296,8 +296,8 @@ export function labelForValue(kind: DieKind, value: number): string {
 }
 
 /**
- * Face (ou sommet, pour le d4) tournée vers le haut quand le dé a l'orientation `q`, et à quel
- * point elle est à plat (1 : parfaitement à plat).
+ * Face (or vertex, for the d4) facing up when the die has orientation `q`, and how flat it is
+ * (1: perfectly flat).
  */
 export function upward(kind: DieKind, q: Quat): { index: number; alignment: number } {
   const { vertices, faces } = polyhedron(shapeOf(kind));
@@ -315,13 +315,13 @@ export function upward(kind: DieKind, q: Quat): { index: number; alignment: numb
 }
 
 /**
- * Numérotation du dé pour que `label` soit en haut, à l'emplacement `top` (face, ou sommet du d4).
+ * Die numbering so that `label` is on top, at position `top` (face, or vertex for the d4).
  *
- * C'est la numérotation de référence tournée par une symétrie du dé : le dé obtenu est un dé normal,
- * dont les faces portent toutes des nombres différents. `pick` choisit parmi les symétries possibles
- * (par défaut la première), pour que deux jets identiques ne montrent pas toujours les mêmes faces voisines.
+ * It is the reference numbering rotated by one of the die's symmetries: the result is a normal die
+ * whose faces all carry different numbers. `pick` chooses among the possible symmetries (the first
+ * by default), so that two identical rolls don't always show the same neighboring faces.
  *
- * @throws Error si `label` n'existe pas sur ce dé.
+ * @throws Error if `label` does not exist on this die.
  */
 export function labelsShowing(
   kind: DieKind,
@@ -331,7 +331,7 @@ export function labelsShowing(
 ): string[] {
   const standard = standardLabels(kind);
   const source = standard.indexOf(label);
-  if (source === -1) throw new Error(`Le dé ${String(kind)} n'a pas de face « ${label} ».`);
+  if (source === -1) throw new Error(`Die ${String(kind)} has no "${label}" face.`);
   const vertexBased = readsVertex(kind);
   const candidates = symmetries(shapeOf(kind)).filter(
     (symmetry) => (vertexBased ? symmetry.vertices : symmetry.faces)[source] === top,

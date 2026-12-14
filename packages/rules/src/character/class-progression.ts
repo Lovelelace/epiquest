@@ -3,9 +3,9 @@ import type { Skill } from "./skills.js";
 import type { SpellcastingProgression, UnarmoredDefense } from "./types.js";
 
 /**
- * Progression des classes du SRD 5.1 jusqu'au niveau 5, le niveau maximal visé par le produit.
- * Ces valeurs viennent des tables de classe du SRD ; elles ne sont pas dans les fichiers importés
- * (le fichier des niveaux de la source n'est pas copié), d'où cette table versionnée (DATA-18).
+ * Progression of the SRD 5.1 classes up to level 5, the highest level targeted by the product.
+ * These values come from the SRD class tables; they are not in the imported files (the source's
+ * levels file is not copied), hence this versioned table (DATA-18).
  */
 export const MAX_SUPPORTED_LEVEL = 5;
 
@@ -15,9 +15,9 @@ export interface ClassFeature {
 }
 
 export type SpellSelection =
-  /** Sorts connus : nombre fixe par niveau (index 0 = niveau 1). */
+  /** Known spells: fixed number per level (index 0 = level 1). */
   | { kind: "known"; counts: readonly number[] }
-  /** Sorts préparés : modificateur + niveau / diviseur, au moins 1 s'il a des emplacements. */
+  /** Prepared spells: modifier + level / divisor, at least 1 if the class has slots. */
   | { kind: "prepared"; levelDivisor: 1 | 2 };
 
 export interface ClassSpellcasting {
@@ -30,11 +30,11 @@ export interface ClassSpellcasting {
 export interface ClassProgression {
   subclassLevel: number;
   abilityScoreImprovementLevels: readonly number[];
-  /** Nombre de compétences avec expertise gagnées, par niveau. */
+  /** Number of expertise skills gained, by level. */
   expertise: Readonly<Record<number, number>>;
   unarmoredDefense: UnarmoredDefense | null;
   spellcasting: ClassSpellcasting | null;
-  /** Capacités gagnées à chaque niveau, de 1 à 5. */
+  /** Features gained at each level, from 1 to 5. */
   features: Readonly<Record<number, readonly ClassFeature[]>>;
 }
 
@@ -256,7 +256,7 @@ export const CLASS_PROGRESSIONS: Readonly<Record<string, ClassProgression>> = {
   }),
 };
 
-/** Traits d'espèce du SRD qui donnent une maîtrise de compétence ou des PV par niveau. */
+/** SRD species traits that grant a skill proficiency or HP per level. */
 export const SPECIES_TRAIT_SKILLS: Readonly<Record<string, readonly Skill[]>> = {
   "keen-senses": ["perception"],
   menacing: ["intimidation"],
@@ -265,28 +265,26 @@ export const SPECIES_TRAIT_HIT_POINTS_PER_LEVEL: Readonly<Record<string, number>
   "dwarven-toughness": 1,
 };
 
-/** Progression d'une classe ; lève une erreur pour une classe inconnue. */
+/** Progression of a class; throws for an unknown class. */
 export function classProgression(classIndex: string): ClassProgression {
   const progression = CLASS_PROGRESSIONS[classIndex];
-  if (!progression) throw new RangeError(`Classe inconnue : « ${classIndex} »`);
+  if (!progression) throw new RangeError(`Unknown class: "${classIndex}"`);
   return progression;
 }
 
 function levelIndex(level: number): number {
   if (!Number.isInteger(level) || level < 1 || level > MAX_SUPPORTED_LEVEL) {
-    throw new RangeError(
-      `Niveau non pris en charge : ${level} (attendu : 1 à ${MAX_SUPPORTED_LEVEL})`,
-    );
+    throw new RangeError(`Unsupported level: ${level} (expected: 1 to ${MAX_SUPPORTED_LEVEL})`);
   }
   return level - 1;
 }
 
-/** Nombre de sorts mineurs connus au niveau donné. */
+/** Number of cantrips known at the given level. */
 export function cantripsKnown(spellcasting: ClassSpellcasting, level: number): number {
   return spellcasting.cantripsKnown[levelIndex(level)] ?? 0;
 }
 
-/** Nombre maximal de sorts connus ou préparés au niveau donné. */
+/** Maximum number of known or prepared spells at the given level. */
 export function maxSpells(
   spellcasting: ClassSpellcasting,
   level: number,
@@ -298,7 +296,7 @@ export function maxSpells(
   return Math.max(1, abilityModifier + Math.floor(level / spellcasting.spells.levelDivisor));
 }
 
-/** Nombre total de compétences avec expertise jusqu'au niveau donné. */
+/** Total number of expertise skills up to the given level. */
 export function expertiseCount(progression: ClassProgression, level: number): number {
   return Object.entries(progression.expertise)
     .filter(([gainedAt]) => Number(gainedAt) <= level)

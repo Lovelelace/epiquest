@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   verify:
-    name: Vérifier avant déploiement
+    name: Verify before deployment
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -30,19 +30,19 @@ jobs:
       - run: pnpm build
 
   deploy:
-    name: Déployer en production
+    name: Deploy to production
     needs: verify
     runs-on: ubuntu-latest
     environment: production
     steps:
-      # L'hébergeur sera choisi au jalon M0 (voir docs/adr). Le déploiement se
-      # déclenche via un hook stocké dans les secrets GitHub (DEPLOY_HOOK_URL).
-      - name: Déclencher le déploiement
+      # The hosting provider will be chosen at milestone M0 (see docs/adr). Deployment is
+      # triggered through a hook stored in the GitHub secrets (DEPLOY_HOOK_URL).
+      - name: Trigger the deployment
         env:
           DEPLOY_HOOK_URL: ${{ secrets.DEPLOY_HOOK_URL }}
         run: |
           if [ -z "$DEPLOY_HOOK_URL" ]; then
-            echo "::warning::Secret DEPLOY_HOOK_URL absent : déploiement ignoré (hébergeur pas encore configuré)."
+            echo "::warning::DEPLOY_HOOK_URL secret missing: deployment skipped (hosting provider not configured yet)."
             exit 0
           fi
           curl --fail --silent --show-error -X POST "$DEPLOY_HOOK_URL"

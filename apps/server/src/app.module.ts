@@ -17,7 +17,7 @@ import { RealtimeModule } from "./shared/realtime/realtime.module.js";
     HealthModule,
     RealtimeModule,
     RandomModule,
-    // Modules des features : un par dossier de src/features/
+    // Feature modules: one per folder in src/features/
     AuthModule,
     SrdModule,
     CharactersModule,

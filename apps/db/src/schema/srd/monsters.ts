@@ -3,7 +3,7 @@ import { check, doublePrecision, index, integer, jsonb, pgTable, text } from "dr
 import type { MonsterAction } from "../../srd/monster-attacks.js";
 import { srdColumns, srdSize } from "./common.js";
 
-/** Monstres et PNJ. Le facteur de puissance est un nombre décimal (1/8 = 0,125). */
+/** Monsters and NPCs. The challenge rating is a decimal number (1/8 = 0.125). */
 export const srdMonsters = pgTable(
   "srd_monsters",
   {
@@ -13,7 +13,7 @@ export const srdMonsters = pgTable(
     challengeRating: doublePrecision("challenge_rating").notNull(),
     armorClass: integer("armor_class").notNull(),
     hitPoints: integer("hit_points").notNull(),
-    /** Actions du monstre ; les attaques sont converties en effets quand c'est possible. */
+    /** Monster actions; attacks are converted into effects when possible. */
     actions: jsonb("actions").$type<MonsterAction[]>().notNull().default([]),
   },
   (table) => [

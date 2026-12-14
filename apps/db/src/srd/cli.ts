@@ -8,18 +8,18 @@ const { db, close } = createDatabase(getDatabaseUrl());
 
 try {
   const { monsterAttacks: report } = await importSrd(db);
-  console.info(`SRD ${SRD_SOURCE.srdVersion} importé (${SRD_SOURCE.sourceRef}).`);
+  console.info(`SRD ${SRD_SOURCE.srdVersion} imported (${SRD_SOURCE.sourceRef}).`);
   const converted = report.full + report.partial;
   const rate = ((100 * converted) / report.attacks).toFixed(1);
   console.info(
-    `Attaques de monstres converties : ${converted}/${report.attacks} (${rate} %), ` +
-      `dont ${report.partial} avec un effet en plus à appliquer à la main.`,
+    `Monster attacks converted: ${converted}/${report.attacks} (${rate}%), ` +
+      `including ${report.partial} with an extra effect to apply by hand.`,
   );
   for (const { monster, action, reason } of report.unconverted) {
-    console.info(`  non convertie : ${monster} / ${action} (${reason})`);
+    console.info(`  not converted: ${monster} / ${action} (${reason})`);
   }
 } catch (error) {
-  console.error("Échec de l'import du SRD :", error);
+  console.error("SRD import failed:", error);
   process.exitCode = 1;
 } finally {
   await close();

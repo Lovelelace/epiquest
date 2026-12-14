@@ -8,34 +8,34 @@ export interface MapToken {
   name: string;
   kind: TokenKind;
   position: GridPosition;
-  /** Vue MJ seulement : le jeton n'est pas montré aux joueurs. */
+  /** GM view only: the token is not shown to players. */
   isHiddenFromPlayers?: boolean;
 }
 
-/** Forme et couleur par type : la forme suffit à les distinguer sans la couleur (A11Y-13). */
+/** Shape and color per kind: the shape alone tells them apart without color (A11Y-13). */
 const TOKEN_STYLES: Record<TokenKind, string> = {
   character: "rounded-full bg-sky-200 border-sky-900",
   creature: "rounded-none bg-rose-200 border-rose-900",
   object: "rounded-md bg-amber-100 border-amber-900 border-dashed",
 };
 
-/** Ce que la vue MJ apprend d'un clic sur une case. */
+/** What the GM view learns from a click on a cell. */
 export interface CellActivation {
   isRevealed: boolean;
-  /** Côté de la case le plus proche du clic, pour poser un mur. */
+  /** Side of the cell nearest to the click, to place a wall. */
   side: CellSide;
 }
 
 /**
- * Trait d'un mur, à cheval sur le bord de la case. Sombre avec un liseré clair : il reste visible
- * sur une case révélée comme sur le brouillard opaque (A11Y-12).
+ * A wall's line, straddling the cell edge. Dark with a light outline: it stays visible on a
+ * revealed cell as well as on opaque fog (A11Y-12).
  */
 const WALL_STYLE = "pointer-events-none absolute z-10 bg-stone-900 shadow-[0_0_0_1px_#fbbf24]";
 
 /**
- * Carte en grille, purement visuelle. Son équivalent textuel est le tableau des jetons
- * et la liste des murs (A11Y-11) : la grille est donc masquée aux technologies d'assistance.
- * `fog` : `opaque` pour les joueurs (cases non révélées noires), `translucent` pour le MJ.
+ * Grid map, purely visual. Its text equivalent is the token table and the wall list
+ * (A11Y-11): the grid is therefore hidden from assistive technologies.
+ * `fog`: `opaque` for players (unrevealed cells are black), `translucent` for the GM.
  */
 export function TableMap({
   map,
@@ -50,7 +50,7 @@ export function TableMap({
   tokens: readonly MapToken[];
   fog: "opaque" | "translucent";
   selectedTokenId?: string | null;
-  /** Raccourci à la souris (vue MJ). Toujours doublé d'une commande au clavier (A11Y-05). */
+  /** Mouse shortcut (GM view). Always backed by a keyboard control (A11Y-05). */
   onCellActivate?: (cell: GridPosition, activation: CellActivation) => void;
 }) {
   const revealed = new Set(revealedCells.map(cellKey));
@@ -113,14 +113,14 @@ export function TableMap({
         })}
       </div>
       <figcaption className="mt-2 text-sm text-slate-700">
-        Carte « {map.name} », {map.columns} colonnes sur {map.rows} lignes. Le tableau des jetons
-        ci-dessous en donne le détail.
+        Map &quot;{map.name}&quot;, {map.columns} columns by {map.rows} rows. The token table below
+        gives the details.
       </figcaption>
     </figure>
   );
 }
 
-/** Côté de la case le plus proche d'un point, donné en fraction de sa largeur et de sa hauteur. */
+/** Side of the cell nearest to a point, given as a fraction of its width and height. */
 export function nearestSide(x: number, y: number): CellSide {
   const distances: [CellSide, number][] = [
     ["north", y],

@@ -24,21 +24,21 @@ const choices = {
   baseAbilityScores: { str: 8, dex: 13, con: 14, int: 15, wis: 12, cha: 10 },
 };
 
-describe("Assistant de création : compétences, équipement, sorts, récapitulatif", () => {
-  it("ne propose que les compétences de la classe non déjà maîtrisées, dans la limite", async () => {
+describe("Creation wizard: skills, equipment, spells, summary", () => {
+  it("offers only class skills not already proficient, up to the limit", async () => {
     const api = mockApi({ step: "skills", choices });
     render(<CreationWizard draftId={DRAFT_ID} />);
-    expect(await screen.findByText("Perception, Perspicacité, Religion")).toBeDefined();
-    expect(screen.queryByRole("checkbox", { name: "Perspicacité" })).toBeNull();
-    fireEvent.click(screen.getByRole("checkbox", { name: "Arcanes" }));
+    expect(await screen.findByText("Perception, Insight, Religion")).toBeDefined();
+    expect(screen.queryByRole("checkbox", { name: "Insight" })).toBeNull();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Arcana" }));
     await waitFor(() => expect(api.current().choices.chosenSkills).toEqual(["arcana"]));
-    fireEvent.click(await screen.findByRole("checkbox", { name: "Histoire" }));
+    fireEvent.click(await screen.findByRole("checkbox", { name: "History" }));
     await waitFor(() => expect(api.current().choices.chosenSkills).toEqual(["arcana", "history"]));
     const investigation = await screen.findByRole("checkbox", { name: "Investigation" });
     expect(investigation.hasAttribute("disabled")).toBe(true);
   });
 
-  it("enregistre l'option d'équipement choisie", async () => {
+  it("saves the chosen equipment option", async () => {
     const api = mockApi({ step: "equipment", choices });
     render(<CreationWizard draftId={DRAFT_ID} />);
     expect(await screen.findByText("1 × Spellbook")).toBeDefined();
@@ -46,40 +46,40 @@ describe("Assistant de création : compétences, équipement, sorts, récapitula
     await waitFor(() => expect(api.current().choices.equipment).toEqual([1]));
   });
 
-  it("propose les sorts mineurs et les sorts du 1er niveau de la classe", async () => {
+  it("offers the class cantrips and 1st-level spells", async () => {
     const api = mockApi({ step: "spells", choices });
     render(<CreationWizard draftId={DRAFT_ID} />);
     fireEvent.click(await screen.findByRole("checkbox", { name: "Fire Bolt" }));
     await waitFor(() => expect(api.current().choices.cantrips).toEqual(["fire-bolt"]));
-    expect(screen.getByRole("group", { name: "Sorts du 1er niveau" })).toBeDefined();
+    expect(screen.getByRole("group", { name: "1st-level spells" })).toBeDefined();
     expect(screen.queryByRole("checkbox", { name: "Fireball" })).toBeNull();
   });
 
-  it("liste ce qui reste à corriger, puis crée le personnage et ouvre sa fiche", async () => {
+  it("lists what remains to fix, then creates the character and opens its sheet", async () => {
     const api = mockApi({ step: "summary", choices });
     render(<CreationWizard draftId={DRAFT_ID} />);
-    expect(await screen.findByText("Donnez un nom à votre personnage.")).toBeDefined();
-    const name = screen.getByLabelText("Nom du personnage");
+    expect(await screen.findByText("Give your character a name.")).toBeDefined();
+    const name = screen.getByLabelText("Character name");
     fireEvent.change(name, { target: { value: "Elara" } });
     fireEvent.blur(name);
     await waitFor(() => expect(api.current().choices.name).toBe("Elara"));
-    fireEvent.click(screen.getByRole("button", { name: "Créer le personnage" }));
+    fireEvent.click(screen.getByRole("button", { name: "Create character" }));
     await waitFor(() =>
-      expect(push).toHaveBeenCalledWith("/personnages/33333333-3333-4333-8333-333333333333"),
+      expect(push).toHaveBeenCalledWith("/characters/33333333-3333-4333-8333-333333333333"),
     );
   });
 
-  it("annonce le refus du serveur", async () => {
+  it("announces the server's rejection", async () => {
     mockApi({ step: "summary", choices });
     render(<CreationWizard draftId={DRAFT_ID} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Créer le personnage" }));
-    expect((await screen.findByRole("alert")).textContent).toContain("ne respecte pas les règles");
+    fireEvent.click(await screen.findByRole("button", { name: "Create character" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("does not follow the rules");
   });
 
-  it("ne présente aucune violation d'accessibilité détectable automatiquement", async () => {
+  it("has no automatically detectable accessibility violations", async () => {
     mockApi({ step: "skills", choices });
     const { container } = render(<CreationWizard draftId={DRAFT_ID} />);
-    await screen.findByRole("checkbox", { name: "Arcanes" });
+    await screen.findByRole("checkbox", { name: "Arcana" });
     expect((await axe.run(container)).violations).toEqual([]);
   });
 });

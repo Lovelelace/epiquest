@@ -13,9 +13,9 @@ import { TextField } from "./TextField";
 
 type Field = "email" | "password";
 
-const LOGIN_MESSAGES = { password: { too_small: "Saisissez votre mot de passe." } };
+const LOGIN_MESSAGES = { password: { too_small: "Enter your password." } };
 
-/** Formulaire de connexion : e-mail et mot de passe, puis retour à l'accueil. */
+/** Sign-in form: email and password, then back to the home page. */
 export function SignInForm(): React.JSX.Element {
   const router = useRouter();
   const { signedIn } = useAccount();
@@ -29,7 +29,7 @@ export function SignInForm(): React.JSX.Element {
 
   function fail(message: string) {
     setAlert(message);
-    // Le message prend le focus : le lecteur d'écran le lit, le clavier repart de là.
+    // The message takes focus: the screen reader reads it, and keyboard navigation resumes from there.
     requestAnimationFrame(() => alertRef.current?.focus());
   }
 
@@ -38,7 +38,7 @@ export function SignInForm(): React.JSX.Element {
     const parsed = loginRequestSchema.safeParse({ email, password });
     if (!parsed.success) {
       setErrors(fieldErrors<Field>(parsed.error, LOGIN_MESSAGES));
-      fail("Le formulaire contient des erreurs. Corrigez les champs signalés.");
+      fail("The form contains errors. Fix the highlighted fields.");
       return;
     }
     setErrors({});
@@ -47,7 +47,7 @@ export function SignInForm(): React.JSX.Element {
       signedIn(await login(parsed.data));
       router.push("/");
     } catch (error) {
-      fail(error instanceof ApiError ? error.message : "Connexion impossible. Réessayez.");
+      fail(error instanceof ApiError ? error.message : "Could not sign in. Please try again.");
       setIsSubmitting(false);
     }
   }
@@ -55,11 +55,11 @@ export function SignInForm(): React.JSX.Element {
   return (
     <form noValidate onSubmit={submit} className="grid gap-4" aria-labelledby="sign-in-title">
       <h1 id="sign-in-title" className="text-3xl font-bold">
-        Se connecter
+        Sign in
       </h1>
       <FormAlert ref={alertRef} message={alert} />
       <TextField
-        label="Adresse e-mail"
+        label="Email address"
         type="email"
         name="email"
         autoComplete="email"
@@ -69,7 +69,7 @@ export function SignInForm(): React.JSX.Element {
         error={errors.email}
       />
       <TextField
-        label="Mot de passe"
+        label="Password"
         type={showPassword ? "text" : "password"}
         name="password"
         autoComplete="current-password"
@@ -84,19 +84,19 @@ export function SignInForm(): React.JSX.Element {
           checked={showPassword}
           onChange={(event) => setShowPassword(event.target.checked)}
         />
-        Afficher le mot de passe
+        Show password
       </label>
       <button
         type="submit"
         disabled={isSubmitting}
         className="justify-self-start rounded bg-slate-900 px-4 py-2 font-semibold text-white disabled:opacity-60"
       >
-        {isSubmitting ? "Connexion…" : "Se connecter"}
+        {isSubmitting ? "Signing in…" : "Sign in"}
       </button>
       <p>
-        Pas encore de compte ?{" "}
-        <Link href="/inscription" className="text-blue-800 underline">
-          Créer un compte
+        Don't have an account yet?{" "}
+        <Link href="/sign-up" className="text-blue-800 underline">
+          Create an account
         </Link>
       </p>
     </form>

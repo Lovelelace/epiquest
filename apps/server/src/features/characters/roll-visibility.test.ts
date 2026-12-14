@@ -4,7 +4,7 @@ import { rollForViewer } from "./roll-visibility.js";
 
 const roll: CharacterRoll = {
   id: "44444444-4444-4444-8444-444444444444",
-  label: "Discrétion",
+  label: "Stealth",
   expression: "1d20 + 5",
   groups: [
     {
@@ -24,22 +24,22 @@ const roll: CharacterRoll = {
 };
 
 describe("rollForViewer", () => {
-  it("montre un jet public à tout le monde", () => {
+  it("shows a public roll to everyone", () => {
     expect(rollForViewer(roll, "owner")).toEqual(roll);
     expect(rollForViewer(roll, "other-player")).toEqual(roll);
   });
 
-  it("n'envoie pas un jet privé aux autres joueurs", () => {
+  it("does not send a private roll to other players", () => {
     const privateRoll = { ...roll, visibility: "private" as const };
     expect(rollForViewer(privateRoll, "owner")).toEqual(privateRoll);
     expect(rollForViewer(privateRoll, "game-master")).toEqual(privateRoll);
     expect(rollForViewer(privateRoll, "other-player")).toBeNull();
   });
 
-  it("n'envoie ni les dés, ni le détail, ni le total d'un jet caché au joueur", () => {
+  it("sends neither the dice, the detail nor the total of a hidden roll to the player", () => {
     const hidden = { ...roll, visibility: "hidden" as const };
     const seen = rollForViewer(hidden, "owner");
-    expect(seen).toMatchObject({ label: "Discrétion", groups: [], detail: null, total: null });
+    expect(seen).toMatchObject({ label: "Stealth", groups: [], detail: null, total: null });
     expect(JSON.stringify(seen)).not.toContain("17");
     expect(JSON.stringify(seen)).not.toContain("12");
     expect(rollForViewer(hidden, "game-master")).toEqual(hidden);

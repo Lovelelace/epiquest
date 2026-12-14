@@ -7,17 +7,17 @@ import { ApiError } from "@/shared/lib/http";
 import { actOnCharacter, getHistory, searchItems, type SrdOption } from "../api";
 
 const COIN_NAMES: Record<Coin, string> = {
-  cp: "pièces de cuivre (pc)",
-  sp: "pièces d'argent (pa)",
-  ep: "pièces d'électrum (pe)",
-  gp: "pièces d'or (po)",
-  pp: "pièces de platine (pp)",
+  cp: "copper pieces (cp)",
+  sp: "silver pieces (sp)",
+  ep: "electrum pieces (ep)",
+  gp: "gold pieces (gp)",
+  pp: "platinum pieces (pp)",
 };
 const ENCUMBRANCE_LABELS = {
-  none: "non encombré",
-  encumbered: "encombré (vitesse −10 pieds)",
-  "heavily-encumbered": "lourdement encombré (vitesse −20 pieds)",
-  overloaded: "surchargé (vitesse 5 pieds)",
+  none: "not encumbered",
+  encumbered: "encumbered (speed −10 feet)",
+  "heavily-encumbered": "heavily encumbered (speed −20 feet)",
+  overloaded: "overloaded (speed 5 feet)",
 };
 
 interface LifePanelProps {
@@ -25,7 +25,7 @@ interface LifePanelProps {
   onChange: (character: Character) => void;
 }
 
-/** Vie du personnage : PV, repos, inventaire, argent et notes, enregistrés et historisés côté serveur. */
+/** Character life: HP, rests, inventory, money and notes, saved and logged on the server. */
 export function LifePanel({ character, onChange }: LifePanelProps) {
   const [status, setStatus] = useState("");
   const [history, setHistory] = useState<CharacterHistoryEntry[]>([]);
@@ -49,7 +49,7 @@ export function LifePanel({ character, onChange }: LifePanelProps) {
       onChange(await actOnCharacter(character.id, action));
       setStatus(success);
     } catch (error) {
-      setStatus(error instanceof ApiError ? error.message : "L'action a échoué. Réessayez.");
+      setStatus(error instanceof ApiError ? error.message : "The action failed. Try again.");
     }
   }
 
@@ -58,28 +58,28 @@ export function LifePanel({ character, onChange }: LifePanelProps) {
     if (!query.trim()) return;
     const items = await searchItems(query.trim()).catch(() => []);
     setResults(items);
-    setStatus(items.length > 0 ? `${items.length} objets trouvés.` : "Aucun objet trouvé.");
+    setStatus(items.length > 0 ? `${items.length} items found.` : "No items found.");
   }
 
   const goldTotal = totalInCopper(state.money) / COIN_VALUES_IN_COPPER.gp;
   return (
     <section aria-labelledby="life-title" className="grid gap-6">
       <h2 id="life-title" className="text-2xl font-semibold">
-        Vie du personnage
+        Character life
       </h2>
-      <p role="status" aria-label="Résultat de l'action" className="min-h-6 font-medium">
+      <p role="status" aria-label="Action result" className="min-h-6 font-medium">
         {status}
       </p>
 
       <fieldset className="grid gap-2">
-        <legend className="text-lg font-semibold">Points de vie</legend>
+        <legend className="text-lg font-semibold">Hit points</legend>
         <p>
-          {state.currentHitPoints} PV sur {statistics.hitPointMaximum}, {state.temporaryHitPoints}{" "}
-          PV temporaires.
+          {state.currentHitPoints} HP of {statistics.hitPointMaximum}, {state.temporaryHitPoints}{" "}
+          temporary HP.
         </p>
         <div className="flex flex-wrap items-end gap-2">
           <label className="grid">
-            Montant
+            Amount
             <input
               type="number"
               min={0}
@@ -91,38 +91,38 @@ export function LifePanel({ character, onChange }: LifePanelProps) {
           <button
             type="button"
             className="rounded border border-slate-500 px-3 py-1"
-            onClick={() => void act({ type: "damage", amount }, `${amount} dégâts appliqués.`)}
+            onClick={() => void act({ type: "damage", amount }, `${amount} damage applied.`)}
           >
-            Dégâts
+            Damage
           </button>
           <button
             type="button"
             className="rounded border border-slate-500 px-3 py-1"
-            onClick={() => void act({ type: "heal", amount }, `${amount} PV rendus.`)}
+            onClick={() => void act({ type: "heal", amount }, `${amount} HP restored.`)}
           >
-            Soins
+            Heal
           </button>
           <button
             type="button"
             className="rounded border border-slate-500 px-3 py-1"
             onClick={() =>
-              void act({ type: "temporary-hit-points", amount }, `${amount} PV temporaires reçus.`)
+              void act({ type: "temporary-hit-points", amount }, `${amount} temporary HP received.`)
             }
           >
-            PV temporaires
+            Temporary HP
           </button>
         </div>
       </fieldset>
 
       <fieldset className="grid gap-2">
-        <legend className="text-lg font-semibold">Repos</legend>
+        <legend className="text-lg font-semibold">Rests</legend>
         <p>
-          Dés de vie restants : {state.hitDiceRemaining} sur {statistics.hitDice.count} (d
+          Hit dice remaining: {state.hitDiceRemaining} of {statistics.hitDice.count} (d
           {statistics.hitDice.die}).
         </p>
         <div className="flex flex-wrap items-end gap-2">
           <label className="grid">
-            Dés de vie à dépenser
+            Hit dice to spend
             <input
               type="number"
               min={0}
@@ -135,37 +135,37 @@ export function LifePanel({ character, onChange }: LifePanelProps) {
           <button
             type="button"
             className="rounded border border-slate-500 px-3 py-1"
-            onClick={() => void act({ type: "short-rest", hitDice }, "Repos court terminé.")}
+            onClick={() => void act({ type: "short-rest", hitDice }, "Short rest finished.")}
           >
-            Repos court
+            Short rest
           </button>
           <button
             type="button"
             className="rounded border border-slate-500 px-3 py-1"
-            onClick={() => void act({ type: "long-rest" }, "Repos long terminé.")}
+            onClick={() => void act({ type: "long-rest" }, "Long rest finished.")}
           >
-            Repos long
+            Long rest
           </button>
         </div>
       </fieldset>
 
       <section aria-labelledby="inventory-title" className="grid gap-2">
         <h3 id="inventory-title" className="text-lg font-semibold">
-          Inventaire
+          Inventory
         </h3>
         <p>
-          Poids porté : {statistics.carrying.weight} lb sur {statistics.carrying.capacity} lb (
+          Weight carried: {statistics.carrying.weight} lb of {statistics.carrying.capacity} lb (
           {ENCUMBRANCE_LABELS[statistics.carrying.encumbrance]}).
         </p>
         <table className="w-full text-left">
-          <caption className="sr-only">Objets portés</caption>
+          <caption className="sr-only">Carried items</caption>
           <thead>
             <tr>
-              <th scope="col">Objet</th>
-              <th scope="col">Quantité</th>
-              <th scope="col">Poids</th>
-              <th scope="col">Équipé</th>
-              <th scope="col">Retirer</th>
+              <th scope="col">Item</th>
+              <th scope="col">Quantity</th>
+              <th scope="col">Weight</th>
+              <th scope="col">Equipped</th>
+              <th scope="col">Remove</th>
             </tr>
           </thead>
           <tbody>
@@ -179,12 +179,12 @@ export function LifePanel({ character, onChange }: LifePanelProps) {
                 <td>
                   <input
                     type="checkbox"
-                    aria-label={`Équiper ${item.name}`}
+                    aria-label={`Equip ${item.name}`}
                     checked={item.isEquipped}
                     onChange={() =>
                       void act(
                         { type: "equip-item", slug: item.slug, isEquipped: !item.isEquipped },
-                        `${item.name} ${item.isEquipped ? "rangé" : "équipé"}.`,
+                        `${item.name} ${item.isEquipped ? "stowed" : "equipped"}.`,
                       )
                     }
                   />
@@ -196,11 +196,11 @@ export function LifePanel({ character, onChange }: LifePanelProps) {
                     onClick={() =>
                       void act(
                         { type: "remove-item", slug: item.slug, quantity: 1 },
-                        `${item.name} retiré.`,
+                        `${item.name} removed.`,
                       )
                     }
                   >
-                    Retirer 1<span className="sr-only"> {item.name}</span>
+                    Remove 1<span className="sr-only"> {item.name}</span>
                   </button>
                 </td>
               </tr>
@@ -213,7 +213,7 @@ export function LifePanel({ character, onChange }: LifePanelProps) {
           role="search"
         >
           <label className="grid">
-            Chercher un objet (nom anglais du SRD)
+            Search for an item (SRD English name)
             <input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
@@ -221,26 +221,26 @@ export function LifePanel({ character, onChange }: LifePanelProps) {
             />
           </label>
           <button type="submit" className="rounded border border-slate-500 px-3 py-1">
-            Chercher
+            Search
           </button>
         </form>
         {results.length > 0 && (
-          <ul aria-label="Résultats de la recherche" className="grid gap-1">
+          <ul aria-label="Search results" className="grid gap-1">
             {results.map((item) => (
               <li key={item.slug} className="flex items-center gap-2">
                 <span lang="en">{item.name}</span>
                 <button
                   type="button"
-                  aria-label={`Ajouter ${item.name}`}
+                  aria-label={`Add ${item.name}`}
                   className="rounded border border-slate-500 px-2"
                   onClick={() =>
                     void act(
                       { type: "add-item", slug: item.slug, quantity: 1 },
-                      `${item.name} ajouté.`,
+                      `${item.name} added.`,
                     )
                   }
                 >
-                  Ajouter
+                  Add
                 </button>
               </li>
             ))}
@@ -249,14 +249,14 @@ export function LifePanel({ character, onChange }: LifePanelProps) {
       </section>
 
       <fieldset className="grid gap-2">
-        <legend className="text-lg font-semibold">Argent</legend>
+        <legend className="text-lg font-semibold">Money</legend>
         <p>
-          {COINS.map((item) => `${state.money[item]} ${item}`).join(", ")} (soit {goldTotal} po en
-          tout).
+          {COINS.map((item) => `${state.money[item]} ${item}`).join(", ")} (that is {goldTotal} gp
+          in total).
         </p>
         <div className="flex flex-wrap items-end gap-2">
           <label className="grid">
-            Montant
+            Amount
             <input
               type="number"
               min={1}
@@ -266,10 +266,10 @@ export function LifePanel({ character, onChange }: LifePanelProps) {
             />
           </label>
           <label className="grid">
-            Pièce
+            Coin
             <select
               value={coin}
-              // Les options du menu sont exactement les pièces de COINS.
+              // The menu options are exactly the coins from COINS.
               onChange={(event) => setCoin(event.target.value as Coin)}
               className="rounded border border-slate-500 px-2 py-1"
             >
@@ -284,19 +284,19 @@ export function LifePanel({ character, onChange }: LifePanelProps) {
             type="button"
             className="rounded border border-slate-500 px-3 py-1"
             onClick={() =>
-              void act({ type: "money", delta: { [coin]: coinAmount } }, "Argent ajouté.")
+              void act({ type: "money", delta: { [coin]: coinAmount } }, "Money added.")
             }
           >
-            Recevoir
+            Receive
           </button>
           <button
             type="button"
             className="rounded border border-slate-500 px-3 py-1"
             onClick={() =>
-              void act({ type: "money", delta: { [coin]: -coinAmount } }, "Argent dépensé.")
+              void act({ type: "money", delta: { [coin]: -coinAmount } }, "Money spent.")
             }
           >
-            Dépenser
+            Spend
           </button>
         </div>
       </fieldset>
@@ -317,21 +317,21 @@ export function LifePanel({ character, onChange }: LifePanelProps) {
           <button
             type="button"
             className="rounded border border-slate-500 px-3 py-1"
-            onClick={() => void act({ type: "notes", notes }, "Notes enregistrées.")}
+            onClick={() => void act({ type: "notes", notes }, "Notes saved.")}
           >
-            Enregistrer les notes
+            Save notes
           </button>
         </div>
       </div>
 
       <section aria-labelledby="history-title">
         <h3 id="history-title" className="text-lg font-semibold">
-          Historique
+          History
         </h3>
         <ol className="list-disc pl-6">
           {history.map((entry) => (
             <li key={entry.id}>
-              <time dateTime={entry.at}>{new Date(entry.at).toLocaleString("fr-FR")}</time> :{" "}
+              <time dateTime={entry.at}>{new Date(entry.at).toLocaleString("en-US")}</time>:{" "}
               {entry.summary}
             </li>
           ))}

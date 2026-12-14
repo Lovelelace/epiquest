@@ -1,4 +1,4 @@
-/** Lecture défensive des données brutes du SRD pour l'affichage du détail d'une option. */
+/** Defensive reading of raw SRD data to display an option's details. */
 
 type Raw = Record<string, unknown>;
 
@@ -22,11 +22,11 @@ export interface DetailFact {
 }
 
 const ABILITY_LABELS: Record<string, string> = {
-  str: "For",
+  str: "Str",
   dex: "Dex",
   con: "Con",
   int: "Int",
-  wis: "Sag",
+  wis: "Wis",
   cha: "Cha",
 };
 
@@ -39,30 +39,30 @@ function abilityBonuses(data: Raw): string {
     .join(", ");
 }
 
-/** Faits clés d'une espèce, d'une classe ou d'un historique, en français. */
+/** Key facts about a species, class or background. */
 export function detailFacts(entity: string, data: Raw): DetailFact[] {
   const facts: DetailFact[] = [];
   const add = (label: string, value: string) => {
     if (value) facts.push({ label, value });
   };
   if (entity === "species") {
-    add("Bonus de caractéristique", abilityBonuses(data));
-    if (typeof data.speed === "number") add("Vitesse", `${data.speed} pieds`);
+    add("Ability score increase", abilityBonuses(data));
+    if (typeof data.speed === "number") add("Speed", `${data.speed} feet`);
     add("Traits", [...names(data.traits), ...names(data.racial_traits)].join(", "));
-    add("Langues", names(data.languages).join(", "));
+    add("Languages", names(data.languages).join(", "));
   } else if (entity === "classes") {
-    if (typeof data.hit_die === "number") add("Dé de vie", `d${data.hit_die}`);
-    add("Jets de sauvegarde", names(data.saving_throws).join(", "));
-    add("Maîtrises", names(data.proficiencies).join(", "));
+    if (typeof data.hit_die === "number") add("Hit die", `d${data.hit_die}`);
+    add("Saving throws", names(data.saving_throws).join(", "));
+    add("Proficiencies", names(data.proficiencies).join(", "));
     const [choice] = records(data.proficiency_choices);
-    if (choice && typeof choice.desc === "string") add("Compétences", choice.desc);
+    if (choice && typeof choice.desc === "string") add("Skills", choice.desc);
   } else {
-    add("Maîtrises", names(data.starting_proficiencies).join(", "));
+    add("Proficiencies", names(data.starting_proficiencies).join(", "));
   }
   return facts;
 }
 
-/** Sous-espèces proposées par une espèce (« high-elf » pour « elf »). */
+/** Subspecies offered by a species ("high-elf" for "elf"). */
 export function subspecies(data: Raw): { slug: string; name: string }[] {
   return records(data.subraces).flatMap((entry) =>
     typeof entry.index === "string" && typeof entry.name === "string"

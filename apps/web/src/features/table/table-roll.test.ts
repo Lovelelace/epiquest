@@ -7,13 +7,13 @@ import { DEFAULT_ROLL_LABEL, rollAsPlayer, rollAtTable } from "./table-roll";
 const secret = gmState.rolls[1]!;
 
 describe("rollAtTable", () => {
-  it("envoie une intention de jet et renvoie le jet tiré par le serveur", async () => {
+  it("sends a roll intent and returns the roll made by the server", async () => {
     const send = vi.fn().mockResolvedValue({ ok: true, roll: secret } satisfies TableAck);
     const roll = rollAtTable(send, gmState.campaignId, "gm");
-    const result = await roll({ expression: "1d20 + 6", label: "Discrétion du chef" });
+    const result = await roll({ expression: "1d20 + 6", label: "Boss's stealth" });
     expect(send).toHaveBeenCalledWith(TABLE_EVENTS.roll, {
       campaignId: gmState.campaignId,
-      label: "Discrétion du chef",
+      label: "Boss's stealth",
       expression: "1d20 + 6",
       visibility: "gm",
     });
@@ -28,7 +28,7 @@ describe("rollAtTable", () => {
     });
   });
 
-  it("donne un intitulé par défaut, exigé par la table", async () => {
+  it("provides a default label, required by the table", async () => {
     const send = vi.fn().mockResolvedValue({ ok: true, roll: secret });
     await rollAtTable(send, gmState.campaignId, "public")({ expression: "1d20" });
     expect(send.mock.calls[0]![1]).toMatchObject({
@@ -37,20 +37,20 @@ describe("rollAtTable", () => {
     });
   });
 
-  it("transmet le refus du serveur avec son message", async () => {
+  it("passes on the server's refusal with its message", async () => {
     const send = vi.fn().mockResolvedValue({
       ok: false,
-      error: { code: "FORBIDDEN", message: "Cette action est réservée au MJ." },
+      error: { code: "FORBIDDEN", message: "Only the GM can do this." },
     } satisfies TableAck);
     const roll = rollAtTable(send, gmState.campaignId, "public");
     await expect(roll({ expression: "1d20" })).rejects.toEqual(
-      new RollRefusedError("Cette action est réservée au MJ."),
+      new RollRefusedError("Only the GM can do this."),
     );
   });
 });
 
 describe("rollAsPlayer", () => {
-  it("envoie un jet de joueur, sans visibilité : il est toujours public", async () => {
+  it("sends a player roll without visibility: it is always public", async () => {
     const roll = { ...gmState.rolls[0]! };
     const send = vi.fn().mockResolvedValue({ ok: true, roll } satisfies TableAck);
     const result = await rollAsPlayer(send, gmState.campaignId)({ expression: "1d20 + 5" });
@@ -62,10 +62,10 @@ describe("rollAsPlayer", () => {
     expect(result.total).toBe(roll.total);
   });
 
-  it("transmet le refus du serveur", async () => {
+  it("passes on the server's refusal", async () => {
     const send = vi.fn().mockResolvedValue({
       ok: false,
-      error: { code: "NOT_JOINED", message: "Rejoignez d'abord la table de cette campagne." },
+      error: { code: "NOT_JOINED", message: "Join this campaign's table first." },
     } satisfies TableAck);
     await expect(
       rollAsPlayer(send, gmState.campaignId)({ expression: "1d20" }),

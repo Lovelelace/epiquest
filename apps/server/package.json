@@ -2,7 +2,7 @@
   "name": "@epiquest/server",
   "version": "0.0.0",
   "private": true,
-  "description": "API et temps réel (NestJS + Socket.IO) : le serveur fait autorité",
+  "description": "API and real time (NestJS + Socket.IO): the server is authoritative",
   "type": "module",
   "scripts": {
     "build": "nest build -p tsconfig.build.json",

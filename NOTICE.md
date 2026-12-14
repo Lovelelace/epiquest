@@ -1,4 +1,4 @@
-# Mentions et attributions
+# Notices and attributions
 
 ## System Reference Document 5.1
 
@@ -7,19 +7,19 @@ of the Coast LLC and available at https://dnd.wizards.com/resources/systems-refe
 The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available
 at https://creativecommons.org/licenses/by/4.0/legalcode.
 
-Les fichiers sources importés (`apps/db/src/srd/data/`) proviennent du projet
-[5e-bits/5e-database](https://github.com/5e-bits/5e-database) (tag `v5.12.0`), dont le code est
-sous licence MIT (Copyright (c) 2018-2020 Adrian Padua, Christopher Ward). Ils sont copiés sans
-modification.
+The imported source files (`apps/db/src/srd/data/`) come from the
+[5e-bits/5e-database](https://github.com/5e-bits/5e-database) project (tag `v5.12.0`), whose code
+is licensed under MIT (Copyright (c) 2018-2020 Adrian Padua, Christopher Ward). They are copied
+without modification.
 
-Ce produit est compatible 5e édition. Il n'est ni affilié, ni approuvé, ni sponsorisé par Wizards
-of the Coast. Aucun contenu issu des livres payants n'est utilisé.
+This product is 5th edition compatible. It is not affiliated with, endorsed or sponsored by
+Wizards of the Coast. No content from the paid books is used.
 
-## Visuels et ressources tierces
+## Visuals and third-party resources
 
-Les visuels (cartes, pions, icônes) sont créés par le groupe ou proviennent de sources sous
-licence libre. Chaque ressource tierce est listée ici avec sa source et sa licence.
+The visuals (maps, tokens, icons) are created by the group or come from freely licensed sources.
+Each third-party resource is listed here with its source and license.
 
-| Ressource                                               | Source                                                                                                                                       | Licence                                                                                                                                                                                  |
-| ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Bruitage des dés (`apps/web/public/sons/des-chocs.wav`) | « Dice » par u_qpfzpydtro sur Pixabay (https://pixabay.com/fr/sound-effects/films-et-effets-sp%C3%A9ciaux-dice-142528/), découpé en 12 chocs | [Pixabay Content License](https://pixabay.com/fr/service/license-summary/) : usage libre, y compris commercial, attribution non obligatoire ; pas de revente ni de diffusion du son seul |
+| Resource                                                  | Source                                                                                                                                   | License                                                                                                                                                                                   |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dice sound effects (`apps/web/public/sons/des-chocs.wav`) | "Dice" by u_qpfzpydtro on Pixabay (https://pixabay.com/fr/sound-effects/films-et-effets-sp%C3%A9ciaux-dice-142528/), cut into 12 impacts | [Pixabay Content License](https://pixabay.com/service/license-summary/): free to use, including commercially, attribution not required; no resale or distribution of the sound on its own |

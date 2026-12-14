@@ -3,59 +3,59 @@ import { DiceEvaluationError } from "./errors.js";
 import { divisionByZero, evaluateDiceExpression } from "./evaluate.js";
 import { createSeededRandom } from "./random.js";
 
-/** Probabilité d'obtenir une valeur précise. */
+/** Probability of getting a specific value. */
 export interface ValueProbability {
   value: number;
-  /** Entre 0 et 1. */
+  /** Between 0 and 1. */
   probability: number;
 }
 
-/** Ce qu'un jet peut donner, calculé sans lancer de dés. */
+/** What a roll can produce, computed without rolling any dice. */
 export interface DiceProbabilities {
-  /** Plus petit résultat possible (avec `exact: false` : le plus petit observé). */
+  /** Smallest possible result (with `exact: false`: the smallest observed). */
   min: number;
-  /** Plus grand résultat possible (avec `exact: false` : le plus grand observé). */
+  /** Largest possible result (with `exact: false`: the largest observed). */
   max: number;
-  /** Moyenne des jets qui réussissent. */
+  /** Mean of the successful rolls. */
   mean: number;
   /**
-   * Chaque résultat possible, du plus petit au plus grand, avec sa probabilité parmi les jets qui
-   * réussissent. Les résultats dont la probabilité est trop petite pour être représentée (moins de
-   * 10^-308) n'y figurent pas.
+   * Each possible result, from smallest to largest, with its probability among the successful
+   * rolls. Results whose probability is too small to be represented (less than 10^-308) are not
+   * listed.
    */
   distribution: ValueProbability[];
-  /** Probabilité que le jet échoue par division par zéro, par exemple 0,25 pour `10 / (1d4 - 1)`. */
+  /** Probability that the roll fails by division by zero, for example 0.25 for `10 / (1d4 - 1)`. */
   failureProbability: number;
-  /** `false` si le calcul exact était trop coûteux : les valeurs viennent d'une simulation. */
+  /** `false` if the exact computation was too costly: the values come from a simulation. */
   exact: boolean;
 }
 
 export interface DiceProbabilitiesOptions {
   /**
-   * Nombre d'opérations élémentaires autorisées pour le calcul exact, avant de passer à une
-   * simulation. Sert surtout aux tests.
+   * Number of elementary operations allowed for the exact computation, before switching to a
+   * simulation. Mostly used by tests.
    */
   maxOperations?: number;
 }
 
 /**
- * Budget par défaut du calcul exact : environ 200 ms au plus (mesuré : 100d100, 37 millions
- * d'opérations, en 150 ms). Au-delà, la simulation prend le relais.
+ * Default budget of the exact computation: about 200 ms at most (measured: 100d100, 37 million
+ * operations, in 150 ms). Beyond that, the simulation takes over.
  */
 export const DEFAULT_MAX_OPERATIONS = 50_000_000;
-/** Écart maximal entre le plus petit et le plus grand résultat d'une distribution exacte. */
+/** Maximum gap between the smallest and the largest result of an exact distribution. */
 const MAX_RANGE = 1_000_000;
-/** Nombre de dés lancés au total par une simulation, pour en borner la durée. */
+/** Total number of dice rolled by a simulation, to bound its duration. */
 const SIMULATION_DICE = 1_000_000;
 const MIN_SAMPLES = 10_000;
 const MAX_SAMPLES = 100_000;
-/** Graine fixe : une même expression donne toujours la même simulation. */
+/** Fixed seed: the same expression always gives the same simulation. */
 const SIMULATION_SEED = 20_261_207;
 
 /**
- * Distribution dense : `probabilities[i]` est la probabilité de la valeur `offset + i`.
- * `mass` est la probabilité que la sous-expression réussisse (pas de division par zéro), calculée
- * à part pour ne pas cumuler les erreurs d'arrondi ; les probabilités ont `mass` pour somme.
+ * Dense distribution: `probabilities[i]` is the probability of the value `offset + i`.
+ * `mass` is the probability that the subexpression succeeds (no division by zero), computed
+ * separately to avoid accumulating rounding errors; the probabilities sum to `mass`.
  */
 interface Distribution {
   offset: number;
@@ -63,13 +63,13 @@ interface Distribution {
   mass: number;
 }
 
-/** Signal interne : le calcul exact dépasse le budget. */
+/** Internal signal: the exact computation exceeds the budget. */
 class TooCostly extends Error {}
 
 class Budget {
   constructor(private remaining: number) {}
 
-  /** À appeler AVANT un calcul, avec son nombre d'opérations. */
+  /** Call BEFORE a computation, with its number of operations. */
   spend(operations: number): void {
     this.remaining -= operations;
     if (this.remaining < 0) {
@@ -83,23 +83,23 @@ const constant = (value: number): Distribution => ({ offset: value, probabilitie
 const lastValue = (d: Distribution): number => d.offset + d.probabilities.length - 1;
 
 /**
- * Probabilité de chaque face d'un dé, de 1 à `sides` : `faces[i]` est la probabilité de `i + 1`.
- * Avec une relance (`ro`), une face trop faible n'est gardée que si la relance la redonne.
+ * Probability of each face of a die, from 1 to `sides`: `faces[i]` is the probability of `i + 1`.
+ * With a reroll (`ro`), a face that is too low is only kept if the reroll gives it again.
  */
 function faceProbabilities(sides: number, reroll?: RerollModifier): number[] {
   const uniform = 1 / sides;
   if (!reroll) {
     return Array.from({ length: sides }, () => uniform);
   }
-  // Une face ≤ seuil n'apparaît qu'après une relance (probabilité seuil / faces, puis 1 / faces) ;
-  // une face au-dessus apparaît du premier coup ou après une relance.
+  // A face ≤ threshold only appears after a reroll (probability threshold / sides, then 1 / sides);
+  // a face above it appears on the first roll or after a reroll.
   const rerollChance = reroll.threshold / sides;
   return Array.from({ length: sides }, (_, index) =>
     index + 1 <= reroll.threshold ? rerollChance * uniform : uniform + rerollChance * uniform,
   );
 }
 
-/** Somme de deux jets indépendants (produit de convolution). */
+/** Sum of two independent rolls (convolution product). */
 function add(a: Distribution, b: Distribution, budget: Budget): Distribution {
   budget.spend(a.probabilities.length * b.probabilities.length);
   const probabilities = new Array<number>(a.probabilities.length + b.probabilities.length - 1).fill(
@@ -114,7 +114,7 @@ function add(a: Distribution, b: Distribution, budget: Budget): Distribution {
   return { offset: a.offset + b.offset, probabilities, mass: a.mass * b.mass };
 }
 
-/** Opposé d'un jet : les valeurs changent de signe, l'ordre s'inverse. */
+/** Negation of a roll: values change sign, the order is reversed. */
 function negate(a: Distribution): Distribution {
   return {
     offset: -lastValue(a),
@@ -124,11 +124,11 @@ function negate(a: Distribution): Distribution {
 }
 
 /**
- * Produit ou quotient (arrondi à l'entier inférieur) de deux jets indépendants : chaque paire de
- * valeurs est combinée. Un diviseur nul fait échouer le jet : sa probabilité est retirée.
+ * Product or quotient (rounded down) of two independent rolls: every pair of values is combined.
+ * A zero divisor makes the roll fail: its probability is removed.
  *
- * Les valeurs extrêmes de chaque côté sont toujours combinées, même si leur probabilité est
- * devenue 0 par arrondi : le minimum et le maximum du résultat restent exacts.
+ * The extreme values on each side are always combined, even if their probability has rounded to
+ * 0: the minimum and maximum of the result stay exact.
  */
 function combine(
   a: Distribution,
@@ -138,7 +138,7 @@ function combine(
   budget: Budget,
 ): Distribution {
   if (operator === "/" && b.offset === 0 && b.probabilities.length === 1) {
-    // Le diviseur vaut toujours 0 : le jet est impossible, comme lors d'un vrai lancer.
+    // The divisor is always 0: the roll is impossible, as with a real roll.
     throw divisionByZero(divisor);
   }
   budget.spend(a.probabilities.length * b.probabilities.length);
@@ -146,7 +146,7 @@ function combine(
   const results = new Map<number, number>();
   const aLast = a.probabilities.length - 1;
   const bLast = b.probabilities.length - 1;
-  // Probabilité des paires où le diviseur vaut 0 : ces jets échouent.
+  // Probability of the pairs where the divisor is 0: these rolls fail.
   let failed = 0;
 
   a.probabilities.forEach((pa, i) => {
@@ -160,13 +160,13 @@ function combine(
         return;
       }
       const raw = operator === "*" ? left * right : Math.floor(left / right);
-      const value = raw === 0 ? 0 : raw; // jamais -0
+      const value = raw === 0 ? 0 : raw; // never -0
       results.set(value, (results.get(value) ?? 0) + pa * pb);
     });
   });
 
-  // Une boucle plutôt que Math.min(...valeurs) : avec un million de valeurs, la décomposition des
-  // arguments dépasserait la pile d'appels.
+  // A loop rather than Math.min(...values): with a million values, spreading the arguments would
+  // overflow the call stack.
   let offset = Infinity;
   let highest = -Infinity;
   for (const value of results.keys()) {
@@ -186,7 +186,7 @@ function combine(
   return { offset, probabilities, mass };
 }
 
-/** Somme de `count` dés identiques, par doublements successifs (moins de convolutions). */
+/** Sum of `count` identical dice, by successive doubling (fewer convolutions). */
 function diceSum(count: number, faces: number[], budget: Budget): Distribution {
   let result = constant(0);
   let power: Distribution = { offset: 1, probabilities: faces, mass: 1 };
@@ -202,19 +202,19 @@ function diceSum(count: number, faces: number[], budget: Budget): Distribution {
 }
 
 /**
- * Somme des `keep` dés les plus hauts (ou les plus bas) parmi `count` dés identiques.
+ * Sum of the `keep` highest (or lowest) dice among `count` identical dice.
  *
- * Les faces sont parcourues de la meilleure à la moins bonne (de la plus haute à la plus basse
- * pour `kh`). Pour chaque face, on choisit combien des dés restants tombent dessus ; les premiers
- * dés rencontrés sont ceux qui sont gardés. Dès que `keep` dés sont placés, la somme gardée est
- * connue : les dés restants doivent seulement tomber sur des faces moins bonnes.
+ * Faces are visited from best to worst (from highest to lowest for `kh`). For each face, we choose
+ * how many of the remaining dice land on it; the first dice encountered are the kept ones. As soon
+ * as `keep` dice are placed, the kept sum is known: the remaining dice only need to land on worse
+ * faces.
  *
- * État : `states[placed][sum]`, probabilité d'avoir placé `placed` dés (moins de `keep`) dont la
- * somme vaut `sum`.
+ * State: `states[placed][sum]`, probability of having placed `placed` dice (fewer than `keep`)
+ * whose sum is `sum`.
  */
 function keptSum(count: number, faces: number[], keep: KeepModifier, budget: Budget): Distribution {
   const sides = faces.length;
-  // Majorant du nombre d'opérations : faces × états (dés placés × sommes) × dés restants.
+  // Upper bound on the number of operations: faces × states (placed dice × sums) × remaining dice.
   budget.spend(sides * keep.count * (keep.count * sides + 1) * (count + 1));
 
   const order = Array.from({ length: sides }, (_, index) => index + 1);
@@ -224,7 +224,7 @@ function keptSum(count: number, faces: number[], keep: KeepModifier, budget: Bud
 
   const result = new Array<number>(keep.count * sides + 1).fill(0);
   let states: number[][] = [[1]];
-  // Probabilité qu'un dé tombe sur une face pas encore parcourue (donc moins bonne).
+  // Probability that a die lands on a face not yet visited (hence worse).
   let remaining = 1;
 
   for (const face of order) {
@@ -236,7 +236,7 @@ function keptSum(count: number, faces: number[], keep: KeepModifier, budget: Bud
       const free = count - placed;
       sums.forEach((probability, sum) => {
         if (!probability) return;
-        // ways = C(free, onFace) × chance^onFace, calculé de proche en proche.
+        // ways = C(free, onFace) × chance^onFace, computed incrementally.
         let ways = 1;
         for (let onFace = 0; onFace <= free; onFace += 1) {
           if (onFace > 0) {
@@ -259,7 +259,7 @@ function keptSum(count: number, faces: number[], keep: KeepModifier, budget: Bud
     states = next;
   }
 
-  // Les sommes possibles vont de keep × 1 à keep × faces.
+  // Possible sums range from keep × 1 to keep × sides.
   return {
     offset: keep.count,
     probabilities: result.slice(keep.count, keep.count * sides + 1),
@@ -303,18 +303,18 @@ function exactProbabilities(expression: DiceExpression, budget: Budget): DicePro
   const distribution: ValueProbability[] = [];
   let weightedSum = 0;
   probabilities.forEach((probability, index) => {
-    // Seuls les résultats impossibles sont écartés : même 10^-200 (100 fois 1 sur 100d100) est
-    // une vraie probabilité. Les calculs n'additionnent et ne multiplient que des nombres
-    // positifs : ils ne créent pas de fausse probabilité par erreur d'arrondi.
+    // Only impossible results are discarded: even 10^-200 (all 1s on 100d100) is a real
+    // probability. The computations only add and multiply positive numbers: they do not create
+    // spurious probabilities through rounding errors.
     if (probability > 0) {
       const value = offset + index;
       distribution.push({ value, probability: probability / mass });
       weightedSum += value * probability;
     }
   });
-  // Le minimum et le maximum viennent des bornes de la distribution, pas des probabilités : une
-  // probabilité extrêmement petite (moins de 10^-308) devient 0 en JavaScript, alors que la
-  // valeur reste possible (300 sur 100d20 + 100d20 + 100d20 a une probabilité d'environ 10^-390).
+  // The minimum and maximum come from the bounds of the distribution, not from the probabilities:
+  // an extremely small probability (less than 10^-308) becomes 0 in JavaScript, although the
+  // value is still possible (300 on 100d20 + 100d20 + 100d20 has a probability of about 10^-390).
   return {
     min: offset,
     max: offset + probabilities.length - 1,
@@ -325,7 +325,7 @@ function exactProbabilities(expression: DiceExpression, budget: Budget): DicePro
   };
 }
 
-/** Nombre maximal de dés lancés par un jet (une relance peut doubler un groupe). */
+/** Maximum number of dice rolled by a roll (a reroll can double a group). */
 function diceCount(node: DiceExpression): number {
   switch (node.type) {
     case "number":
@@ -339,7 +339,7 @@ function diceCount(node: DiceExpression): number {
   }
 }
 
-/** Approximation par simulation, avec une graine fixe pour toujours donner le même résultat. */
+/** Approximation by simulation, with a fixed seed to always give the same result. */
 function simulatedProbabilities(expression: DiceExpression): DiceProbabilities {
   const samples = Math.min(
     MAX_SAMPLES,
@@ -380,12 +380,12 @@ function simulatedProbabilities(expression: DiceExpression): DiceProbabilities {
 }
 
 /**
- * Calcule, sans lancer de dés, ce qu'une expression peut donner : minimum, maximum, moyenne,
- * probabilité de chaque résultat et probabilité d'échec (division par zéro). Le calcul est exact
- * tant qu'il reste dans le budget ; au-delà, le résultat vient d'une simulation (`exact: false`).
+ * Computes, without rolling any dice, what an expression can produce: minimum, maximum, mean,
+ * probability of each result and probability of failure (division by zero). The computation is
+ * exact as long as it stays within the budget; beyond that, the result comes from a simulation
+ * (`exact: false`).
  *
- * @throws DiceEvaluationError `DIVISION_BY_ZERO` si un diviseur vaut toujours 0 : aucun jet ne
- * peut réussir.
+ * @throws DiceEvaluationError `DIVISION_BY_ZERO` if a divisor is always 0: no roll can succeed.
  */
 export function diceProbabilities(
   expression: DiceExpression,
@@ -403,11 +403,11 @@ export function diceProbabilities(
 }
 
 /**
- * Probabilité qu'un jet donne `target` ou plus : chance de toucher une classe d'armure, de réussir
- * un jet de sauvegarde contre un DD… Un jet qui échoue (division par zéro) n'atteint jamais la
- * valeur : le résultat porte sur l'ensemble des jets.
+ * Probability that a roll gives `target` or more: chance of hitting an Armor Class, of succeeding
+ * on a saving throw against a DC… A roll that fails (division by zero) never reaches the value: the
+ * result covers all rolls.
  *
- * Avec `exact: false`, le résultat est une estimation, comme les probabilités d'où il vient.
+ * With `exact: false`, the result is an estimate, like the probabilities it comes from.
  */
 export function probabilityAtLeast(probabilities: DiceProbabilities, target: number): number {
   const reached = probabilities.distribution.reduce(

@@ -3,13 +3,13 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createTestApp, type TestApp } from "./test-app.js";
 import { createWizard } from "./test-characters.js";
 
-describe("Vie du personnage", () => {
+describe("Character life", () => {
   let testApp: TestApp;
   const http = () => request(testApp.app.getHttpServer());
   const act = (id: string, body: object) => http().post(`/characters/${id}/actions`).send(body);
 
   beforeAll(async () => {
-    // Dés de vie fixés à 3 (d6) pour le repos court.
+    // Hit dice fixed at 3 (d6) for the short rest.
     testApp = await createTestApp(() => 3);
   }, 60_000);
 
@@ -17,7 +17,7 @@ describe("Vie du personnage", () => {
     await testApp.close();
   });
 
-  it("applique dégâts, PV temporaires et soins avec les règles du moteur", async () => {
+  it("applies damage, temporary HP and healing with the engine rules", async () => {
     const id = await createWizard(testApp);
     await act(id, { type: "temporary-hit-points", amount: 3 }).expect(200);
     const hurt = await act(id, { type: "damage", amount: 5 }).expect(200);
@@ -26,7 +26,7 @@ describe("Vie du personnage", () => {
     expect(healed.body.state.currentHitPoints).toBe(8);
   });
 
-  it("repos court : dé de vie + Con, côté serveur ; refuse sans dé de vie", async () => {
+  it("short rest: hit die + Con, server-side; rejected without hit dice", async () => {
     const id = await createWizard(testApp);
     await act(id, { type: "damage", amount: 7 });
     const rested = await act(id, { type: "short-rest", hitDice: 1 }).expect(200);
@@ -38,7 +38,7 @@ describe("Vie du personnage", () => {
     expect(long.body.state).toMatchObject({ currentHitPoints: 8, hitDiceRemaining: 1 });
   });
 
-  it("recalcule le poids porté quand l'inventaire change", async () => {
+  it("recomputes carried weight when the inventory changes", async () => {
     const id = await createWizard(testApp);
     const before = await http().get(`/characters/${id}`);
     const added = await act(id, { type: "add-item", slug: "chain-mail", quantity: 1 }).expect(200);
@@ -53,7 +53,7 @@ describe("Vie du personnage", () => {
     );
   });
 
-  it("dépense de l'argent en rendant la monnaie, refuse au-delà de la bourse", async () => {
+  it("spends money making change, rejects spending beyond the purse", async () => {
     const id = await createWizard(testApp);
     const spent = await act(id, { type: "money", delta: { sp: -3 } }).expect(200);
     expect(spent.body.state.money).toEqual({ cp: 0, sp: 2, ep: 1, gp: 14, pp: 0 });
@@ -61,9 +61,9 @@ describe("Vie du personnage", () => {
     expect(refused.body.code).toBe("INSUFFICIENT_FUNDS");
   });
 
-  it("enregistre les notes et historise chaque modification", async () => {
+  it("saves notes and logs every change in the history", async () => {
     const id = await createWizard(testApp);
-    await act(id, { type: "notes", notes: "Doit 3 po à l'aubergiste." });
+    await act(id, { type: "notes", notes: "Owes 3 gp to the innkeeper." });
     await act(id, { type: "damage", amount: 2 });
     const { body } = await http().get(`/characters/${id}/history`).expect(200);
     expect(body.map((entry: { type: string }) => entry.type)).toEqual([
@@ -71,13 +71,13 @@ describe("Vie du personnage", () => {
       "notes",
       "created",
     ]);
-    expect(body[0].summary).toBe("2 dégâts subis.");
+    expect(body[0].summary).toBe("Took 2 damage.");
     expect((await http().get(`/characters/${id}`)).body.state.notes).toBe(
-      "Doit 3 po à l'aubergiste.",
+      "Owes 3 gp to the innkeeper.",
     );
   });
 
-  it("refuse une action invalide", async () => {
+  it("rejects an invalid action", async () => {
     const id = await createWizard(testApp);
     const response = await act(id, { type: "damage", amount: -5 });
     expect(response.status).toBe(400);

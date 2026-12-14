@@ -7,7 +7,7 @@ export default function HomeScreen() {
         EpiQuest
       </Text>
       <Text style={styles.body}>
-        Table de jeu de rôle virtuelle compatible 5e édition. L'application est en construction.
+        Virtual tabletop compatible with 5th edition. The app is under construction.
       </Text>
     </View>
   );
