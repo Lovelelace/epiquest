@@ -34,25 +34,25 @@ describe("GmTable", () => {
     expect(link.getAttribute("target")).toBe("epiquest-player-view");
   });
 
-  it("puts the map in the middle and the rolls, tokens and map tools in sidebar tabs", () => {
+  it("puts the map in the middle and the chat, tokens and map tools in sidebar tabs", () => {
     renderGm();
     expect(screen.getByRole("region", { name: "Map" })).toBeDefined();
     const tabs = screen.getAllByRole("tab").map((tab) => tab.textContent);
-    expect(tabs).toEqual(["Rolls", "Combat", "Bestiary", "Rules", "Tokens", "Map"]);
-    expect(screen.getByRole("tab", { name: "Rolls" }).getAttribute("aria-selected")).toBe("true");
+    expect(tabs).toEqual(["Chat", "Combat", "Bestiary", "Rules", "Tokens", "Map"]);
+    expect(screen.getByRole("tab", { name: "Chat" }).getAttribute("aria-selected")).toBe("true");
   });
 
   it("moves between tabs with the arrow keys", () => {
     renderGm();
-    const rolls = screen.getByRole("tab", { name: "Rolls" });
-    fireEvent.keyDown(rolls, { key: "ArrowRight" });
+    const chat = screen.getByRole("tab", { name: "Chat" });
+    fireEvent.keyDown(chat, { key: "ArrowRight" });
     const combat = screen.getByRole("tab", { name: "Combat" });
     expect(combat.getAttribute("aria-selected")).toBe("true");
     expect(document.activeElement).toBe(combat);
     fireEvent.keyDown(combat, { key: "End" });
     expect(screen.getByRole("tab", { name: "Map" }).getAttribute("aria-selected")).toBe("true");
     fireEvent.keyDown(screen.getByRole("tab", { name: "Map" }), { key: "ArrowRight" });
-    expect(rolls.getAttribute("aria-selected")).toBe("true");
+    expect(chat.getAttribute("aria-selected")).toBe("true");
   });
 
   it("hides and shows the sidebar", () => {

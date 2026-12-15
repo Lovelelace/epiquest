@@ -13,6 +13,8 @@ import { nextRuler, type Ruler } from "../ruler";
 import { rollAtTable } from "../table-roll";
 import type { ConnectionStatus } from "../use-table-connection";
 import { ConnectionStatusBadge } from "./ConnectionStatusBadge";
+import { ChatComposer } from "./ChatComposer";
+import { ChatLog } from "./ChatLog";
 import { GmAddCharacter } from "./GmAddCharacter";
 import { GmAttackPanel } from "./GmAttackPanel";
 import { GmBestiaryPanel } from "./GmBestiaryPanel";
@@ -21,7 +23,6 @@ import { GmMapControls, GmTokenControls, type SendAction } from "./GmControls";
 import { DiceTrayPanel, useDiceTray } from "./DiceTrayPanel";
 import { GmDiceRoller, VISIBILITY_NOTES } from "./GmDiceRoller";
 import { GmTokenTable } from "./GmTokenTable";
-import { RollLog } from "./RollLog";
 import { RulerPanel } from "./RulerPanel";
 import { RulesLookup } from "./RulesLookup";
 import { TableLayout } from "./TableLayout";
@@ -232,10 +233,15 @@ export function GmTable({
           ? []
           : [
               {
-                id: "rolls",
-                label: "Rolls",
+                id: "chat",
+                label: "Chat",
                 content: (
                   <>
+                    <ChatComposer
+                      campaignId={state.campaignId}
+                      send={send}
+                      speakers={state.tokens.filter((token) => token.kind !== "object")}
+                    />
                     <GmDiceRoller
                       visibility={visibility}
                       onVisibilityChange={setVisibility}
@@ -243,11 +249,15 @@ export function GmTable({
                       onToggleTray={tray.toggle}
                       toggleRef={tray.toggleRef}
                     />
-                    <section aria-labelledby="gm-rolls-title" className="space-y-3">
-                      <h2 id="gm-rolls-title" className="text-lg font-semibold">
-                        Roll log
+                    <section aria-labelledby="gm-log-title" className="space-y-3">
+                      <h2 id="gm-log-title" className="text-lg font-semibold">
+                        Messages and rolls
                       </h2>
-                      <RollLog
+                      <ChatLog
+                        messages={state.chat.map((message) => ({
+                          ...message,
+                          isWhisper: message.to === "gm",
+                        }))}
                         rolls={state.rolls.map((roll) => ({
                           ...roll,
                           isSecret: roll.visibility === "gm",

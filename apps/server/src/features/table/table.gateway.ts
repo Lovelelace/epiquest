@@ -8,6 +8,7 @@ import {
   joinTableMessageSchema,
   removeTokenMessageSchema,
   setConditionMessageSchema,
+  chatMessageSchema,
   rollInitiativeMessageSchema,
   moveTokenMessageSchema,
   playerRollMessageSchema,
@@ -47,6 +48,7 @@ import {
   addTokens,
   appendRoll,
   moveToken,
+  appendChat,
   removeToken,
   setCondition,
   setFog,
@@ -239,6 +241,34 @@ export class TableGateway implements OnGatewayConnection<TableSocket> {
       },
     );
     return ack.ok && outcome !== undefined ? { ok: true, attack: outcome } : ack;
+  }
+
+  /**
+   * Chat, for the GM and the players. A whisper to the GM never reaches the players' room; only
+   * the GM speaks as a token.
+   */
+  @SubscribeMessage(TABLE_EVENTS.chat)
+  chat(@ConnectedSocket() client: TableSocket, @MessageBody() body: unknown): TableAck {
+    return this.runAction(client, body, chatMessageSchema, "member", (state, message, userId) => {
+      let speaker: string | null = null;
+      if (message.speakerTokenId !== null) {
+        const isGm =
+          client.data.table?.audience === "gm" &&
+          this.membership.roleOf(userId, message.campaignId) === "gm";
+        if (!isGm) return { ok: false, code: "FORBIDDEN" };
+        const token = state.tokens.find((item) => item.id === message.speakerTokenId);
+        if (token === undefined) return { ok: false, code: "TOKEN_NOT_FOUND" };
+        speaker = token.name;
+      }
+      return appendChat(state, {
+        id: randomUUID(),
+        author: { id: userId, name: this.membership.nameOf(userId, message.campaignId) ?? userId },
+        speaker,
+        text: message.text,
+        to: message.to,
+        sentAt: new Date().toISOString(),
+      });
+    });
   }
 
   @SubscribeMessage(TABLE_EVENTS.setCondition)

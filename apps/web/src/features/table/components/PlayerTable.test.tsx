@@ -30,10 +30,11 @@ describe("PlayerTable", () => {
     expect(screen.getByText("Wall between columns 1 and 2, row 1")).toBeDefined();
   });
 
-  it("offers no control that changes the game besides the dice roller", () => {
+  it("offers no control that changes the game besides the chat and the dice roller", () => {
     renderView();
     fireEvent.click(screen.getByRole("button", { name: "Open the dice tray" }));
     const rolls = [
+      screen.getByRole("form", { name: "Chat" }),
       screen.getByRole("region", { name: "Roll the dice" }),
       screen.getByRole("region", { name: "Dice tray" }),
     ];
@@ -46,7 +47,14 @@ describe("PlayerTable", () => {
       screen.getByRole("search", { name: "Search the rules", hidden: true }),
       screen.getByRole("form", { name: "Measure a distance", hidden: true }),
     ];
-    for (const role of ["button", "textbox", "combobox", "checkbox", "spinbutton"] as const) {
+    for (const role of [
+      "button",
+      "textbox",
+      "combobox",
+      "checkbox",
+      "radio",
+      "spinbutton",
+    ] as const) {
       for (const control of screen.queryAllByRole(role)) {
         if (layout.includes(control)) continue;
         expect([...rolls, ...ownScreen].some((region) => region.contains(control))).toBe(true);

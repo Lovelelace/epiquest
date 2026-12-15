@@ -165,6 +165,23 @@ export const tableRollSchema = z.strictObject({
   rolledAt: z.iso.datetime(),
 });
 
+/** Chat messages kept on the table, and the length of one. */
+export const MAX_CHAT_MESSAGES = 100;
+export const CHAT_MESSAGE_MAX_LENGTH = 500;
+
+/** `everyone`: the whole table; `gm`: a whisper to the GM only, never sent to players. */
+export const chatRecipientSchema = z.enum(["everyone", "gm"]);
+
+/** A chat message. `speaker` is the token the GM speaks as ("Goblin Boss"), `null` otherwise. */
+export const tableChatMessageSchema = z.strictObject({
+  id: z.uuid(),
+  author: tableRollAuthorSchema,
+  speaker: z.string().trim().min(1).max(NAME_MAX_LENGTH).nullable(),
+  text: z.string().trim().min(1).max(CHAT_MESSAGE_MAX_LENGTH),
+  to: chatRecipientSchema,
+  sentAt: z.iso.datetime(),
+});
+
 /** Maximum number of combatants in a table combat. */
 export const MAX_COMBATANTS = 100;
 /** Initiative bounds: a d20 plus a modifier stays well inside them. */
@@ -199,6 +216,7 @@ export const tableStateSchema = z.strictObject({
   rolls: z.array(tableRollSchema).max(MAX_ROLL_HISTORY),
   /** `null` outside combat. Defaults to `null`: a state saved before combats existed stays valid. */
   combat: tableCombatSchema.nullable().default(null),
+  chat: z.array(tableChatMessageSchema).max(MAX_CHAT_MESSAGES).default([]),
 });
 
 /** Approximate health status of a creature, shown to players instead of HP. */
@@ -218,6 +236,9 @@ export const playerTokenSchema = z.strictObject({
   health: playerTokenHealthSchema.nullable(),
   conditions: z.array(tableConditionSchema).max(TABLE_CONDITIONS.length),
 });
+
+/** Chat message as players see it: messages to everyone only, so without a recipient. */
+export const playerChatMessageSchema = tableChatMessageSchema.omit({ to: true });
 
 /** Roll as players see it: public rolls only, so without a visibility field. */
 export const playerRollSchema = tableRollSchema.omit({ visibility: true });
@@ -241,6 +262,7 @@ export const playerTableViewSchema = z.strictObject({
   revealedCells: z.array(gridPositionSchema),
   rolls: z.array(playerRollSchema).max(MAX_ROLL_HISTORY),
   combat: playerCombatSchema.nullable(),
+  chat: z.array(playerChatMessageSchema).max(MAX_CHAT_MESSAGES),
 });
 
 /**
@@ -265,6 +287,7 @@ export const TABLE_EVENTS = {
   addTokens: "table:add-tokens",
   addCharacter: "table:add-character",
   setCondition: "table:set-condition",
+  chat: "table:chat",
   attack: "table:attack",
   removeToken: "table:remove-token",
   rollInitiative: "table:roll-initiative",
@@ -383,6 +406,17 @@ export const attackOutcomeSchema = z.strictObject({
   targetArmorClass: z.int().nullable(),
 });
 
+/**
+ * Client (GM or player) → server: a chat message. Only the GM may speak as a token
+ * (`speakerTokenId`).
+ */
+export const chatMessageSchema = z.strictObject({
+  campaignId: campaignIdSchema,
+  text: z.string().trim().min(1).max(CHAT_MESSAGE_MAX_LENGTH),
+  to: chatRecipientSchema.default("everyone"),
+  speakerTokenId: tokenIdSchema.nullable().default(null),
+});
+
 /** Client (GM) → server: put a token under a condition, or end it. */
 export const setConditionMessageSchema = z.strictObject({
   campaignId: campaignIdSchema,
@@ -488,6 +522,10 @@ export type TableToken = z.infer<typeof tableTokenSchema>;
 export type TableRollVisibility = z.infer<typeof tableRollVisibilitySchema>;
 export type TableRoll = z.infer<typeof tableRollSchema>;
 export type TableRollAuthor = z.infer<typeof tableRollAuthorSchema>;
+export type ChatRecipient = z.infer<typeof chatRecipientSchema>;
+export type TableChatMessage = z.infer<typeof tableChatMessageSchema>;
+export type PlayerChatMessage = z.infer<typeof playerChatMessageSchema>;
+export type ChatMessage = z.input<typeof chatMessageSchema>;
 export type TableCondition = z.infer<typeof tableConditionSchema>;
 export type SetConditionMessage = z.infer<typeof setConditionMessageSchema>;
 export type TokenAttack = z.infer<typeof tokenAttackSchema>;

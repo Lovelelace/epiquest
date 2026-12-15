@@ -1,8 +1,10 @@
 import { isInteriorWall, isMoveBlocked, wallKey } from "@epiquest/rules";
 import {
   MAX_ROLL_HISTORY,
+  MAX_CHAT_MESSAGES,
   MAX_TOKENS,
   TABLE_CONDITIONS,
+  type TableChatMessage,
   type TableCondition,
   type GridPosition,
   type TableErrorCode,
@@ -54,6 +56,12 @@ export function setHitPoints(state: TableState, tokenId: string, current: number
     if (current > token.hitPoints.maximum) return { ok: false, code: "HIT_POINTS_ABOVE_MAXIMUM" };
     return { ok: true, token: { ...token, hitPoints: { ...token.hitPoints, current } } };
   });
+}
+
+/** Adds a chat message, keeping the latest `MAX_CHAT_MESSAGES`. */
+export function appendChat(state: TableState, message: TableChatMessage): ActionResult {
+  const chat = [...state.chat, message].slice(-MAX_CHAT_MESSAGES);
+  return { ok: true, state: nextRevision(state, { chat }) };
 }
 
 /** Puts a token under a condition (`isActive`) or ends it. Conditions stay in SRD order. */

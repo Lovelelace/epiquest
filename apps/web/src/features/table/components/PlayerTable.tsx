@@ -2,6 +2,8 @@
 
 import type { PlayerTableView } from "@epiquest/schemas";
 import type { ConnectionStatus } from "../use-table-connection";
+import { ChatComposer } from "./ChatComposer";
+import { ChatLog, type ChatLogMessage } from "./ChatLog";
 import { ConnectionStatusBadge } from "./ConnectionStatusBadge";
 import type { SendAction } from "./GmControls";
 import { useMemo, useState } from "react";
@@ -11,7 +13,6 @@ import { DiceTrayPanel, useDiceTray } from "./DiceTrayPanel";
 import { PLAYER_ROLL_NOTE, PlayerDiceRoller } from "./PlayerDiceRoller";
 import { PlayerCombatPanel } from "./PlayerCombatPanel";
 import { PlayerTokenTable } from "./PlayerTokenTable";
-import { RollLog } from "./RollLog";
 import { RulerPanel } from "./RulerPanel";
 import { RulesLookup } from "./RulesLookup";
 import { TableLayout } from "./TableLayout";
@@ -19,7 +20,8 @@ import { TableMap } from "./TableMap";
 import { WallList } from "./WallList";
 
 /**
- * Player view. The player can roll dice (public rolls) and measure distances on their own screen;
+ * Player view. The player can chat, roll dice (public rolls) and measure distances on their own
+ * screen;
  * no other control changes the game. It
  * only shows what the server sent, already filtered by `projectForPlayers`.
  */
@@ -39,6 +41,8 @@ export function PlayerTable({
 }) {
   const tray = useDiceTray();
   const [ruler, setRuler] = useState<Ruler>(null);
+  // The player's own whispers: the shared player view never carries them (SEC-08).
+  const [whispers, setWhispers] = useState<ChatLogMessage[]>([]);
   const campaignId = view?.campaignId ?? "";
   const roll = useMemo(() => rollAsPlayer(send, campaignId), [send, campaignId]);
 
@@ -89,20 +93,37 @@ export function PlayerTable({
           ? []
           : [
               {
-                id: "rolls",
-                label: "Rolls",
+                id: "chat",
+                label: "Chat",
                 content: (
                   <>
+                    <ChatComposer
+                      campaignId={view.campaignId}
+                      send={send}
+                      onWhisper={(text) =>
+                        setWhispers((sent) => [
+                          ...sent.slice(-19),
+                          {
+                            id: `whisper-${Date.now()}-${sent.length}`,
+                            author: { id: "me", name: "You" },
+                            speaker: null,
+                            text,
+                            sentAt: new Date().toISOString(),
+                            isWhisper: true,
+                          },
+                        ])
+                      }
+                    />
                     <PlayerDiceRoller
                       isTrayOpen={tray.isOpen}
                       onToggleTray={tray.toggle}
                       toggleRef={tray.toggleRef}
                     />
-                    <section aria-labelledby="player-rolls-title" className="space-y-3">
-                      <h2 id="player-rolls-title" className="text-lg font-semibold">
-                        Public rolls
+                    <section aria-labelledby="player-log-title" className="space-y-3">
+                      <h2 id="player-log-title" className="text-lg font-semibold">
+                        Messages and rolls
                       </h2>
-                      <RollLog rolls={view.rolls} />
+                      <ChatLog messages={[...view.chat, ...whispers]} rolls={view.rolls} />
                     </section>
                   </>
                 ),

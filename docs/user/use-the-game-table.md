@@ -34,6 +34,19 @@ the GM. In the "Tokens" tab, the GM pastes it under "Add a character" and choose
 map": the token goes next to the cell chosen with the "Place" tool, with the sheet's hit points,
 Armor Class, initiative bonus and attacks. The server reads the sheet itself.
 
+## Chat
+
+The "Chat" tab opens on the message box, above the dice roller and one log where messages and
+rolls follow each other, newest first.
+
+- **Players** write to "The whole table" or to "The GM only". A whisper reaches the GM alone: it
+  never goes to the players' screens (the sender keeps a copy marked "[To the GM]").
+- **The GM** writes as themself or, with "Speak as", as one of the tokens: "Goblin Boss (GM): Who
+  dares enter my lair?".
+
+Enter sends; Shift+Enter starts a new line. Players' screen readers read each new message ("Goblin
+Boss says: …"). The table keeps the last 100 messages.
+
 ## Conditions
 
 The GM opens "Conditions" under the selected token (Tokens tab) or under the acting combatant
@@ -117,7 +130,7 @@ join the combat at once. In the "Combat" tab, "Stat block" opens the monster's f
 
 ## Rolling dice
 
-In the "Rolls" tab, "Open the dice tray" opens the 3D dice tray over the map. Choose the dice,
+In the "Chat" tab, "Open the dice tray" opens the 3D dice tray over the map. Choose the dice,
 then "Roll the dice": the server rolls them and the result shows up in the roll log of everyone
 who can see it. "Close", or the Escape key, closes the tray.
 

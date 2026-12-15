@@ -59,6 +59,7 @@ export const playerView: PlayerTableView = {
     },
   ],
   combat: null,
+  chat: [],
 };
 
 export const gmState: TableState = {
@@ -123,4 +124,5 @@ export const gmState: TableState = {
     },
   ],
   combat: null,
+  chat: [],
 };

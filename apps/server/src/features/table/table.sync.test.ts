@@ -580,3 +580,83 @@ describe("TableGateway: player rolls", () => {
     expect(ack).toMatchObject({ ok: false, error: { code: "INVALID_MESSAGE" } });
   });
 });
+
+describe("TableGateway: chat", () => {
+  let table: TableTestApp;
+  let gm: Socket;
+  let player: Socket;
+
+  beforeEach(async () => {
+    table = await startTableTestApp();
+    gm = await table.connect(DEMO_USERS.gameMaster);
+    player = await table.connect(DEMO_USERS.firstPlayer);
+    const gmJoined = nextGmState(gm);
+    const playerJoined = nextPlayerView(player);
+    await emitWithAck(gm, TABLE_EVENTS.join, { campaignId, audience: "gm" });
+    await emitWithAck(player, TABLE_EVENTS.join, { campaignId, audience: "players" });
+    await Promise.all([gmJoined, playerJoined]);
+  });
+
+  afterEach(async () => {
+    await table.close();
+  });
+
+  it("shares a player's message with the whole table", async () => {
+    const gmUpdate = nextGmState(gm);
+    const playerUpdate = nextPlayerView(player);
+    expect(
+      await emitWithAck(player, TABLE_EVENTS.chat, { campaignId, text: "  I open the door. " }),
+    ).toEqual({
+      ok: true,
+    });
+    const [message] = (await playerUpdate).chat;
+    expect(message).toMatchObject({ text: "I open the door.", speaker: null });
+    expect(message?.author.id).toBe(DEMO_USERS.firstPlayer);
+    expect((await gmUpdate).chat[0]?.to).toBe("everyone");
+  });
+
+  it("keeps a whisper to the GM away from the players, not even a signal", async () => {
+    const received = recordMessages(player);
+    const gmUpdate = nextGmState(gm);
+    await emitWithAck(player, TABLE_EVENTS.chat, {
+      campaignId,
+      text: "WHISPER I pocket the gem.",
+      to: "gm",
+    });
+    expect((await gmUpdate).chat.map((message) => message.to)).toEqual(["gm"]);
+
+    const publicUpdate = playerViewAtRevision(player, 2);
+    await emitWithAck(gm, TABLE_EVENTS.chat, { campaignId, text: "Roll for initiative!" });
+    expect((await publicUpdate).chat.map((message) => message.text)).toEqual([
+      "Roll for initiative!",
+    ]);
+    expect(received.map((message) => revisionOf(message.payload))).toEqual([2]);
+    expect(JSON.stringify(received)).not.toContain("WHISPER");
+  });
+
+  it("lets the GM speak as a token, and only the GM", async () => {
+    const playerUpdate = nextPlayerView(player);
+    await emitWithAck(gm, TABLE_EVENTS.chat, {
+      campaignId,
+      text: "You shall not pass!",
+      speakerTokenId: CHIEF.id,
+    });
+    expect((await playerUpdate).chat[0]?.speaker).toBe("Goblin Boss");
+    expect(
+      await emitWithAck(player, TABLE_EVENTS.chat, {
+        campaignId,
+        text: "Hi",
+        speakerTokenId: GOBLIN.id,
+      }),
+    ).toMatchObject({ ok: false, error: { code: "FORBIDDEN" } });
+  });
+
+  it("rejects an empty or too long message", async () => {
+    for (const text of ["   ", "x".repeat(501)]) {
+      expect(await emitWithAck(player, TABLE_EVENTS.chat, { campaignId, text })).toMatchObject({
+        ok: false,
+        error: { code: "INVALID_MESSAGE" },
+      });
+    }
+  });
+});

@@ -13,6 +13,7 @@ export function describeChanges(previous: PlayerTableView | null, next: PlayerTa
   return [
     ...describeTokenChanges(previous, next),
     ...describeNewRolls(previous, next),
+    ...describeNewMessages(previous, next),
     ...describeFog(previous, next),
     ...describeCombatChange(previous, next),
   ];
@@ -67,6 +68,13 @@ function describeNewRolls(previous: PlayerTableView, next: PlayerTableView): str
     .map(
       (roll) => `${roll.author.name}: roll "${roll.label}" (${roll.expression}): ${roll.total}.`,
     );
+}
+
+function describeNewMessages(previous: PlayerTableView, next: PlayerTableView): string[] {
+  const known = new Set(previous.chat.map((message) => message.id));
+  return next.chat
+    .filter((message) => !known.has(message.id))
+    .map((message) => `${message.speaker ?? message.author.name} says: ${message.text}`);
 }
 
 function describeFog(previous: PlayerTableView, next: PlayerTableView): string[] {

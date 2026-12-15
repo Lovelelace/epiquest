@@ -27,7 +27,7 @@ const BLOODIED_RATIO = 0.5;
  * - creatures and objects placed on an unrevealed cell (player characters stay visible: the
  *   party knows where it is);
  * - GM notes, Armor Class, attacks and sheet links, and creatures' exact HP (replaced by an approximate status);
- * - the GM's secret rolls;
+ * - the GM's secret rolls and the whispers to the GM;
  * - combatants whose token players cannot see, and whose turn it is while such a combatant acts;
  * - walls with neither of their two cells revealed: the layout of an area in the fog does not
  *   leak (ADR 0004).
@@ -48,6 +48,15 @@ export function projectForPlayers(state: TableState): PlayerTableView {
       .map(projectToken),
     revealedCells: state.revealedCells.map(copyPosition),
     rolls: state.rolls.filter((roll) => roll.visibility === "public").map(projectRoll),
+    chat: state.chat
+      .filter((message) => message.to === "everyone")
+      .map((message) => ({
+        id: message.id,
+        author: { ...message.author },
+        speaker: message.speaker,
+        text: message.text,
+        sentAt: message.sentAt,
+      })),
     combat: state.combat === null ? null : projectCombat(state, state.combat, revealed),
   };
 }

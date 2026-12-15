@@ -37,6 +37,7 @@ const state = {
   revealedCells: [{ column: 2, row: 3 }],
   rolls: [],
   combat: null,
+  chat: [],
 };
 
 describe("tableTokenSchema", () => {
@@ -130,10 +131,28 @@ describe("playerTableViewSchema", () => {
     revealedCells: state.revealedCells,
     rolls: [],
     combat: null,
+    chat: [],
   };
 
   it("accepts a valid player view", () => {
     expect(playerTableViewSchema.parse(view)).toEqual(view);
+  });
+
+  it("rejects a chat message carrying its recipient", () => {
+    const leaked = {
+      ...view,
+      chat: [
+        {
+          id: "0d1e2f3a-4b5c-4d6e-8f70-81a2b3c4d5ee",
+          author: { id: "p1", name: "Player 1" },
+          speaker: null,
+          text: "Psst",
+          to: "gm",
+          sentAt: "2026-12-15T10:00:00.000Z",
+        },
+      ],
+    };
+    expect(playerTableViewSchema.safeParse(leaked).success).toBe(false);
   });
 
   it("rejects a token carrying GM notes", () => {
