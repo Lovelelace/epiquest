@@ -1,9 +1,10 @@
-import type { CharacterDraft } from "@epiquest/schemas";
+import type { Ability } from "@epiquest/rules";
+import type { CharacterDraft, CreationOptions } from "@epiquest/schemas";
 import { getCreationOptions, updateDraft } from "./api";
 import { classGuide } from "./class-guides";
 import {
+  strongestPointBuy,
   suggestedEquipment,
-  suggestedScores,
   suggestedSkills,
   suggestedSpells,
   spellsToChoose,
@@ -69,34 +70,49 @@ export const CHARACTER_PRESETS: CharacterPreset[] = [
   },
 ];
 
+/** Species bonuses from the creation options, by ability. */
+export function bonusesFrom(options: CreationOptions): Partial<Record<Ability, number>> {
+  const bonuses: Partial<Record<Ability, number>> = {};
+  for (const bonus of options.originBonuses) {
+    bonuses[bonus.ability] = (bonuses[bonus.ability] ?? 0) + bonus.amount;
+  }
+  return bonuses;
+}
+
 /**
- * Fills a draft with a preset: the origin first (the server clears the choices that depend on
- * it), then the scores, then the suggested choices the origin allows. Ends on the summary,
- * where the player checks everything and gives a name.
+ * Fills a draft with the strongest build for a species and class: the origin first (the
+ * server clears the choices that depend on it), then the optimized point buy and the
+ * suggested choices the origin allows. Ends on the summary, where the player checks
+ * everything and gives a name.
  */
-export async function applyPreset(
+export async function applyBuild(
   draftId: string,
-  preset: CharacterPreset,
+  build: { species: string; class: string; background: string },
 ): Promise<CharacterDraft> {
-  const guide = classGuide(preset.class);
-  if (!guide) throw new Error(`No guide for the class ${preset.class}.`);
+  const guide = classGuide(build.class);
+  if (!guide) throw new Error(`No guide for the class ${build.class}.`);
   await updateDraft(draftId, {
     choices: {
-      species: preset.species,
-      class: preset.class,
-      background: preset.background,
-      abilityMethod: "standard-array",
+      species: build.species,
+      class: build.class,
+      background: build.background,
+      abilityMethod: "point-buy",
     },
   });
-  await updateDraft(draftId, { choices: { baseAbilityScores: suggestedScores(guide) } });
   const options = await getCreationOptions(draftId);
   return updateDraft(draftId, {
     step: "summary",
     choices: {
+      baseAbilityScores: strongestPointBuy(guide, bonusesFrom(options)),
       ...suggestedSkills(guide, options),
       equipment: suggestedEquipment(guide, options),
       ...suggestedSpells(guide, options, spellsToChoose(options)),
       subclass: options.subclass.level <= 1 ? (options.subclass.options[0]?.slug ?? null) : null,
     },
   });
+}
+
+/** Fills a draft with a ready-made character. */
+export function applyPreset(draftId: string, preset: CharacterPreset): Promise<CharacterDraft> {
+  return applyBuild(draftId, preset);
 }

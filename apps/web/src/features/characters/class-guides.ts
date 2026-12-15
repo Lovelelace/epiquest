@@ -37,7 +37,7 @@ export const CLASS_GUIDES: Record<string, ClassGuide> = {
     abilityPriority: ["str", "con", "dex", "wis", "cha", "int"],
     abilityReason:
       "Strength makes your attacks hit and hurt; Constitution adds hit points and, without armor, Armor Class.",
-    skills: ["athletics", "perception", "survival"],
+    skills: ["perception", "athletics", "survival"],
     equipment: ["1 × Greataxe", "2 × Handaxe"],
   },
   bard: {
@@ -46,10 +46,10 @@ export const CLASS_GUIDES: Record<string, ClassGuide> = {
     difficulty: "medium",
     abilityPriority: ["cha", "dex", "con", "wis", "int", "str"],
     abilityReason: "Charisma powers your spells; Dexterity protects you in light armor.",
-    skills: ["persuasion", "deception", "performance", "perception", "stealth"],
+    skills: ["perception", "persuasion", "stealth", "deception", "insight"],
     equipment: ["1 × Rapier", "1 × Diplomat's Pack", "1 × Lute"],
     cantrips: ["vicious-mockery", "minor-illusion"],
-    spells: ["healing-word", "sleep", "charm-person", "thunderwave"],
+    spells: ["healing-word", "sleep", "thunderwave", "charm-person"],
   },
   cleric: {
     name: "Cleric",
@@ -58,7 +58,7 @@ export const CLASS_GUIDES: Record<string, ClassGuide> = {
     abilityPriority: ["wis", "con", "str", "dex", "cha", "int"],
     abilityReason:
       "Wisdom powers your spells; Constitution keeps you standing when you fight up close.",
-    skills: ["medicine", "persuasion", "history"],
+    skills: ["persuasion", "medicine", "history"],
     equipment: [
       "1 × Mace",
       "1 × Scale Mail",
@@ -66,8 +66,8 @@ export const CLASS_GUIDES: Record<string, ClassGuide> = {
       "1 × Priest's Pack",
       "1 × Emblem",
     ],
-    cantrips: ["sacred-flame", "guidance", "spare-the-dying"],
-    spells: ["cure-wounds", "bless", "guiding-bolt", "healing-word", "shield-of-faith"],
+    cantrips: ["guidance", "sacred-flame", "spare-the-dying"],
+    spells: ["bless", "healing-word", "guiding-bolt", "cure-wounds", "shield-of-faith"],
   },
   druid: {
     name: "Druid",
@@ -78,7 +78,7 @@ export const CLASS_GUIDES: Record<string, ClassGuide> = {
     skills: ["perception", "nature", "medicine"],
     equipment: ["1 × Shield", "1 × Scimitar", "1 × Wooden staff"],
     cantrips: ["produce-flame", "guidance"],
-    spells: ["goodberry", "cure-wounds", "entangle", "healing-word", "faerie-fire"],
+    spells: ["entangle", "healing-word", "faerie-fire", "goodberry", "cure-wounds"],
   },
   fighter: {
     name: "Fighter",
@@ -87,7 +87,7 @@ export const CLASS_GUIDES: Record<string, ClassGuide> = {
     abilityPriority: ["str", "con", "dex", "wis", "cha", "int"],
     abilityReason:
       "Strength makes your weapon attacks hit and hurt; Constitution gives more hit points.",
-    skills: ["athletics", "perception", "intimidation"],
+    skills: ["perception", "athletics", "intimidation"],
     equipment: [
       "1 × Chain Mail",
       "2 × Longsword",
@@ -102,7 +102,7 @@ export const CLASS_GUIDES: Record<string, ClassGuide> = {
     abilityPriority: ["dex", "wis", "con", "str", "int", "cha"],
     abilityReason:
       "Dexterity powers your blows; Dexterity and Wisdom together make your Armor Class.",
-    skills: ["acrobatics", "stealth", "athletics"],
+    skills: ["stealth", "athletics", "acrobatics"],
     equipment: ["1 × Shortsword", "1 × Explorer's Pack"],
   },
   paladin: {
@@ -111,7 +111,7 @@ export const CLASS_GUIDES: Record<string, ClassGuide> = {
     difficulty: "easy",
     abilityPriority: ["str", "cha", "con", "wis", "dex", "int"],
     abilityReason: "Strength for your attacks, Charisma for your spells and, later, your auras.",
-    skills: ["athletics", "persuasion", "intimidation"],
+    skills: ["persuasion", "athletics", "intimidation"],
     equipment: ["2 × Longsword", "5 × Javelin", "1 × Priest's Pack", "1 × Emblem"],
   },
   ranger: {
@@ -147,7 +147,7 @@ export const CLASS_GUIDES: Record<string, ClassGuide> = {
       "1 × Explorer's Pack",
     ],
     cantrips: ["fire-bolt", "ray-of-frost", "mage-hand", "prestidigitation", "light"],
-    spells: ["magic-missile", "shield", "sleep", "burning-hands"],
+    spells: ["shield", "sleep", "magic-missile", "burning-hands"],
   },
   warlock: {
     name: "Warlock",
@@ -176,7 +176,7 @@ export const CLASS_GUIDES: Record<string, ClassGuide> = {
     skills: ["arcana", "investigation", "history"],
     equipment: ["1 × Quarterstaff", "1 × Component pouch", "1 × Scholar's Pack"],
     cantrips: ["fire-bolt", "mage-hand", "ray-of-frost", "light"],
-    spells: ["magic-missile", "shield", "sleep", "mage-armor", "burning-hands", "find-familiar"],
+    spells: ["shield", "sleep", "find-familiar", "mage-armor", "magic-missile", "burning-hands"],
   },
 };
 

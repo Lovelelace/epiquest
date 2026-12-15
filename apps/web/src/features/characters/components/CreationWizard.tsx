@@ -9,7 +9,7 @@ import type {
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { getCreationOptions, getDraft, rollAbilities, updateDraft } from "../api";
-import { applyPreset, type CharacterPreset } from "../presets";
+import { applyBuild, applyPreset, type CharacterPreset } from "../presets";
 import { clearedChoices } from "./DependentChoicesNotice";
 import { QuickStart } from "./QuickStart";
 import { StepGuide } from "./StepGuide";
@@ -107,13 +107,33 @@ export function CreationWizard({ draftId }: CreationWizardProps) {
   }
 
   async function choosePreset(preset: CharacterPreset) {
+    await fill(
+      () => applyPreset(draftId, preset),
+      `${preset.title} ready: check the choices below, change what you like and give a name.`,
+    );
+  }
+
+  async function chooseStrongestBuild(species: string) {
+    const current = draft?.choices;
+    if (!current?.class) return;
+    await fill(
+      () =>
+        applyBuild(draftId, {
+          species,
+          class: current.class ?? "",
+          background: current.background ?? "acolyte",
+        }),
+      "Strongest build applied: check the choices below and give a name.",
+    );
+  }
+
+  async function fill(run: () => Promise<CharacterDraft>, message: string) {
     setIsApplying(true);
     try {
       hasNavigated.current = true;
-      setDraft(await applyPreset(draftId, preset));
-      setStatus(
-        `${preset.title} ready: check the choices below, change what you like and give a name.`,
-      );
+      setDraft(await run());
+      setRevision((value) => value + 1);
+      setStatus(message);
       setError(null);
     } catch {
       setError("The ready-made character could not be applied. Try again.");
@@ -201,6 +221,7 @@ export function CreationWizard({ draftId }: CreationWizardProps) {
           draft={draft}
           options={options}
           apply={(updates, message) => void saveAll(updates, message)}
+          applyBuild={(species) => void chooseStrongestBuild(species)}
         />
         {step.render(context)}
       </section>

@@ -41,43 +41,72 @@ describe("Creation wizard: guidance", () => {
     expect(screen.getByText("For players who know the rules.")).toBeDefined();
   });
 
-  it("explains and applies the suggested scores for the class", async () => {
+  it("explains and applies the strongest point buy, species bonuses included", async () => {
     const api = mockApi({ step: "abilities", choices: wizardOrigin });
     render(<CreationWizard draftId={DRAFT_ID} />);
-    expect(await screen.findByText(/Intelligence powers your spells/)).toBeDefined();
-    fireEvent.click(screen.getByRole("button", { name: "Use the suggested scores" }));
-    await waitFor(() =>
+    expect(await screen.findByText(/Point buy gives the strongest scores/)).toBeDefined();
+    // The species gives +2 Dexterity and +1 Intelligence: 15 + 1 and 14 + 2 both reach 16.
+    expect(screen.getByText("Intelligence 16 (15 + 1 species)")).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Use the strongest point buy" }));
+    await waitFor(() => {
+      expect(api.current().choices.abilityMethod).toBe("point-buy");
       expect(api.current().choices.baseAbilityScores).toEqual({
-        int: 15,
-        con: 14,
-        dex: 13,
-        wis: 12,
-        cha: 10,
         str: 8,
-      }),
-    );
-    const intelligence = await screen.findByLabelText("Intelligence");
-    await waitFor(() => expect((intelligence as HTMLSelectElement).value).toBe("15"));
+        dex: 14,
+        con: 14,
+        int: 15,
+        wis: 12,
+        cha: 8,
+      });
+    });
   });
 
-  it("suggests class skills among those on offer", async () => {
+  it("places the standard array where it counts most", async () => {
+    mockApi({ step: "abilities", choices: { ...wizardOrigin, abilityMethod: "standard-array" } });
+    render(<CreationWizard draftId={DRAFT_ID} />);
+    expect(
+      await screen.findByRole("button", { name: "Use the strongest placement" }),
+    ).toBeDefined();
+  });
+
+  it("gives the strongest skills with the reason for each", async () => {
     const api = mockApi({ step: "skills", choices: withScores });
     render(<CreationWizard draftId={DRAFT_ID} />);
-    expect(await screen.findByText(/For a wizard: Arcana, Investigation\./)).toBeDefined();
-    fireEvent.click(screen.getByRole("button", { name: "Choose the suggested skills" }));
+    expect(await screen.findByText(/The strongest skills for a wizard/)).toBeDefined();
+    expect(screen.getByText(/identifies magic and monsters/)).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Choose the strongest skills" }));
     await waitFor(() =>
       expect(api.current().choices.chosenSkills).toEqual(["arcana", "investigation"]),
     );
   });
 
-  it("suggests spells from the class list", async () => {
+  it("gives the strongest spells from the class list", async () => {
     const api = mockApi({ step: "spells", choices: withScores });
     render(<CreationWizard draftId={DRAFT_ID} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Choose the suggested spells" }));
+    expect(await screen.findByText(/\+5 Armor Class as a reaction/)).toBeDefined();
+    fireEvent.click(await screen.findByRole("button", { name: "Choose the strongest spells" }));
     await waitFor(() => {
       expect(api.current().choices.cantrips).toEqual(["fire-bolt", "mage-hand"]);
-      expect(api.current().choices.spells).toEqual(["magic-missile", "shield"]);
+      expect(api.current().choices.spells).toEqual(["shield", "sleep"]);
     });
+  });
+
+  it("ranks the classes and applies the strongest build for the chosen one", async () => {
+    const api = mockApi({ step: "class", choices: wizardOrigin });
+    render(<CreationWizard draftId={DRAFT_ID} />);
+    expect(await screen.findByText(/Strongest: Cleric/)).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Apply the strongest wizard build" }));
+    await screen.findByRole("heading", { level: 2, name: /Summary/ });
+    expect(api.current().choices.species).toBe("rock-gnome");
+    expect(api.current().choices.abilityMethod).toBe("point-buy");
+  });
+
+  it("names the strongest species once the class is known", async () => {
+    mockApi({ choices: { ...EMPTY_DRAFT_CHOICES, class: "rogue" } });
+    render(<CreationWizard draftId={DRAFT_ID} />);
+    expect(
+      await screen.findByText("The strongest species for a rogue is the Lightfoot Halfling."),
+    ).toBeDefined();
   });
 });
 
@@ -91,8 +120,9 @@ describe("Creation wizard: ready-made characters", () => {
     const { choices } = api.current();
     expect(choices.species).toBe("human");
     expect(choices.class).toBe("fighter");
-    expect(choices.abilityMethod).toBe("standard-array");
-    expect(choices.baseAbilityScores?.str).toBe(15);
+    expect(choices.abilityMethod).toBe("point-buy");
+    // 14 and 15 give the same +2: the optimizer spends the point elsewhere.
+    expect(choices.baseAbilityScores?.str).toBe(14);
     expect(choices.chosenSkills).toHaveLength(2);
     expect(choices.equipment).toEqual([0]);
     expect(screen.getByText(/Sturdy soldier ready: check the choices/)).toBeDefined();
