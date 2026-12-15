@@ -252,6 +252,77 @@ function revisionOf(payload: unknown): number {
   return playerTableViewSchema.parse(payload).revision;
 }
 
+describe("TableGateway: combat", () => {
+  let table: TableTestApp;
+  let gm: Socket;
+  let player: Socket;
+  const LYRA = tokenNamed("Lyra");
+
+  beforeEach(async () => {
+    table = await startTableTestApp();
+    gm = await table.connect(DEMO_USERS.gameMaster);
+    player = await table.connect(DEMO_USERS.firstPlayer);
+    const gmJoined = nextGmState(gm);
+    const playerJoined = nextPlayerView(player);
+    await emitWithAck(gm, TABLE_EVENTS.join, { campaignId, audience: "gm" });
+    await emitWithAck(player, TABLE_EVENTS.join, { campaignId, audience: "players" });
+    await Promise.all([gmJoined, playerJoined]);
+  });
+
+  afterEach(async () => {
+    await table.close();
+  });
+
+  it("rolls initiative on the server and shares the turn order with players", async () => {
+    await emitWithAck(gm, TABLE_EVENTS.combat, {
+      campaignId,
+      action: { type: "add", tokenIds: [LYRA.id, CHIEF.id] },
+    });
+    const ack = await emitWithAck(gm, TABLE_EVENTS.rollInitiative, {
+      campaignId,
+      tokenId: LYRA.id,
+      modifier: 3,
+    });
+    const roll = (ack as { roll: TableRoll }).roll;
+    expect(roll).toMatchObject({ label: "Initiative: Lyra", expression: "1d20 + 3" });
+    expect(roll.visibility).toBe("public");
+
+    const secret = await emitWithAck(gm, TABLE_EVENTS.rollInitiative, {
+      campaignId,
+      tokenId: CHIEF.id,
+      modifier: 0,
+    });
+    expect((secret as { roll: TableRoll }).roll.visibility).toBe("gm");
+
+    const playerUpdate = nextPlayerView(player);
+    const gmUpdate = nextGmState(gm);
+    expect(
+      await emitWithAck(gm, TABLE_EVENTS.combat, { campaignId, action: { type: "start" } }),
+    ).toEqual({ ok: true });
+    expect((await gmUpdate).combat?.round).toBe(1);
+    const view = await playerUpdate;
+    expect(view.combat?.combatants).toEqual([{ tokenId: LYRA.id, initiative: roll.total }]);
+    expect(JSON.stringify(view)).not.toContain(CHIEF.id);
+  });
+
+  it("refuses combat actions from a player", async () => {
+    const ack = await emitWithAck(player, TABLE_EVENTS.combat, {
+      campaignId,
+      action: { type: "add", tokenIds: [LYRA.id] },
+    });
+    expect(ack).toMatchObject({ ok: false, error: { code: "FORBIDDEN" } });
+  });
+
+  it("returns the combat's domain error", async () => {
+    const ack = await emitWithAck(gm, TABLE_EVENTS.rollInitiative, {
+      campaignId,
+      tokenId: LYRA.id,
+      modifier: 0,
+    });
+    expect(ack).toMatchObject({ ok: false, error: { code: "NO_COMBAT" } });
+  });
+});
+
 describe("TableGateway: player rolls", () => {
   let table: TableTestApp;
   let gm: Socket;

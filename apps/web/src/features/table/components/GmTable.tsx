@@ -12,6 +12,7 @@ import { describeWall } from "../labels";
 import { rollAtTable } from "../table-roll";
 import type { ConnectionStatus } from "../use-table-connection";
 import { ConnectionStatusBadge } from "./ConnectionStatusBadge";
+import { GmCombatPanel } from "./GmCombatPanel";
 import { GmMapControls, GmTokenControls, type SendAction } from "./GmControls";
 import { DiceTrayPanel, useDiceTray } from "./DiceTrayPanel";
 import { GmDiceRoller, VISIBILITY_NOTES } from "./GmDiceRoller";
@@ -158,6 +159,7 @@ export function GmTable({
               isHiddenFromPlayers: !token.isVisibleToPlayers,
             }))}
             fog="translucent"
+            actingTokenId={state.combat?.currentTokenId ?? null}
             fitsViewport
             onCellActivate={onCellActivate}
           />
@@ -192,6 +194,11 @@ export function GmTable({
                     </section>
                   </>
                 ),
+              },
+              {
+                id: "combat",
+                label: "Combat",
+                content: <GmCombatPanel state={state} send={send} />,
               },
               {
                 id: "tokens",

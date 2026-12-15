@@ -1,4 +1,5 @@
 import type { PlayerTableView } from "@epiquest/schemas";
+import { describeCombat } from "./combat-labels";
 import { describeHealth, describePosition } from "./labels";
 
 /**
@@ -13,7 +14,18 @@ export function describeChanges(previous: PlayerTableView | null, next: PlayerTa
     ...describeTokenChanges(previous, next),
     ...describeNewRolls(previous, next),
     ...describeFog(previous, next),
+    ...describeCombatChange(previous, next),
   ];
+}
+
+/** A new combat, a new turn or the end of the combat. */
+function describeCombatChange(previous: PlayerTableView, next: PlayerTableView): string[] {
+  const before = previous.combat;
+  const after = next.combat;
+  if (before !== null && after === null) return ["The combat is over."];
+  if (after === null || after.round === 0) return [];
+  if (before?.round === after.round && before.currentTokenId === after.currentTokenId) return [];
+  return [describeCombat(after, next.tokens)];
 }
 
 function describeTokenChanges(previous: PlayerTableView, next: PlayerTableView): string[] {

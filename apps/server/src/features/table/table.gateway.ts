@@ -1,5 +1,9 @@
 import {
+  combatMessageSchema,
+  MAX_INITIATIVE,
+  MIN_INITIATIVE,
   joinTableMessageSchema,
+  rollInitiativeMessageSchema,
   moveTokenMessageSchema,
   playerRollMessageSchema,
   rollMessageSchema,
@@ -40,6 +44,7 @@ import {
   setWalls,
   type ActionResult,
 } from "./table-actions.js";
+import { applyCombatAction, setInitiative } from "./table-combat.js";
 import { TABLE_OK, tableError } from "./table-errors.js";
 import { tableRoom } from "./table-rooms.js";
 import { TABLE_STATE_STORE, type TableStateStore } from "./table-state.store.js";
@@ -148,6 +153,60 @@ export class TableGateway implements OnGatewayConnection<TableSocket> {
     return this.runGmAction(client, body, setHitPointsMessageSchema, (state, message) =>
       setHitPoints(state, message.tokenId, message.current),
     );
+  }
+
+  @SubscribeMessage(TABLE_EVENTS.combat)
+  combat(@ConnectedSocket() client: TableSocket, @MessageBody() body: unknown): TableAck {
+    return this.runGmAction(client, body, combatMessageSchema, (state, message) =>
+      applyCombatAction(state, message.action),
+    );
+  }
+
+  /**
+   * Initiative roll, `1d20 + modifier`, made here by the dice engine (SEC-02). It goes to the roll
+   * history, secret when the token is hidden from players, and sets the combatant's initiative.
+   */
+  @SubscribeMessage(TABLE_EVENTS.rollInitiative)
+  rollInitiative(@ConnectedSocket() client: TableSocket, @MessageBody() body: unknown): TableAck {
+    let rolled: TableRoll | undefined;
+    const ack = this.runAction(
+      client,
+      body,
+      rollInitiativeMessageSchema,
+      "gm",
+      (state, message, userId) => {
+        const token = state.tokens.find((candidate) => candidate.id === message.tokenId);
+        if (token === undefined) return { ok: false, code: "TOKEN_NOT_FOUND" };
+        if (!state.combat?.combatants.some((combatant) => combatant.tokenId === token.id)) {
+          return { ok: false, code: state.combat === null ? "NO_COMBAT" : "NOT_A_COMBATANT" };
+        }
+        const modifier = message.modifier;
+        const expression =
+          modifier === 0 ? "1d20" : `1d20 ${modifier < 0 ? "-" : "+"} ${Math.abs(modifier)}`;
+        const result = this.diceRoller.roll(expression);
+        if (!result.ok)
+          return { ok: false, code: "INVALID_DICE_NOTATION", message: result.message };
+        rolled = {
+          id: randomUUID(),
+          label: `Initiative: ${token.name}`,
+          visibility: token.isVisibleToPlayers ? "public" : "gm",
+          author: {
+            id: userId,
+            name: this.membership.nameOf(userId, message.campaignId) ?? userId,
+          },
+          rolledAt: new Date().toISOString(),
+          ...result.outcome,
+        };
+        const withRoll = appendRoll(state, rolled);
+        if (!withRoll.ok) return withRoll;
+        const initiative = Math.min(MAX_INITIATIVE, Math.max(MIN_INITIATIVE, rolled.total));
+        const updated = setInitiative(withRoll.state, token.id, initiative);
+        return updated.ok
+          ? { ok: true, state: { ...updated.state, revision: state.revision + 1 } }
+          : updated;
+      },
+    );
+    return ack.ok && rolled !== undefined ? { ok: true, roll: rolled } : ack;
   }
 
   /**

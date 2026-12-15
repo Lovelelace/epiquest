@@ -56,6 +56,7 @@ export const playerView: PlayerTableView = {
       rolledAt: "2026-11-24T12:00:00.000Z",
     },
   ],
+  combat: null,
 };
 
 export const gmState: TableState = {
@@ -107,4 +108,5 @@ export const gmState: TableState = {
       rolledAt: "2026-11-24T12:00:05.000Z",
     },
   ],
+  combat: null,
 };

@@ -38,7 +38,7 @@ describe("GmTable", () => {
     renderGm();
     expect(screen.getByRole("region", { name: "Map" })).toBeDefined();
     const tabs = screen.getAllByRole("tab").map((tab) => tab.textContent);
-    expect(tabs).toEqual(["Rolls", "Tokens", "Map"]);
+    expect(tabs).toEqual(["Rolls", "Combat", "Tokens", "Map"]);
     expect(screen.getByRole("tab", { name: "Rolls" }).getAttribute("aria-selected")).toBe("true");
   });
 
@@ -46,10 +46,10 @@ describe("GmTable", () => {
     renderGm();
     const rolls = screen.getByRole("tab", { name: "Rolls" });
     fireEvent.keyDown(rolls, { key: "ArrowRight" });
-    const tokens = screen.getByRole("tab", { name: "Tokens" });
-    expect(tokens.getAttribute("aria-selected")).toBe("true");
-    expect(document.activeElement).toBe(tokens);
-    fireEvent.keyDown(tokens, { key: "End" });
+    const combat = screen.getByRole("tab", { name: "Combat" });
+    expect(combat.getAttribute("aria-selected")).toBe("true");
+    expect(document.activeElement).toBe(combat);
+    fireEvent.keyDown(combat, { key: "End" });
     expect(screen.getByRole("tab", { name: "Map" }).getAttribute("aria-selected")).toBe("true");
     fireEvent.keyDown(screen.getByRole("tab", { name: "Map" }), { key: "ArrowRight" });
     expect(rolls.getAttribute("aria-selected")).toBe("true");

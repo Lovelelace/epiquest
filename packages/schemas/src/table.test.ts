@@ -30,6 +30,7 @@ const state = {
   tokens: [goblin],
   revealedCells: [{ column: 2, row: 3 }],
   rolls: [],
+  combat: null,
 };
 
 describe("tableTokenSchema", () => {
@@ -53,6 +54,23 @@ describe("tableStateSchema", () => {
   it("gives an empty wall list to a state saved before walls existed", () => {
     const withoutWalls = { ...state, map: { name: "Clearing", columns: 10, rows: 8 } };
     expect(tableStateSchema.parse(withoutWalls).map.walls).toEqual([]);
+  });
+
+  it("gives no combat to a state saved before combats existed", () => {
+    const withoutCombat: Record<string, unknown> = { ...state };
+    delete withoutCombat.combat;
+    expect(tableStateSchema.parse(withoutCombat).combat).toBeNull();
+  });
+
+  it("accepts a combat and rejects an initiative out of bounds", () => {
+    const combat = {
+      round: 1,
+      currentTokenId: GOBLIN_ID,
+      combatants: [{ tokenId: GOBLIN_ID, initiative: 14 }],
+    };
+    expect(tableStateSchema.parse({ ...state, combat }).combat).toEqual(combat);
+    const tooHigh = { ...combat, combatants: [{ tokenId: GOBLIN_ID, initiative: 101 }] };
+    expect(tableStateSchema.safeParse({ ...state, combat: tooHigh }).success).toBe(false);
   });
 
   it("rejects a wall with an unknown field", () => {
@@ -88,6 +106,7 @@ describe("playerTableViewSchema", () => {
     ],
     revealedCells: state.revealedCells,
     rolls: [],
+    combat: null,
   };
 
   it("accepts a valid player view", () => {

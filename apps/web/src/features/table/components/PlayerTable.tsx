@@ -8,6 +8,7 @@ import { useMemo } from "react";
 import { rollAsPlayer } from "../table-roll";
 import { DiceTrayPanel, useDiceTray } from "./DiceTrayPanel";
 import { PLAYER_ROLL_NOTE, PlayerDiceRoller } from "./PlayerDiceRoller";
+import { PlayerCombatPanel } from "./PlayerCombatPanel";
 import { PlayerTokenTable } from "./PlayerTokenTable";
 import { RollLog } from "./RollLog";
 import { TableLayout } from "./TableLayout";
@@ -58,6 +59,7 @@ export function PlayerTable({
             revealedCells={view.revealedCells}
             tokens={view.tokens}
             fog="opaque"
+            actingTokenId={view.combat?.currentTokenId ?? null}
             fitsViewport
           />
         )
@@ -89,6 +91,11 @@ export function PlayerTable({
                     </section>
                   </>
                 ),
+              },
+              {
+                id: "combat",
+                label: "Combat",
+                content: <PlayerCombatPanel view={view} />,
               },
               {
                 id: "tokens",

@@ -43,6 +43,7 @@ export function TableMap({
   tokens,
   fog,
   selectedTokenId = null,
+  actingTokenId = null,
   fitsViewport = false,
   onCellActivate,
 }: {
@@ -51,6 +52,8 @@ export function TableMap({
   tokens: readonly MapToken[];
   fog: "opaque" | "translucent";
   selectedTokenId?: string | null;
+  /** Token whose turn it is in the combat: circled in amber, its name says so in the combat tab. */
+  actingTokenId?: string | null;
   /** In the table layout: the map grows to the height of the screen, keeping square cells. */
   fitsViewport?: boolean;
   /** Mouse shortcut (GM view). Always backed by a keyboard control (A11Y-05). */
@@ -115,7 +118,8 @@ export function TableMap({
                 <span
                   key={token.id}
                   title={token.name}
-                  className={`flex h-4/5 w-4/5 items-center justify-center border-2 text-xs font-bold text-slate-900 ${TOKEN_STYLES[token.kind]} ${token.isHiddenFromPlayers === true ? "opacity-60 outline-2 outline-dotted outline-slate-900" : ""} ${token.id === selectedTokenId ? "ring-4 ring-violet-700" : ""}`}
+                  className={`flex h-4/5 w-4/5 items-center justify-center border-2 text-xs font-bold text-slate-900 ${TOKEN_STYLES[token.kind]} ${token.isHiddenFromPlayers === true ? "opacity-60 outline-2 outline-dotted outline-slate-900" : ""} ${token.id === selectedTokenId ? "ring-4 ring-violet-700" : ""} ${token.id === actingTokenId ? "ring-4 ring-amber-500 ring-offset-2" : ""}`}
+                  data-acting={token.id === actingTokenId ? "true" : undefined}
                 >
                   {tokenInitials(token.name)}
                 </span>

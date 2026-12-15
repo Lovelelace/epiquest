@@ -2,6 +2,9 @@
 
 The **Combat** page (`/combat`, in the main menu) is the GM's tracker: turn order, rounds, hit points and conditions. Nothing happens on its own: every change is the GM's. The fight is kept in this browser, so a reload or a closed tab loses nothing.
 
+To run a combat that the players follow live, on the map, use the "Combat" tab of the game table
+instead (see [Using the game table](use-the-game-table.md#running-a-combat-on-the-table)).
+
 ## Adding combatants
 
 - **A character**: name, initiative bonus, hit points and Armor Class (optional), then "Add the character".

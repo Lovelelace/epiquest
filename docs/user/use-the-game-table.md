@@ -15,12 +15,34 @@ players from the link the GM shares ("Player view").
 - **Panel**, on the right, in tabs:
   - **Rolls**: roll the dice and read the roll log. The GM chooses whether a roll is public or
     secret.
+  - **Combat**: the turn order of the combat running on the table (see below).
   - **Tokens**: every token with its type, position and hit points. The GM also sees the hidden
     tokens and their notes, and moves tokens or changes their hit points from here.
   - **Map** (GM only): the list of walls, and forms to reveal or cover the fog and to place
     walls over an area.
 
 "Hide the panel" gives the whole width to the map; "Show the panel" brings it back.
+
+## Running a combat on the table
+
+The "Combat" tab works like a virtual tabletop's combat tracker, shared live with the players.
+
+1. **Add the combatants**: choose a token and "Add to the combat", or "Add every token with hit
+   points".
+2. **Initiative**: type a combatant's initiative bonus and "Roll initiative", or "Roll initiative
+   for the N without one". The server rolls `1d20 + bonus`; the roll goes to the roll log, secret
+   when the token is hidden from players.
+3. **"Start the combat"**: round 1 begins with the highest initiative. "Next turn" and "Previous
+   turn" pass the turn; after the last combatant, a new round starts. A creature at 0 HP is
+   skipped; a character at 0 HP keeps its turns for its death saving throws.
+4. **Damage and healing**: type an amount, then "Damage" or "Heal". Hit points never go below 0 or
+   above the maximum, and the players' view updates at once.
+5. **"End the combat"** clears the turn order.
+
+On the map, the token whose turn it is has an amber ring. Players see the round, whose turn it is
+and the turn order in their own "Combat" tab, and their screen reader announces each new turn.
+They never see a combatant hidden from them: while one acts, their tab says "a hidden creature is
+acting".
 
 ## Rolling dice
 

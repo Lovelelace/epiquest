@@ -14,6 +14,10 @@ const MESSAGES: Record<TableErrorCode, string> = {
   NO_HIT_POINTS: "This token has no hit points.",
   HIT_POINTS_ABOVE_MAXIMUM: "Hit points cannot exceed the token's maximum.",
   INVALID_DICE_NOTATION: "This dice expression is not valid.",
+  NO_COMBAT: "No combat is running on this table.",
+  NOT_A_COMBATANT: "This token is not in the combat.",
+  MISSING_INITIATIVE: "Every combatant needs an initiative before the combat starts.",
+  COMBAT_NOT_STARTED: "Start the combat first.",
 };
 
 /** Error in the uniform format; `message` refines the code's default message. */

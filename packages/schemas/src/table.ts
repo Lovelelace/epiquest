@@ -115,6 +115,30 @@ export const tableRollSchema = z.strictObject({
   rolledAt: z.iso.datetime(),
 });
 
+/** Maximum number of combatants in a table combat. */
+export const MAX_COMBATANTS = 100;
+/** Initiative bounds: a d20 plus a modifier stays well inside them. */
+export const MIN_INITIATIVE = -20;
+export const MAX_INITIATIVE = 100;
+
+export const initiativeSchema = z.int().min(MIN_INITIATIVE).max(MAX_INITIATIVE);
+
+/** A token taking part in the combat, with its initiative once rolled or typed. */
+export const combatantSchema = z.strictObject({
+  tokenId: tokenIdSchema,
+  initiative: initiativeSchema.nullable(),
+});
+
+/**
+ * Combat running on the table. `round` is 0 and `currentTokenId` null until the GM starts it.
+ * The turn order is computed from the initiatives (`initiativeOrder`), never stored.
+ */
+export const tableCombatSchema = z.strictObject({
+  round: z.int().min(0),
+  currentTokenId: tokenIdSchema.nullable(),
+  combatants: z.array(combatantSchema).max(MAX_COMBATANTS),
+});
+
 /** Full table state, GM only. `revision` increases with every change. */
 export const tableStateSchema = z.strictObject({
   campaignId: campaignIdSchema,
@@ -123,6 +147,8 @@ export const tableStateSchema = z.strictObject({
   tokens: z.array(tableTokenSchema),
   revealedCells: z.array(gridPositionSchema),
   rolls: z.array(tableRollSchema).max(MAX_ROLL_HISTORY),
+  /** `null` outside combat. Defaults to `null`: a state saved before combats existed stays valid. */
+  combat: tableCombatSchema.nullable().default(null),
 });
 
 /** Approximate health status of a creature, shown to players instead of HP. */
@@ -145,6 +171,16 @@ export const playerTokenSchema = z.strictObject({
 /** Roll as players see it: public rolls only, so without a visibility field. */
 export const playerRollSchema = tableRollSchema.omit({ visibility: true });
 
+/**
+ * Combat as players see it: only the combatants whose token they can see. `currentTokenId` is
+ * null while a hidden combatant is acting.
+ */
+export const playerCombatSchema = z.strictObject({
+  round: z.int().min(0),
+  currentTokenId: tokenIdSchema.nullable(),
+  combatants: z.array(combatantSchema).max(MAX_COMBATANTS),
+});
+
 /** Table view sent to the player room. */
 export const playerTableViewSchema = z.strictObject({
   campaignId: campaignIdSchema,
@@ -153,6 +189,7 @@ export const playerTableViewSchema = z.strictObject({
   tokens: z.array(playerTokenSchema),
   revealedCells: z.array(gridPositionSchema),
   rolls: z.array(playerRollSchema).max(MAX_ROLL_HISTORY),
+  combat: playerCombatSchema.nullable(),
 });
 
 /**
@@ -173,6 +210,8 @@ export const TABLE_EVENTS = {
   setWalls: "table:set-walls",
   roll: "table:roll",
   playerRoll: "table:player-roll",
+  combat: "table:combat",
+  rollInitiative: "table:roll-initiative",
   gmState: "table:state",
   playerView: "table:player-view",
 } as const;
@@ -237,6 +276,40 @@ export const playerRollMessageSchema = z.strictObject({
   expression: z.string().trim().min(1).max(MAX_EXPRESSION_LENGTH),
 });
 
+/** What the GM can do to the combat, besides rolling initiative. */
+export const combatActionSchema = z.discriminatedUnion("type", [
+  z.strictObject({
+    type: z.literal("add"),
+    tokenIds: z.array(tokenIdSchema).min(1).max(MAX_COMBATANTS),
+  }),
+  z.strictObject({ type: z.literal("remove"), tokenId: tokenIdSchema }),
+  z.strictObject({
+    type: z.literal("set-initiative"),
+    tokenId: tokenIdSchema,
+    initiative: initiativeSchema,
+  }),
+  z.strictObject({ type: z.literal("start") }),
+  z.strictObject({ type: z.literal("next") }),
+  z.strictObject({ type: z.literal("previous") }),
+  z.strictObject({ type: z.literal("end") }),
+]);
+
+/** Client (GM) → server: change the combat. */
+export const combatMessageSchema = z.strictObject({
+  campaignId: campaignIdSchema,
+  action: combatActionSchema,
+});
+
+/**
+ * Client (GM) → server: roll a combatant's initiative, `1d20 + modifier`, on the server
+ * (SEC-02). The roll goes to the history, secret when the token is hidden from players.
+ */
+export const rollInitiativeMessageSchema = z.strictObject({
+  campaignId: campaignIdSchema,
+  tokenId: tokenIdSchema,
+  modifier: z.int().min(-10).max(20),
+});
+
 /** Stable error codes returned by table events (CODE-16). */
 export const tableErrorCodeSchema = z.enum([
   "INVALID_MESSAGE",
@@ -251,6 +324,10 @@ export const tableErrorCodeSchema = z.enum([
   "NO_HIT_POINTS",
   "HIT_POINTS_ABOVE_MAXIMUM",
   "INVALID_DICE_NOTATION",
+  "NO_COMBAT",
+  "NOT_A_COMBATANT",
+  "MISSING_INITIATIVE",
+  "COMBAT_NOT_STARTED",
 ]);
 
 export const tableErrorSchema = z.strictObject({
@@ -280,6 +357,12 @@ export type TableToken = z.infer<typeof tableTokenSchema>;
 export type TableRollVisibility = z.infer<typeof tableRollVisibilitySchema>;
 export type TableRoll = z.infer<typeof tableRollSchema>;
 export type TableRollAuthor = z.infer<typeof tableRollAuthorSchema>;
+export type Combatant = z.infer<typeof combatantSchema>;
+export type TableCombat = z.infer<typeof tableCombatSchema>;
+export type PlayerCombat = z.infer<typeof playerCombatSchema>;
+export type CombatAction = z.infer<typeof combatActionSchema>;
+export type CombatMessage = z.infer<typeof combatMessageSchema>;
+export type RollInitiativeMessage = z.infer<typeof rollInitiativeMessageSchema>;
 export type TableState = z.infer<typeof tableStateSchema>;
 export type HealthStatus = z.infer<typeof healthStatusSchema>;
 export type PlayerTokenHealth = z.infer<typeof playerTokenHealthSchema>;
