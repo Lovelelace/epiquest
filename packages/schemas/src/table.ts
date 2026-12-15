@@ -1,4 +1,4 @@
-import { AREA_SHAPES, MAX_EXPRESSION_LENGTH } from "@epiquest/rules";
+import { ABILITIES, AREA_SHAPES, MAX_EXPRESSION_LENGTH } from "@epiquest/rules";
 import { z } from "zod";
 import { diceGroupRollSchema } from "./dice-rolls.js";
 
@@ -76,6 +76,17 @@ export const hitPointsSchema = z
     path: ["current"],
   });
 
+/** Saving throw bonus per ability ("dex": +2). Bounded well beyond any SRD creature. */
+const saveBonusSchema = z.int().min(-20).max(30);
+export const tokenSavesSchema = z.strictObject({
+  str: saveBonusSchema,
+  dex: saveBonusSchema,
+  con: saveBonusSchema,
+  int: saveBonusSchema,
+  wis: saveBonusSchema,
+  cha: saveBonusSchema,
+});
+
 /** The SRD 5.1 conditions a token can be under. */
 export const TABLE_CONDITIONS = [
   "blinded",
@@ -128,6 +139,8 @@ export const tableTokenSchema = z.strictObject({
   armorClass: z.int().min(0).max(50).nullable().default(null),
   /** Attacks this token can make. GM only. */
   attacks: z.array(tokenAttackSchema).max(MAX_TOKEN_ATTACKS).default([]),
+  /** Saving throw bonuses, from the sheet or the stat block. `null`: unknown, the GM decides. */
+  saves: tokenSavesSchema.nullable().default(null),
   /** Conditions the token is under. Players see those of the tokens they can see. */
   conditions: z.array(tableConditionSchema).max(TABLE_CONDITIONS.length).default([]),
 });
@@ -315,6 +328,7 @@ export const TABLE_EVENTS = {
   setCondition: "table:set-condition",
   chat: "table:chat",
   placeTemplate: "table:place-template",
+  save: "table:save",
   removeTemplate: "table:remove-template",
   attack: "table:attack",
   removeToken: "table:remove-token",
@@ -434,6 +448,50 @@ export const attackOutcomeSchema = z.strictObject({
   targetArmorClass: z.int().nullable(),
 });
 
+/** Tokens one saving throw can cover: a Fireball on a crowd. */
+export const MAX_SAVE_TARGETS = 50;
+
+/**
+ * Client (GM) → server: the listed tokens make a saving throw against a DC (a Fireball, a trap).
+ * The damage, if any, is rolled once for all of them (5e rules).
+ */
+export const saveMessageSchema = z.strictObject({
+  campaignId: campaignIdSchema,
+  label: z.string().trim().min(1).max(NAME_MAX_LENGTH),
+  tokenIds: z
+    .array(tokenIdSchema)
+    .min(1)
+    .max(MAX_SAVE_TARGETS)
+    .refine((ids) => new Set(ids).size === ids.length, "Each token once"),
+  ability: z.enum(ABILITIES),
+  dc: z.int().min(1).max(40),
+  /** Damage on a failed save (`8d6`), or `null` for a save without damage. */
+  damage: z.string().trim().min(1).max(MAX_EXPRESSION_LENGTH).nullable(),
+  damageType: z.string().trim().max(40).default(""),
+  /** On a success: half the damage (Fireball) or none. */
+  onSuccess: z.enum(["half", "none"]),
+  applyDamage: z.boolean(),
+  visibility: tableRollVisibilitySchema,
+});
+
+/** One token's saving throw, returned to the GM. */
+export const saveResultSchema = z.strictObject({
+  tokenId: tokenIdSchema,
+  total: z.int(),
+  isSuccess: z.boolean(),
+  /** Damage the token takes (after halving), `null` without damage. */
+  damage: z.int().min(0).nullable(),
+  /** Hit points actually taken, when the damage was applied. */
+  damageApplied: z.int().min(0).nullable(),
+  /** `false` when the token's bonus was unknown and counted as +0. */
+  isBonusKnown: z.boolean(),
+});
+
+export const saveOutcomeSchema = z.strictObject({
+  damageRoll: tableRollSchema.nullable(),
+  results: z.array(saveResultSchema),
+});
+
 /** Client (GM) → server: draw an area of effect on the map. The server gives it its id. */
 export const placeTemplateMessageSchema = z.strictObject({
   campaignId: campaignIdSchema,
@@ -549,6 +607,8 @@ export const tableAckSchema = z.discriminatedUnion("ok", [
     templateId: z.uuid().optional(),
     /** For an attack: what happened. */
     attack: attackOutcomeSchema.optional(),
+    /** For a saving throw: each token's result. */
+    save: saveOutcomeSchema.optional(),
   }),
   z.strictObject({ ok: z.literal(false), error: tableErrorSchema }),
 ]);
@@ -566,6 +626,10 @@ export type TableToken = z.infer<typeof tableTokenSchema>;
 export type TableRollVisibility = z.infer<typeof tableRollVisibilitySchema>;
 export type TableRoll = z.infer<typeof tableRollSchema>;
 export type TableRollAuthor = z.infer<typeof tableRollAuthorSchema>;
+export type TokenSaves = z.infer<typeof tokenSavesSchema>;
+export type SaveMessage = z.infer<typeof saveMessageSchema>;
+export type SaveResult = z.infer<typeof saveResultSchema>;
+export type SaveOutcome = z.infer<typeof saveOutcomeSchema>;
 export type TableTemplate = z.infer<typeof tableTemplateSchema>;
 export type PlayerTemplate = z.infer<typeof playerTemplateSchema>;
 export type PlaceTemplateMessage = z.infer<typeof placeTemplateMessageSchema>;

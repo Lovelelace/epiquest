@@ -1,4 +1,44 @@
-import { MAX_TOKEN_ATTACKS, type TokenAttack } from "@epiquest/schemas";
+import { abilityModifier, ABILITIES, type Ability } from "@epiquest/rules";
+import { MAX_TOKEN_ATTACKS, type TokenAttack, type TokenSaves } from "@epiquest/schemas";
+
+const SCORE_FIELDS: Record<Ability, string> = {
+  str: "strength",
+  dex: "dexterity",
+  con: "constitution",
+  int: "intelligence",
+  wis: "wisdom",
+  cha: "charisma",
+};
+
+/**
+ * The saving throw bonuses of an SRD monster: its "Saving Throw: DEX" proficiencies when the stat
+ * block lists them, the ability modifier otherwise.
+ */
+export function monsterSaves(data: Record<string, unknown>): TokenSaves {
+  const proficient = new Map<string, number>();
+  for (const entry of Array.isArray(data.proficiencies) ? data.proficiencies : []) {
+    const { value, proficiency } = (entry ?? {}) as {
+      value?: unknown;
+      proficiency?: { index?: unknown };
+    };
+    const index = proficiency?.index;
+    if (
+      typeof value === "number" &&
+      typeof index === "string" &&
+      index.startsWith("saving-throw-")
+    ) {
+      proficient.set(index.slice("saving-throw-".length), value);
+    }
+  }
+  const saves = {} as TokenSaves;
+  for (const ability of ABILITIES) {
+    const score = data[SCORE_FIELDS[ability]];
+    const bonus =
+      proficient.get(ability) ?? abilityModifier(typeof score === "number" ? score : 10);
+    saves[ability] = Math.max(-20, Math.min(30, bonus));
+  }
+  return saves;
+}
 
 interface SrdDamage {
   damage_dice?: unknown;

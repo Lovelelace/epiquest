@@ -13,7 +13,7 @@ import { formatChallenge } from "@/features/bestiary";
 import { useEncounters } from "@/features/encounters";
 import { getSrdEntry, searchSrd, type SrdSummary } from "@/shared/lib/srd";
 import { describePosition } from "../labels";
-import { monsterAttacks } from "../monster-attacks";
+import { monsterAttacks, monsterSaves } from "../monster-attacks";
 import { freeCellsNear, numberedNames } from "../placement";
 import type { SendAction } from "./GmControls";
 
@@ -106,6 +106,7 @@ export function GmBestiaryPanel({
             characterId: null,
             armorClass: Math.max(0, Math.min(50, monster.armorClass)),
             attacks: monsterAttacks(monster.data),
+            saves: monsterSaves(monster.data),
             conditions: [],
           });
         }

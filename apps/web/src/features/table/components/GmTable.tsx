@@ -20,6 +20,7 @@ import { GmAddCharacter } from "./GmAddCharacter";
 import { aimAreaDraft, GmAreaPanel, initialAreaDraft, type AreaDraft } from "./GmAreaPanel";
 import { GmAttackPanel } from "./GmAttackPanel";
 import { GmBestiaryPanel } from "./GmBestiaryPanel";
+import { GmSavePanel } from "./GmSavePanel";
 import { GmCombatPanel } from "./GmCombatPanel";
 import { GmMapControls, GmTokenControls, type SendAction } from "./GmControls";
 import { DiceTrayPanel, useDiceTray } from "./DiceTrayPanel";
@@ -311,6 +312,7 @@ export function GmTable({
                         onDraftChange={setAreaDraft}
                       />
                     )}
+                    <GmSavePanel state={state} send={send} />
                     <GmCombatPanel state={state} send={send} />
                   </>
                 ),

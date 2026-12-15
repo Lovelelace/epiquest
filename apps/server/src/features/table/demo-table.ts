@@ -56,6 +56,8 @@ export function createDemoTableState(): TableState {
         hitPoints: { current: 12, maximum: 12 },
         armorClass: 15,
         initiativeBonus: 3,
+        // SRD ability scores, plus proficiency where the class or stat block gives it.
+        saves: { str: 0, dex: 5, con: 1, int: 2, wis: 1, cha: 0 },
         attacks: [
           { name: "Shortbow", attackBonus: 5, damage: "1d6 + 3", damageType: "piercing" },
           { name: "Shortsword", attackBonus: 5, damage: "1d6 + 3", damageType: "piercing" },
@@ -70,6 +72,8 @@ export function createDemoTableState(): TableState {
         hitPoints: { current: 14, maximum: 14 },
         armorClass: 18,
         initiativeBonus: 0,
+        // SRD ability scores, plus proficiency where the class or stat block gives it.
+        saves: { str: 5, dex: 0, con: 4, int: -1, wis: 1, cha: 0 },
         attacks: [
           { name: "Warhammer", attackBonus: 5, damage: "1d8 + 3", damageType: "bludgeoning" },
         ],
@@ -84,6 +88,8 @@ export function createDemoTableState(): TableState {
         monster: "goblin",
         armorClass: 15,
         initiativeBonus: 2,
+        // SRD ability scores, plus proficiency where the class or stat block gives it.
+        saves: { str: -1, dex: 2, con: 0, int: 0, wis: -1, cha: -1 },
         attacks: [
           { name: "Scimitar", attackBonus: 4, damage: "1d6 + 2", damageType: "slashing" },
           { name: "Shortbow", attackBonus: 4, damage: "1d6 + 2", damageType: "piercing" },
@@ -100,6 +106,8 @@ export function createDemoTableState(): TableState {
         monster: null,
         armorClass: 17,
         initiativeBonus: 2,
+        // SRD ability scores, plus proficiency where the class or stat block gives it.
+        saves: { str: 0, dex: 2, con: 0, int: 0, wis: -1, cha: 0 },
         attacks: [
           { name: "Scimitar", attackBonus: 4, damage: "1d6 + 2", damageType: "slashing" },
           { name: "Javelin", attackBonus: 2, damage: "1d6", damageType: "piercing" },
@@ -116,6 +124,8 @@ export function createDemoTableState(): TableState {
         monster: "wolf",
         armorClass: 13,
         initiativeBonus: 2,
+        // SRD ability scores, plus proficiency where the class or stat block gives it.
+        saves: { str: 1, dex: 2, con: 1, int: -4, wis: 1, cha: -2 },
         attacks: [{ name: "Bite", attackBonus: 4, damage: "2d4 + 2", damageType: "piercing" }],
       },
       {

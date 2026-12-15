@@ -97,6 +97,19 @@ describe("ChatLog", () => {
     ]);
   });
 
+  it("shows the latest of rolls made in the same instant first", () => {
+    const first = {
+      ...playerView.rolls[0]!,
+      id: "r1",
+      label: "Attack",
+      rolledAt: "2026-12-15T10:00:00.000Z",
+    };
+    const second = { ...first, id: "r2", label: "Damage" };
+    render(<ChatLog messages={[]} rolls={[first, second]} />);
+    const items = within(screen.getByRole("list")).getAllByRole("listitem");
+    expect(items.map((item) => item.textContent?.includes("Damage"))).toEqual([true, false]);
+  });
+
   it("announces new messages to players", () => {
     const next = { ...playerView, chat: [{ ...message, speaker: "Goblin Boss", text: "Leave!" }] };
     expect(describeChanges(playerView, next)).toEqual(["Goblin Boss says: Leave!"]);

@@ -26,6 +26,7 @@ const goblin = {
   characterId: null,
   armorClass: 15,
   attacks: [{ name: "Scimitar", attackBonus: 4, damage: "1d6 + 2", damageType: "slashing" }],
+  saves: { str: -1, dex: 2, con: 0, int: 0, wis: -1, cha: -1 },
   conditions: ["prone"],
 };
 
@@ -55,12 +56,14 @@ describe("tableTokenSchema", () => {
     delete older.characterId;
     delete older.armorClass;
     delete older.attacks;
+    delete older.saves;
     expect(tableTokenSchema.parse(older)).toMatchObject({
       monster: null,
       initiativeBonus: 0,
       characterId: null,
       armorClass: null,
       attacks: [],
+      saves: null,
     });
   });
 

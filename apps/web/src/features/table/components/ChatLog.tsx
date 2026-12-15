@@ -7,8 +7,8 @@ export type ChatLogMessage = PlayerChatMessage & {
 export type ChatLogRoll = PlayerRoll & { isSecret?: boolean };
 
 type Entry =
-  | { type: "message"; at: string; message: ChatLogMessage }
-  | { type: "roll"; at: string; roll: ChatLogRoll };
+  | { type: "message"; at: string; index: number; message: ChatLogMessage }
+  | { type: "roll"; at: string; index: number; roll: ChatLogRoll };
 
 const TIME = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
 
@@ -20,10 +20,16 @@ export function ChatLog({
   messages: readonly ChatLogMessage[];
   rolls: readonly ChatLogRoll[];
 }) {
+  // Newest first; entries of the same instant (an attack and its damage) keep their order, reversed.
   const entries: Entry[] = [
-    ...messages.map((message) => ({ type: "message" as const, at: message.sentAt, message })),
-    ...rolls.map((roll) => ({ type: "roll" as const, at: roll.rolledAt, roll })),
-  ].sort((a, b) => b.at.localeCompare(a.at));
+    ...messages.map((message, index) => ({
+      type: "message" as const,
+      at: message.sentAt,
+      index,
+      message,
+    })),
+    ...rolls.map((roll, index) => ({ type: "roll" as const, at: roll.rolledAt, index, roll })),
+  ].sort((a, b) => b.at.localeCompare(a.at) || b.index - a.index);
 
   if (entries.length === 0) return <p>No messages or rolls yet.</p>;
   return (

@@ -73,6 +73,24 @@ it, like the caster. Players see the areas on the map and, in their "Tokens" tab
 the tokens inside; their screen reader announces each area drawn or erased. "Erase" removes an
 area. The map shows up to 20 areas at once.
 
+## Saving throws
+
+Below the areas, "Saving throw" makes several tokens save at once, like a Fireball:
+
+1. **Who saves**: check the tokens, or pick an area in "Take the targets from an area" to check
+   everyone standing in it.
+2. **Ability** and **DC** (the Difficulty Class: the spell's save DC, a trap's DC…).
+3. **Damage on a failure** (dice such as `8d6`, or empty for a save without damage) and its type.
+4. **On a success**: half damage (most spells) or none.
+5. **"Roll the saving throws"**: the server rolls a d20 plus each token's bonus against the DC, a
+   total equal to or higher than the DC succeeds. The damage is rolled **once for everyone**, as
+   the rules say, then taken from the hit points with "Apply the damage".
+
+The panel lists each result ("Goblin Scout: 9, failure, 38 fire damage (0 / 7 HP)."), and every
+roll goes to the log; the save of a hidden token stays secret. Tokens get their bonuses from the
+character sheet, from the SRD stat block when placed from the bestiary, or from the demo data. A
+token without known bonuses rolls with +0, and the panel says so.
+
 ## Attacking
 
 At the top of the "Combat" tab, "Attack" makes one token attack another, like an attack card on

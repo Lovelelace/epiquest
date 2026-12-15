@@ -395,6 +395,7 @@ describe("TableGateway: characters and attacks", () => {
                 attacks: [
                   { name: "Mace", attackBonus: 4, damage: "1d6 + 2", damageType: "bludgeoning" },
                 ],
+                saves: { str: 1, dex: 0, con: 2, int: 0, wis: 5, cha: 3 },
               }
             : null,
         ),
@@ -472,6 +473,31 @@ describe("TableGateway: characters and attacks", () => {
     const labels = view.rolls.map((roll) => roll.label);
     expect(labels[0]).toMatch(/^Mira attacks Goblin Scout: Mace \((hit|miss|critical hit)\)$/);
     expect(labels).toHaveLength((ack as { attack: { isHit: boolean } }).attack.isHit ? 2 : 1);
+  });
+
+  it("resolves a group saving throw on the server and shares the public rolls", async () => {
+    const playerUpdate = playerViewAtRevision(player, 1);
+    const ack = await emitWithAck(gm, TABLE_EVENTS.save, {
+      campaignId,
+      label: "Fireball",
+      tokenIds: [tokenNamed("Lyra").id, GOBLIN.id, CHIEF.id],
+      ability: "dex",
+      dc: 15,
+      damage: "8d6",
+      damageType: "fire",
+      onSuccess: "half",
+      applyDamage: true,
+      visibility: "public",
+    });
+    expect(ack).toMatchObject({ ok: true, save: { results: expect.any(Array) } });
+    const view = await playerUpdate;
+    const labels = view.rolls.map((roll) => roll.label);
+    expect(labels).toContain("Fireball: damage (fire)");
+    expect(labels.some((label) => label.startsWith("Goblin Scout: Dexterity save, DC 15"))).toBe(
+      true,
+    );
+    // The hidden boss's save stays with the GM.
+    expect(JSON.stringify(view)).not.toContain("Goblin Boss");
   });
 
   it("refuses an attack from a player", async () => {

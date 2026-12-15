@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { monsterAttacks } from "./monster-attacks";
+import { monsterAttacks, monsterSaves } from "./monster-attacks";
 
 describe("monsterAttacks", () => {
   it("keeps the actions with an attack bonus and damage dice", () => {
@@ -31,5 +31,25 @@ describe("monsterAttacks", () => {
 
   it("copes with a monster without actions", () => {
     expect(monsterAttacks({})).toEqual([]);
+  });
+});
+
+describe("monsterSaves", () => {
+  it("takes the proficient saves from the stat block and the modifiers otherwise", () => {
+    expect(
+      monsterSaves({
+        strength: 27,
+        dexterity: 10,
+        constitution: 25,
+        intelligence: 16,
+        wisdom: 13,
+        charisma: 21,
+        proficiencies: [
+          { value: 6, proficiency: { index: "saving-throw-dex" } },
+          { value: 13, proficiency: { index: "saving-throw-con" } },
+          { value: 4, proficiency: { index: "skill-perception" } },
+        ],
+      }),
+    ).toEqual({ str: 8, dex: 6, con: 13, int: 3, wis: 1, cha: 5 });
   });
 });

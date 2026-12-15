@@ -10,6 +10,8 @@ import {
   setConditionMessageSchema,
   chatMessageSchema,
   placeTemplateMessageSchema,
+  saveMessageSchema,
+  type SaveOutcome,
   removeTemplateMessageSchema,
   rollInitiativeMessageSchema,
   moveTokenMessageSchema,
@@ -44,6 +46,7 @@ import type { DefaultEventsMap, Server, Socket } from "socket.io";
 import { CAMPAIGN_MEMBERSHIP, type CampaignMembership } from "./campaign-membership.js";
 import { CHARACTER_SHEETS, type CharacterSheets } from "./character-sheets.js";
 import { resolveAttack } from "./table-attacks.js";
+import { resolveSave } from "./table-saves.js";
 import { DICE_ROLLER, type DiceRoller } from "./dice-roller.js";
 import { projectForPlayers } from "./project-for-players.js";
 import {
@@ -215,6 +218,7 @@ export class TableGateway implements OnGatewayConnection<TableSocket> {
           armorClass: sheet.armorClass,
           attacks: sheet.attacks,
           conditions: [],
+          saves: sheet.saves,
         },
       ]),
     );
@@ -245,6 +249,22 @@ export class TableGateway implements OnGatewayConnection<TableSocket> {
       },
     );
     return ack.ok && outcome !== undefined ? { ok: true, attack: outcome } : ack;
+  }
+
+  @SubscribeMessage(TABLE_EVENTS.save)
+  save(@ConnectedSocket() client: TableSocket, @MessageBody() body: unknown): TableAck {
+    let outcome: SaveOutcome | undefined;
+    const ack = this.runAction(client, body, saveMessageSchema, "gm", (state, message, userId) => {
+      const result = resolveSave(state, message, {
+        roll: (expression) => this.diceRoller.roll(expression),
+        newId: randomUUID,
+        author: { id: userId, name: this.membership.nameOf(userId, message.campaignId) ?? userId },
+        now: () => new Date().toISOString(),
+      });
+      outcome = result.outcome;
+      return result;
+    });
+    return ack.ok && outcome !== undefined ? { ok: true, save: outcome } : ack;
   }
 
   @SubscribeMessage(TABLE_EVENTS.placeTemplate)

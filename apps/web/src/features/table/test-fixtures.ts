@@ -81,6 +81,7 @@ export const gmState: TableState = {
       characterId: null,
       armorClass: 14,
       attacks: [{ name: "Shortsword", attackBonus: 5, damage: "1d6 + 3", damageType: "piercing" }],
+      saves: { str: 0, dex: 3, con: 1, int: 0, wis: 0, cha: -1 },
       conditions: [],
     },
     {
@@ -96,6 +97,7 @@ export const gmState: TableState = {
       characterId: null,
       armorClass: 14,
       attacks: [{ name: "Shortsword", attackBonus: 5, damage: "1d6 + 3", damageType: "piercing" }],
+      saves: { str: 0, dex: 3, con: 1, int: 0, wis: 0, cha: -1 },
       conditions: [],
     },
   ],
