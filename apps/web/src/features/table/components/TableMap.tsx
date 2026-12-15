@@ -43,6 +43,7 @@ export function TableMap({
   tokens,
   fog,
   selectedTokenId = null,
+  fitsViewport = false,
   onCellActivate,
 }: {
   map: TableMapData;
@@ -50,6 +51,8 @@ export function TableMap({
   tokens: readonly MapToken[];
   fog: "opaque" | "translucent";
   selectedTokenId?: string | null;
+  /** In the table layout: the map grows to the height of the screen, keeping square cells. */
+  fitsViewport?: boolean;
   /** Mouse shortcut (GM view). Always backed by a keyboard control (A11Y-05). */
   onCellActivate?: (cell: GridPosition, activation: CellActivation) => void;
 }) {
@@ -66,10 +69,19 @@ export function TableMap({
   }));
 
   return (
-    <figure className="w-full">
+    <figure
+      className="w-full"
+      style={
+        fitsViewport
+          ? {
+              maxWidth: `calc((100dvh - var(--table-menu-height) - 9rem) * ${map.columns / map.rows})`,
+            }
+          : undefined
+      }
+    >
       <div
         aria-hidden="true"
-        className="grid w-full max-w-3xl border border-slate-700"
+        className={`grid w-full border border-slate-700 ${fitsViewport ? "" : "max-w-3xl"}`}
         style={{ gridTemplateColumns: `repeat(${map.columns}, minmax(0, 1fr))` }}
       >
         {cells.map((cell) => {
@@ -112,9 +124,9 @@ export function TableMap({
           );
         })}
       </div>
-      <figcaption className="mt-2 text-sm text-slate-700">
-        Map &quot;{map.name}&quot;, {map.columns} columns by {map.rows} rows. The token table below
-        gives the details.
+      <figcaption className="mt-2 text-sm">
+        Map &quot;{map.name}&quot;, {map.columns} columns by {map.rows} rows. The token table gives
+        the details.
       </figcaption>
     </figure>
   );

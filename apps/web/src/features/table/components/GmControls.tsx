@@ -19,22 +19,34 @@ const FIELD = "rounded border border-slate-500 px-2 py-1";
 const BUTTON =
   "min-h-6 rounded border-2 border-slate-900 bg-white px-3 py-1 font-medium hover:bg-slate-100";
 
-/**
- * GM controls. The client sends intents; the server validates, applies and broadcasts them
- * (ARCH-12). Everything works from the keyboard (A11Y-05): the arrow keys move the selected token
- * when a move button has focus.
- */
-export function GmControls({ state, send }: { state: TableState; send: SendAction }) {
-  const ids = useId();
-  const [selectedId, setSelectedId] = useState(state.tokens[0]?.id ?? "");
+/** Sends an intent and keeps the outcome as a sentence, announced in a status region. */
+function useGmAction(send: SendAction, campaignId: string) {
   const [feedback, setFeedback] = useState("");
-  const selected = state.tokens.find((token) => token.id === selectedId) ?? state.tokens[0];
-  const campaignId = state.campaignId;
-
   async function run(event: string, payload: object, success: string): Promise<void> {
     const ack = await send(event, { campaignId, ...payload });
     setFeedback(ack.ok ? success : `Refused: ${ack.error.message}`);
   }
+  return { feedback, setFeedback, run };
+}
+
+function Feedback({ text }: { text: string }) {
+  return (
+    <p role="status" className="min-h-6 font-medium">
+      {text}
+    </p>
+  );
+}
+
+/**
+ * GM controls for tokens: selection, visibility, moves and hit points. The client sends intents;
+ * the server validates, applies and broadcasts them (ARCH-12). Everything works from the keyboard
+ * (A11Y-05): the arrow keys move the selected token when a move button has focus.
+ */
+export function GmTokenControls({ state, send }: { state: TableState; send: SendAction }) {
+  const ids = useId();
+  const [selectedId, setSelectedId] = useState(state.tokens[0]?.id ?? "");
+  const { feedback, run } = useGmAction(send, state.campaignId);
+  const selected = state.tokens.find((token) => token.id === selectedId) ?? state.tokens[0];
 
   function move(delta: { column: number; row: number }): void {
     if (selected === undefined) return;
@@ -67,53 +79,14 @@ export function GmControls({ state, send }: { state: TableState; send: SendActio
     );
   }
 
-  function onFog(form: HTMLFormElement | null, isRevealed: boolean): void {
-    if (form === null || !form.reportValidity()) return;
-    const data = new FormData(form);
-    const cells = rectangle(
-      { column: Number(data.get("fromColumn")) - 1, row: Number(data.get("fromRow")) - 1 },
-      { column: Number(data.get("toColumn")) - 1, row: Number(data.get("toRow")) - 1 },
-    );
-    void run(
-      TABLE_EVENTS.setFog,
-      { cells, isRevealed },
-      `${cells.length} cells ${isRevealed ? "revealed" : "covered"}.`,
-    );
-  }
-
-  function onWalls(form: HTMLFormElement | null, isPresent: boolean): void {
-    if (form === null || !form.reportValidity()) return;
-    const data = new FormData(form);
-    const side = data.get("side") as CellSide;
-    const cells = rectangle(
-      { column: Number(data.get("wallFromColumn")) - 1, row: Number(data.get("wallFromRow")) - 1 },
-      { column: Number(data.get("wallToColumn")) - 1, row: Number(data.get("wallToRow")) - 1 },
-    );
-    // Sides on the outer edge are ignored: the map border is already closed (ADR 0004).
-    const walls = cells
-      .map((cell) => wallOnSide(cell, side))
-      .filter((wall) => isInteriorWall(wall, state.map));
-    if (walls.length === 0) {
-      setFeedback("No walls to change: this side of the area is the outer edge of the map.");
-      return;
-    }
-    void run(
-      TABLE_EVENTS.setWalls,
-      { walls, isPresent },
-      `${walls.length} ${walls.length > 1 ? "walls" : "wall"} ${isPresent ? "placed" : "removed"}.`,
-    );
-  }
-
   if (selected === undefined) return <p>No tokens on the map.</p>;
 
   return (
     <section aria-labelledby={`${ids}-title`} className="space-y-4">
-      <h2 id={`${ids}-title`} className="text-xl font-semibold">
-        GM controls
+      <h2 id={`${ids}-title`} className="text-lg font-semibold">
+        Token controls
       </h2>
-      <p role="status" className="min-h-6 font-medium">
-        {feedback}
-      </p>
+      <Feedback text={feedback} />
 
       <div className="flex flex-wrap items-end gap-4">
         <label className="flex flex-col gap-1">
@@ -181,7 +154,61 @@ export function GmControls({ state, send }: { state: TableState; send: SendActio
           </button>
         </form>
       )}
+    </section>
+  );
+}
 
+/**
+ * GM controls for the map, from the keyboard: fog and walls over a rectangular area (A11Y-05).
+ * The tool rail offers the same with a click on the map.
+ */
+export function GmMapControls({ state, send }: { state: TableState; send: SendAction }) {
+  const ids = useId();
+  const { feedback, setFeedback, run } = useGmAction(send, state.campaignId);
+
+  function onFog(form: HTMLFormElement | null, isRevealed: boolean): void {
+    if (form === null || !form.reportValidity()) return;
+    const data = new FormData(form);
+    const cells = rectangle(
+      { column: Number(data.get("fromColumn")) - 1, row: Number(data.get("fromRow")) - 1 },
+      { column: Number(data.get("toColumn")) - 1, row: Number(data.get("toRow")) - 1 },
+    );
+    void run(
+      TABLE_EVENTS.setFog,
+      { cells, isRevealed },
+      `${cells.length} cells ${isRevealed ? "revealed" : "covered"}.`,
+    );
+  }
+
+  function onWalls(form: HTMLFormElement | null, isPresent: boolean): void {
+    if (form === null || !form.reportValidity()) return;
+    const data = new FormData(form);
+    const side = data.get("side") as CellSide;
+    const cells = rectangle(
+      { column: Number(data.get("wallFromColumn")) - 1, row: Number(data.get("wallFromRow")) - 1 },
+      { column: Number(data.get("wallToColumn")) - 1, row: Number(data.get("wallToRow")) - 1 },
+    );
+    // Sides on the outer edge are ignored: the map border is already closed (ADR 0004).
+    const walls = cells
+      .map((cell) => wallOnSide(cell, side))
+      .filter((wall) => isInteriorWall(wall, state.map));
+    if (walls.length === 0) {
+      setFeedback("No walls to change: this side of the area is the outer edge of the map.");
+      return;
+    }
+    void run(
+      TABLE_EVENTS.setWalls,
+      { walls, isPresent },
+      `${walls.length} ${walls.length > 1 ? "walls" : "wall"} ${isPresent ? "placed" : "removed"}.`,
+    );
+  }
+
+  return (
+    <section aria-labelledby={`${ids}-title`} className="space-y-4">
+      <h2 id={`${ids}-title`} className="text-lg font-semibold">
+        Map controls
+      </h2>
+      <Feedback text={feedback} />
       <form
         onSubmit={(event) => {
           event.preventDefault();

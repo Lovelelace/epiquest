@@ -8,17 +8,16 @@ still in the fog stays secret.
 
 ## With the mouse
 
-1. Above the map, in "A click on the map", choose "Places or removes the wall on the nearest
-   side".
+1. In the tool rail on the left of the map, choose "Walls".
 2. Click in a cell, near the edge where you want the wall. A click near the right edge places
    the wall on the right side of the cell.
 3. Click again at the same spot to remove the wall.
 
-Go back to "Reveals or covers the cell" to manage the fog by clicking.
+Go back to the "Fog" tool to reveal or cover cells by clicking.
 
 ## With the keyboard
 
-In the GM controls, the "Walls" form places a line of walls at once:
+In the panel on the right, open the "Map" tab: its "Walls" form places a line of walls at once:
 
 1. Enter the start cell and the end cell (columns and rows counted from 1).
 2. Choose the side of the cells: top, bottom, left or right.
@@ -27,7 +26,7 @@ In the GM controls, the "Walls" form places a line of walls at once:
 Example: from column 3, row 2 to column 3, row 6, right side, builds a five-cell vertical wall
 to the right of column 3.
 
-The result is announced to screen readers. The "Walls" list, under the tokens table, describes
+The result is announced to screen readers. The "Walls" list, in the same "Map" tab, describes
 each wall in text.
 
 ## Moving a token near a wall

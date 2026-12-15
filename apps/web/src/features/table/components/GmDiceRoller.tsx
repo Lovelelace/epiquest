@@ -1,52 +1,77 @@
 "use client";
 
 import type { TableRollVisibility } from "@epiquest/schemas";
-import { useId, useMemo, useState } from "react";
-import { DiceRoller } from "@/features/dice";
-import { rollAtTable } from "../table-roll";
-import type { SendAction } from "./GmControls";
+import { useId, type Ref } from "react";
+
+export const VISIBILITY_NOTES: Record<TableRollVisibility, string> = {
+  public: "Public: players see the result",
+  gm: "Secret: GM only",
+};
 
 /**
- * GM dice roller: the 3D tray from `/dice`, wired to the table. The GM chooses whether the roll is
- * public (broadcast to players) or secret (kept to themselves).
+ * GM rolls, in the sidebar: the GM chooses whether the roll is public (broadcast to players) or
+ * secret (kept to themselves), then opens the 3D dice tray over the map.
  */
-export function GmDiceRoller({ campaignId, send }: { campaignId: string; send: SendAction }) {
+export function GmDiceRoller({
+  visibility,
+  onVisibilityChange,
+  isTrayOpen,
+  onToggleTray,
+  toggleRef,
+}: {
+  visibility: TableRollVisibility;
+  onVisibilityChange: (visibility: TableRollVisibility) => void;
+  isTrayOpen: boolean;
+  onToggleTray: () => void;
+  /** The toggle gets focus back when the tray closes. */
+  toggleRef: Ref<HTMLButtonElement>;
+}) {
   const id = useId();
-  const [visibility, setVisibility] = useState<TableRollVisibility>("public");
-  const roll = useMemo(
-    () => rollAtTable(send, campaignId, visibility),
-    [send, campaignId, visibility],
-  );
-
   return (
     <section aria-labelledby={`${id}-title`} className="space-y-3">
-      <h2 id={`${id}-title`} className="text-xl font-semibold">
+      <h2 id={`${id}-title`} className="text-lg font-semibold">
         Roll the dice
       </h2>
-      <fieldset className="flex flex-wrap items-center gap-4">
+      <fieldset className="flex flex-wrap items-center gap-x-4">
         <legend className="sr-only">Roll visibility</legend>
-        {(
-          [
-            ["public", "Public: players see the result"],
-            ["gm", "Secret: GM only"],
-          ] as const
-        ).map(([value, label]) => (
+        {(["public", "gm"] as const).map((value) => (
           <label key={value} className="flex min-h-11 items-center gap-2">
             <input
               type="radio"
               name={`${id}-visibility`}
               value={value}
               checked={visibility === value}
-              onChange={() => setVisibility(value)}
+              onChange={() => onVisibilityChange(value)}
               className="h-5 w-5"
             />
-            {label}
+            {VISIBILITY_NOTES[value]}
           </label>
         ))}
       </fieldset>
-      <div className="h-[680px] overflow-hidden rounded-2xl">
-        <DiceRoller roll={roll} />
-      </div>
+      <TrayToggle isOpen={isTrayOpen} onToggle={onToggleTray} toggleRef={toggleRef} />
     </section>
+  );
+}
+
+/** Opens or closes the dice tray laid over the map. */
+export function TrayToggle({
+  isOpen,
+  onToggle,
+  toggleRef,
+}: {
+  isOpen: boolean;
+  onToggle: () => void;
+  toggleRef: Ref<HTMLButtonElement>;
+}) {
+  return (
+    <button
+      ref={toggleRef}
+      type="button"
+      aria-expanded={isOpen}
+      onClick={onToggle}
+      className="min-h-11 rounded-xl bg-amber-400 px-5 font-serif text-lg font-bold text-stone-900 hover:bg-amber-300"
+    >
+      {isOpen ? "Close the dice tray" : "Open the dice tray"}
+    </button>
   );
 }

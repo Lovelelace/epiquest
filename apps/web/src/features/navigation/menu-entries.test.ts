@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { ACCOUNT_ENTRIES, isCurrentSection, MENU_ENTRIES, menuEntry } from "./menu-entries";
+import {
+  ACCOUNT_ENTRIES,
+  isCurrentSection,
+  isTablePage,
+  MENU_ENTRIES,
+  menuEntry,
+} from "./menu-entries";
 
 describe("Main menu entries", () => {
   it("have unique URLs", () => {
@@ -24,5 +30,13 @@ describe("isCurrentSection", () => {
     expect(isCurrentSection("/characters", "/characters")).toBe(true);
     expect(isCurrentSection("/characters", "/characters/new")).toBe(true);
     expect(isCurrentSection("/dice", "/dicebox")).toBe(false);
+  });
+
+  it("recognizes the game tables, and only them", () => {
+    expect(isTablePage("/campaigns/demo/gm")).toBe(true);
+    expect(isTablePage("/campaigns/demo/players")).toBe(true);
+    expect(isTablePage("/campaigns/demo")).toBe(false);
+    expect(isTablePage("/games")).toBe(false);
+    expect(isTablePage("/campaigns/demo/gm/extra")).toBe(false);
   });
 });

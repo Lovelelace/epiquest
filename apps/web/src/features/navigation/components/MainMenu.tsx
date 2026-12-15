@@ -4,7 +4,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 import { useAccount } from "@/features/account";
-import { ACCOUNT_ENTRIES, isCurrentSection, MENU_ENTRIES, type MenuEntry } from "../menu-entries";
+import {
+  ACCOUNT_ENTRIES,
+  isCurrentSection,
+  isTablePage,
+  MENU_ENTRIES,
+  type MenuEntry,
+} from "../menu-entries";
 
 function MenuLink({
   entry,
@@ -75,18 +81,25 @@ function AccountLinks({ pathname }: { pathname: string }): React.JSX.Element | n
 const LINK_CLASS =
   "block rounded px-2 py-2 text-slate-100 underline-offset-4 hover:underline xl:inline-block xl:px-1.5 xl:text-sm whitespace-nowrap";
 
-/** Main menu: product sections and account access, shown on every page. */
+/**
+ * Main menu: product sections and account access, shown on every page. On a game table it shrinks
+ * to a slim bar (logo, way back to the games, Menu button) so the map gets the screen; the full
+ * menu stays one click away.
+ */
 export function MainMenu(): React.JSX.Element {
   const pathname = usePathname() ?? "/";
   const [isOpen, setIsOpen] = useState(false);
   const panelId = useId();
+  const isSlim = isTablePage(pathname);
 
   // The collapsed menu closes on every page change.
   useEffect(() => setIsOpen(false), [pathname]);
 
   return (
-    <header className="relative z-40 h-(--main-menu-height) border-b border-slate-800 bg-slate-950 text-slate-50">
-      <div className="mx-auto flex h-full max-w-7xl items-center gap-3 px-4">
+    <header
+      className={`relative z-40 border-b border-slate-800 bg-slate-950 text-slate-50 ${isSlim ? "h-(--table-menu-height)" : "h-(--main-menu-height)"}`}
+    >
+      <div className={`flex h-full items-center gap-3 px-4 ${isSlim ? "" : "mx-auto max-w-7xl"}`}>
         <Link
           href="/"
           aria-current={pathname === "/" ? "page" : undefined}
@@ -94,9 +107,14 @@ export function MainMenu(): React.JSX.Element {
         >
           EpiQuest
         </Link>
+        {isSlim ? (
+          <Link href="/games" className="text-sm text-slate-100 underline underline-offset-4">
+            <span aria-hidden="true">← </span>Back to games
+          </Link>
+        ) : null}
         <button
           type="button"
-          className="ml-auto rounded border border-slate-600 px-3 py-1 xl:hidden"
+          className={`ml-auto rounded border border-slate-600 px-3 py-1 ${isSlim ? "text-sm" : "xl:hidden"}`}
           aria-expanded={isOpen}
           aria-controls={panelId}
           onClick={() => setIsOpen((wasOpen) => !wasOpen)}
@@ -105,7 +123,7 @@ export function MainMenu(): React.JSX.Element {
         </button>
         <div
           id={panelId}
-          className={`${isOpen ? "block" : "hidden"} absolute inset-x-0 top-full border-b border-slate-800 bg-slate-950 p-4 xl:static xl:flex xl:flex-1 xl:items-center xl:border-0 xl:p-0`}
+          className={`${isOpen ? "block" : "hidden"} absolute inset-x-0 top-full border-b border-slate-800 bg-slate-950 p-4 ${isSlim ? "" : "xl:static xl:flex xl:flex-1 xl:items-center xl:border-0 xl:p-0"}`}
         >
           <nav aria-label="Main menu" className="xl:flex-1">
             <ul className="xl:flex xl:gap-0.5">

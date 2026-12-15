@@ -3,21 +3,24 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import axe from "axe-core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { gmState } from "../test-fixtures";
-import { GmControls, rectangle } from "./GmControls";
+import { GmMapControls, GmTokenControls, rectangle } from "./GmControls";
 
 afterEach(cleanup);
 
-function renderControls(reply: TableAck = { ok: true }) {
+function renderControls(
+  reply: TableAck = { ok: true },
+  Controls: typeof GmTokenControls = GmTokenControls,
+) {
   const send = vi.fn<(event: string, payload: unknown) => Promise<TableAck>>(() =>
     Promise.resolve(reply),
   );
-  const view = render(<GmControls state={gmState} send={send} />);
+  const view = render(<Controls state={gmState} send={send} />);
   return { send, ...view };
 }
 
 const LYRA = gmState.tokens[0]!;
 
-describe("GmControls", () => {
+describe("GmTokenControls and GmMapControls", () => {
   it("moves the selected token with the arrow keys", async () => {
     const { send } = renderControls();
     fireEvent.keyDown(screen.getByRole("button", { name: "Right" }), { key: "ArrowRight" });
@@ -30,7 +33,7 @@ describe("GmControls", () => {
   });
 
   it("reveals a rectangular area entered from the keyboard", async () => {
-    const { send } = renderControls();
+    const { send } = renderControls({ ok: true }, GmMapControls);
     fireEvent.change(screen.getByLabelText("To column"), { target: { value: "2" } });
     fireEvent.change(screen.getByLabelText("To row"), { target: { value: "1" } });
     fireEvent.click(screen.getByRole("button", { name: "Reveal area" }));
@@ -46,7 +49,7 @@ describe("GmControls", () => {
   });
 
   it("places walls on one side of each cell of an area entered from the keyboard", async () => {
-    const { send } = renderControls();
+    const { send } = renderControls({ ok: true }, GmMapControls);
     fireEvent.change(screen.getByLabelText("End row"), { target: { value: "2" } });
     fireEvent.change(screen.getByLabelText("Cell side"), { target: { value: "east" } });
     fireEvent.click(screen.getByRole("button", { name: "Place walls" }));
@@ -63,7 +66,7 @@ describe("GmControls", () => {
   });
 
   it("sends nothing for walls on the outer edge of the map, and says so", () => {
-    const { send } = renderControls();
+    const { send } = renderControls({ ok: true }, GmMapControls);
     fireEvent.change(screen.getByLabelText("Cell side"), { target: { value: "west" } });
     fireEvent.click(screen.getByRole("button", { name: "Remove walls" }));
     expect(send).not.toHaveBeenCalled();
@@ -93,11 +96,14 @@ describe("GmControls", () => {
     );
   });
 
-  it("has no automatically detectable accessibility violations", async () => {
-    const { container } = renderControls();
-    const results = await axe.run(container);
-    expect(results.violations).toEqual([]);
-  });
+  it.each([GmTokenControls, GmMapControls])(
+    "%o has no automatically detectable accessibility violations",
+    async (Controls) => {
+      const { container } = renderControls({ ok: true }, Controls);
+      const results = await axe.run(container);
+      expect(results.violations).toEqual([]);
+    },
+  );
 });
 
 describe("rectangle", () => {
