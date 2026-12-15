@@ -30,11 +30,12 @@ describe("PlayerTable", () => {
     expect(screen.getByText("Wall between columns 1 and 2, row 1")).toBeDefined();
   });
 
-  it("offers no control that changes the game besides the chat and the dice roller", () => {
+  it("offers no control that changes the game besides the chat, pings and the dice roller", () => {
     renderView();
     fireEvent.click(screen.getByRole("button", { name: "Open the dice tray" }));
     const rolls = [
       screen.getByRole("form", { name: "Chat" }),
+      screen.getByRole("form", { name: "Point at a cell", hidden: true }),
       screen.getByRole("region", { name: "Roll the dice" }),
       screen.getByRole("region", { name: "Dice tray" }),
     ];

@@ -774,3 +774,58 @@ describe("TableGateway: areas of effect", () => {
     ).toMatchObject({ ok: false, error: { code: "INVALID_MESSAGE" } });
   });
 });
+
+describe("TableGateway: pings", () => {
+  let table: TableTestApp;
+  let gm: Socket;
+  let player: Socket;
+
+  beforeEach(async () => {
+    table = await startTableTestApp();
+    gm = await table.connect(DEMO_USERS.gameMaster);
+    player = await table.connect(DEMO_USERS.firstPlayer);
+    const gmJoined = nextGmState(gm);
+    const playerJoined = nextPlayerView(player);
+    await emitWithAck(gm, TABLE_EVENTS.join, { campaignId, audience: "gm" });
+    await emitWithAck(player, TABLE_EVENTS.join, { campaignId, audience: "players" });
+    await Promise.all([gmJoined, playerJoined]);
+  });
+
+  afterEach(async () => {
+    await table.close();
+  });
+
+  const nextPing = (socket: Socket) =>
+    new Promise<unknown>((resolve) => socket.once(TABLE_EVENTS.pinged, resolve));
+
+  it("shows a player's ping to the GM and the players, without changing the state", async () => {
+    const received = recordMessages(gm);
+    const toGm = nextPing(gm);
+    const toPlayer = nextPing(player);
+    const position = { column: 2, row: 1 };
+    expect(await emitWithAck(player, TABLE_EVENTS.ping, { campaignId, position })).toEqual({
+      ok: true,
+    });
+    for (const ping of await Promise.all([toGm, toPlayer])) {
+      expect(ping).toMatchObject({ position, author: { id: DEMO_USERS.firstPlayer } });
+    }
+    expect(received.map((message) => message.event)).toEqual([TABLE_EVENTS.pinged]);
+  });
+
+  it("refuses a ping off the map, or too soon after the last one", async () => {
+    expect(
+      await emitWithAck(player, TABLE_EVENTS.ping, {
+        campaignId,
+        position: { column: 99, row: 0 },
+      }),
+    ).toMatchObject({ ok: false, error: { code: "OUT_OF_MAP" } });
+    const position = { column: 0, row: 0 };
+    expect(await emitWithAck(player, TABLE_EVENTS.ping, { campaignId, position })).toEqual({
+      ok: true,
+    });
+    expect(await emitWithAck(player, TABLE_EVENTS.ping, { campaignId, position })).toMatchObject({
+      ok: false,
+      error: { code: "TOO_FAST" },
+    });
+  });
+});

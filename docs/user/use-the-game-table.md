@@ -34,6 +34,14 @@ the GM. In the "Tokens" tab, the GM pastes it under "Add a character" and choose
 map": the token goes next to the cell chosen with the "Place" tool, with the sheet's hit points,
 Armor Class, initiative bonus and attacks. The server reads the sheet itself.
 
+## Pointing at a cell (ping)
+
+**Shift+click** a cell: a ring pulses on it for three seconds on every screen at the table, with
+your name ("Look, the lever is here!"). It works in the GM view and the player view, whatever the
+map tool. "Point at a cell with the keyboard", under the map, does the same from a column and a
+row, and screen readers read each ping ("Player 1 points at column 5, row 3."). Pings are not
+saved, and each person can ping twice a second at most.
+
 ## Chat
 
 The "Chat" tab opens on the message box, above the dice roller and one log where messages and

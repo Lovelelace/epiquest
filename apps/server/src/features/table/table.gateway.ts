@@ -11,6 +11,8 @@ import {
   chatMessageSchema,
   placeTemplateMessageSchema,
   saveMessageSchema,
+  pingMessageSchema,
+  type TablePing,
   type SaveOutcome,
   removeTemplateMessageSchema,
   rollInitiativeMessageSchema,
@@ -73,6 +75,8 @@ import { TABLE_STATE_STORE, type TableStateStore } from "./table-state.store.js"
 export interface TableSocketData {
   userId?: string;
   table?: { campaignId: CampaignId; audience: TableAudience };
+  /** Time of this connection's last ping, to keep pings from flooding the table. */
+  lastPingAt?: number;
 }
 
 /** Who can perform an action: the GM only, or any member of the campaign. */
@@ -265,6 +269,41 @@ export class TableGateway implements OnGatewayConnection<TableSocket> {
       return result;
     });
     return ack.ok && outcome !== undefined ? { ok: true, save: outcome } : ack;
+  }
+
+  /**
+   * A ping: someone points at a cell, for the GM and the players. Nothing is stored and the
+   * revision does not change. One ping per connection every `PING_INTERVAL_MS`.
+   */
+  @SubscribeMessage(TABLE_EVENTS.ping)
+  ping(@ConnectedSocket() client: TableSocket, @MessageBody() body: unknown): TableAck {
+    const parsed = pingMessageSchema.safeParse(body);
+    if (!parsed.success) return tableError("INVALID_MESSAGE");
+    const { campaignId, position } = parsed.data;
+    const { table, userId } = client.data;
+    if (table === undefined || userId === undefined || table.campaignId !== campaignId) {
+      return tableError("NOT_JOINED");
+    }
+    if (this.membership.roleOf(userId, campaignId) === null) return tableError("NOT_A_MEMBER");
+    const state = this.store.get(campaignId);
+    if (state === undefined) return tableError("NOT_JOINED");
+    if (position.column >= state.map.columns || position.row >= state.map.rows) {
+      return tableError("OUT_OF_MAP");
+    }
+    const now = Date.now();
+    if (client.data.lastPingAt !== undefined && now - client.data.lastPingAt < PING_INTERVAL_MS) {
+      return tableError("TOO_FAST");
+    }
+    client.data.lastPingAt = now;
+    const ping: TablePing = {
+      id: randomUUID(),
+      position,
+      author: { id: userId, name: this.membership.nameOf(userId, campaignId) ?? userId },
+    };
+    this.server
+      .to([tableRoom(campaignId, "gm"), tableRoom(campaignId, "players")])
+      .emit(TABLE_EVENTS.pinged, ping);
+    return TABLE_OK;
   }
 
   @SubscribeMessage(TABLE_EVENTS.placeTemplate)
@@ -486,6 +525,9 @@ export class TableGateway implements OnGatewayConnection<TableSocket> {
     delete client.data.table;
   }
 }
+
+/** Shortest time between two pings of one connection. */
+const PING_INTERVAL_MS = 500;
 
 /** What players see, without the revision that changes on every action. */
 function visibleContent(view: PlayerTableView): string {

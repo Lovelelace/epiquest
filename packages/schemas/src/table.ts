@@ -329,6 +329,10 @@ export const TABLE_EVENTS = {
   chat: "table:chat",
   placeTemplate: "table:place-template",
   save: "table:save",
+  /** Client → server: point at a cell for the whole table. */
+  ping: "table:ping",
+  /** Server → both rooms: someone points at a cell. Never stored. */
+  pinged: "table:pinged",
   removeTemplate: "table:remove-template",
   attack: "table:attack",
   removeToken: "table:remove-token",
@@ -492,6 +496,19 @@ export const saveOutcomeSchema = z.strictObject({
   results: z.array(saveResultSchema),
 });
 
+/** Client (GM or player) → server: point at a cell for the whole table. */
+export const pingMessageSchema = z.strictObject({
+  campaignId: campaignIdSchema,
+  position: gridPositionSchema,
+});
+
+/** Server → GM and players: who points at which cell. Short-lived, never in the state. */
+export const tablePingSchema = z.strictObject({
+  id: z.uuid(),
+  position: gridPositionSchema,
+  author: tableRollAuthorSchema,
+});
+
 /** Client (GM) → server: draw an area of effect on the map. The server gives it its id. */
 export const placeTemplateMessageSchema = z.strictObject({
   campaignId: campaignIdSchema,
@@ -583,6 +600,7 @@ export const tableErrorCodeSchema = z.enum([
   "COMBAT_NOT_STARTED",
   "TOO_MANY_TOKENS",
   "TOO_MANY_TEMPLATES",
+  "TOO_FAST",
   "TEMPLATE_NOT_FOUND",
   "CHARACTER_NOT_FOUND",
   "NO_SUCH_ATTACK",
@@ -626,6 +644,7 @@ export type TableToken = z.infer<typeof tableTokenSchema>;
 export type TableRollVisibility = z.infer<typeof tableRollVisibilitySchema>;
 export type TableRoll = z.infer<typeof tableRollSchema>;
 export type TableRollAuthor = z.infer<typeof tableRollAuthorSchema>;
+export type TablePing = z.infer<typeof tablePingSchema>;
 export type TokenSaves = z.infer<typeof tokenSavesSchema>;
 export type SaveMessage = z.infer<typeof saveMessageSchema>;
 export type SaveResult = z.infer<typeof saveResultSchema>;

@@ -6,6 +6,7 @@ import {
   type GridPosition,
   type TableRollVisibility,
   type TableState,
+  type TablePing,
 } from "@epiquest/schemas";
 import { useMemo, useState } from "react";
 import { describePosition, describeWall } from "../labels";
@@ -26,6 +27,7 @@ import { GmMapControls, GmTokenControls, type SendAction } from "./GmControls";
 import { DiceTrayPanel, useDiceTray } from "./DiceTrayPanel";
 import { GmDiceRoller, VISIBILITY_NOTES } from "./GmDiceRoller";
 import { GmTokenTable } from "./GmTokenTable";
+import { PingPanel, sendPing } from "./PingPanel";
 import { RulerPanel } from "./RulerPanel";
 import { RulesLookup } from "./RulesLookup";
 import { TableLayout } from "./TableLayout";
@@ -71,12 +73,15 @@ export function GmTable({
   refusal,
   playersViewHref,
   send,
+  pings = [],
 }: {
   state: TableState | null;
   status: ConnectionStatus;
   refusal: string | null;
   playersViewHref: string;
   send: SendAction;
+  /** Pings of the last few seconds. */
+  pings?: readonly TablePing[];
 }) {
   const [clickMode, setClickMode] = useState<ClickMode>("fog");
   const [mapFeedback, setMapFeedback] = useState("");
@@ -92,8 +97,12 @@ export function GmTable({
     [send, campaignId, visibility],
   );
 
-  function onCellActivate(cell: GridPosition, { isRevealed, side }: CellActivation): void {
+  function onCellActivate(cell: GridPosition, { isRevealed, side, isShift }: CellActivation): void {
     if (state === null) return;
+    if (isShift) {
+      void sendPing(send, state.campaignId, cell).then(setMapFeedback);
+      return;
+    }
     if (clickMode === "measure") {
       setRuler((current) => nextRuler(current, cell));
       return;
@@ -246,10 +255,12 @@ export function GmTable({
                   ? [{ ...draft, id: "draft", isHidden: true }]
                   : []),
               ]}
+              pings={pings}
               fitsViewport
               onCellActivate={onCellActivate}
               onTokenDrop={onTokenDrop}
             />
+            <PingPanel campaignId={state.campaignId} map={state.map} pings={pings} send={send} />
             <RulerPanel
               ruler={ruler}
               map={state.map}

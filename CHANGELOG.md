@@ -8,6 +8,7 @@ All notable changes are recorded here. The format follows
 
 ### Added
 
+- Pings on the game table (`table:ping`, `table:pinged`): Shift+click, or a keyboard form, makes a ring pulse on a cell for three seconds on every screen, with the name of who pointed; pings are never stored, limited to two a second per connection, and read out to screen readers.
 - Group saving throws on the game table (`table:save`): tokens carry their saving throw bonuses (from the character sheet, the SRD stat block or the demo data); the GM picks the targets by hand or from an area of effect, the ability, the DC and the damage; the server rolls each save and the damage once for all, full on a failure and half or none on a success, applies it, and logs every roll (secret for hidden tokens).
 - Areas of effect on the game table (`table:place-template`, `table:remove-template`, `areaCells` in the rules): the GM prepares a sphere, cone, cube or line with the "Area" map tool or keyboard fields, previews it with the tokens inside, and draws it for the table or for the GM only; players see it on the map, listed with who is inside, and announced.
 - Table chat (`table:chat`): the "Rolls" tab becomes "Chat", with a message box and one log of messages and rolls; players write to the whole table or whisper to the GM (never sent to the players' room), the GM can speak as a token, and players' screen readers read new messages.

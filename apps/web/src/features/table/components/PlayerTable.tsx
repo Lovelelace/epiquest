@@ -1,6 +1,6 @@
 "use client";
 
-import type { PlayerTableView } from "@epiquest/schemas";
+import type { PlayerTableView, TablePing } from "@epiquest/schemas";
 import type { ConnectionStatus } from "../use-table-connection";
 import { AreaList } from "./AreaList";
 import { ChatComposer } from "./ChatComposer";
@@ -14,6 +14,7 @@ import { DiceTrayPanel, useDiceTray } from "./DiceTrayPanel";
 import { PLAYER_ROLL_NOTE, PlayerDiceRoller } from "./PlayerDiceRoller";
 import { PlayerCombatPanel } from "./PlayerCombatPanel";
 import { PlayerTokenTable } from "./PlayerTokenTable";
+import { PingPanel, sendPing } from "./PingPanel";
 import { RulerPanel } from "./RulerPanel";
 import { RulesLookup } from "./RulesLookup";
 import { TableLayout } from "./TableLayout";
@@ -32,6 +33,7 @@ export function PlayerTable({
   refusal,
   announcements,
   send,
+  pings = [],
 }: {
   view: PlayerTableView | null;
   status: ConnectionStatus;
@@ -39,6 +41,8 @@ export function PlayerTable({
   announcements: readonly string[];
   /** Sends the player's rolls to the server. */
   send: SendAction;
+  /** Pings of the last few seconds. */
+  pings?: readonly TablePing[];
 }) {
   const tray = useDiceTray();
   const [ruler, setRuler] = useState<Ruler>(null);
@@ -73,9 +77,14 @@ export function PlayerTable({
               actingTokenId={view.combat?.currentTokenId ?? null}
               ruler={ruler}
               areas={view.templates}
+              pings={pings}
               fitsViewport
-              onCellActivate={(cell) => setRuler((current) => nextRuler(current, cell))}
+              onCellActivate={(cell, { isShift }) => {
+                if (isShift) void sendPing(send, view.campaignId, cell);
+                else setRuler((current) => nextRuler(current, cell));
+              }}
             />
+            <PingPanel campaignId={view.campaignId} map={view.map} pings={pings} send={send} />
             <RulerPanel
               ruler={ruler}
               map={view.map}

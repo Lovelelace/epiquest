@@ -1,5 +1,10 @@
 import { wallKey, type CellSide } from "@epiquest/rules";
-import type { GridPosition, TableMap as TableMapData, TokenKind } from "@epiquest/schemas";
+import type {
+  GridPosition,
+  TableMap as TableMapData,
+  TablePing,
+  TokenKind,
+} from "@epiquest/schemas";
 import { useState, type DragEvent, type MouseEvent } from "react";
 import { tokenInitials } from "../labels";
 import { cellsOf, type MapArea } from "../areas";
@@ -31,6 +36,8 @@ export interface CellActivation {
   isRevealed: boolean;
   /** Side of the cell nearest to the click, to place a wall. */
   side: CellSide;
+  /** Shift was held: a ping rather than the tool's action. */
+  isShift: boolean;
 }
 
 /**
@@ -53,6 +60,7 @@ export function TableMap({
   actingTokenId = null,
   ruler = null,
   areas = [],
+  pings = [],
   fitsViewport = false,
   onCellActivate,
   onTokenDrop,
@@ -68,6 +76,8 @@ export function TableMap({
   ruler?: Ruler;
   /** Areas of effect: their cells are tinted, their name written at their origin. */
   areas?: readonly MapArea[];
+  /** Cells someone points at: a pulsing ring with their name, for a few seconds. */
+  pings?: readonly TablePing[];
   /** In the table layout: the map grows to the height of the screen, keeping square cells. */
   fitsViewport?: boolean;
   /** Mouse shortcut (GM view). Always backed by a keyboard control (A11Y-05). */
@@ -140,7 +150,12 @@ export function TableMap({
                 onClick={
                   onCellActivate === undefined
                     ? undefined
-                    : (event) => onCellActivate(cell, { isRevealed, side: clickedSide(event) })
+                    : (event) =>
+                        onCellActivate(cell, {
+                          isRevealed,
+                          side: clickedSide(event),
+                          isShift: event.shiftKey,
+                        })
                 }
                 className={`relative flex aspect-square items-center justify-center border border-slate-300 ${fogClass(isRevealed, fog)} ${onCellActivate === undefined ? "" : "cursor-pointer"} ${dropTarget === key ? "outline-4 -outline-offset-4 outline-violet-600" : ""}`}
               >
@@ -197,6 +212,25 @@ export function TableMap({
         {areas.length === 0 ? null : (
           <AreaLayer areas={areas} columns={map.columns} rows={map.rows} />
         )}
+        {pings.map((ping) => (
+          <span
+            key={ping.id}
+            data-testid={`ping-${ping.id}`}
+            className="pointer-events-none absolute flex items-center justify-center"
+            style={{
+              left: `${(ping.position.column / map.columns) * 100}%`,
+              top: `${(ping.position.row / map.rows) * 100}%`,
+              width: `${100 / map.columns}%`,
+              height: `${100 / map.rows}%`,
+            }}
+          >
+            <span className="absolute h-full w-full animate-ping rounded-full border-4 border-amber-400 motion-reduce:animate-none" />
+            <span className="absolute h-3/5 w-3/5 rounded-full border-4 border-amber-500" />
+            <span className="absolute -top-5 rounded bg-slate-900 px-1 text-xs whitespace-nowrap text-amber-200">
+              {ping.author.name}
+            </span>
+          </span>
+        ))}
         {ruler === null ? null : <RulerLine ruler={ruler} columns={map.columns} rows={map.rows} />}
       </div>
       <figcaption className="mt-2 text-sm">
