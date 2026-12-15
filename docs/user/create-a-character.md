@@ -15,7 +15,19 @@ The creation wizard starts from the home page, with the "Create a character" lin
 5. **Skills**: only the skills offered by the class, and not already granted by the species or background, can be checked. The rogue also chooses their expertise.
 6. **Equipment**: the provided equipment, then one option for each choice from the class and background.
 7. **Spells**: for spellcasters, the class's cantrips and 1st-level spells.
-8. **Summary**: enter a name, choose the subclass if the class takes it at level 1 (cleric, sorcerer, warlock), check the computed statistics and create the character.
+8. **Summary**: enter a name, choose the subclass if the class takes it at level 1 (cleric, sorcerer, warlock), check the computed statistics and create the character. The "Check your choices" list shows every choice made so far; its "Change" buttons reopen the matching step.
+
+## Moving between steps
+
+The step list at the top shows where you are and what is left:
+
+- ✓ **done**: the step is complete; click it to open it again.
+- **!** **to complete**: something is missing; click it to finish it.
+- ○ **not available yet**: a step before it is not complete.
+
+"Next" stays disabled while the current step is incomplete, and the message under it says exactly what is missing (for example "Choose 1 more class skill to continue"). Every class skill, cantrip, spell and equipment option must be chosen: nothing is left out by mistake.
+
+Some choices depend on others. Changing the **class** clears the skills, subclass, spells and equipment; changing the **species** or the **background** clears the class skills. A warning says so before you change, and the cleared steps are marked "to complete" afterwards.
 
 The server checks every rule before creating the character. If a problem remains, the "To fix" list tells you what to change.
 
@@ -46,7 +58,8 @@ The "Export the sheet as PDF" link, under the character's name, downloads their 
 
 - `Tab` and `Shift + Tab` move from one group of options to another; the arrow keys change the option within a group.
 - `Space` checks a box.
-- After "Next" or "Previous", focus moves to the step heading, which announces "Step N of 8".
+- After "Next", "Previous", a click in the step list or a "Change" button, focus moves to the step heading, which announces "Step N of 8".
+- The step list buttons say their state to screen readers ("2. Class, done").
 
 ## Current limitations
 

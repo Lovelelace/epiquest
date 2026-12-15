@@ -82,6 +82,8 @@ export function mockApi(initial: Partial<CharacterDraft> = {}) {
       }),
     );
 
+  // Off by default: most tests only check what the wizard sends.
+  let clearsDependents = false;
   const rollRequests: object[] = [];
   const actions: object[] = [];
   const levelUps: object[] = [];
@@ -199,12 +201,25 @@ export function mockApi(initial: Partial<CharacterDraft> = {}) {
       if (init?.method === "PATCH") {
         const update = JSON.parse(String(init.body)) as {
           step?: CharacterDraft["step"];
-          choices?: object;
+          choices?: Partial<CharacterDraft["choices"]>;
         };
+        const classChanged =
+          update.choices?.class !== undefined && update.choices.class !== draft.choices.class;
+        const cleared =
+          clearsDependents && classChanged
+            ? {
+                chosenSkills: [],
+                expertise: [],
+                subclass: null,
+                cantrips: [],
+                spells: [],
+                equipment: [],
+              }
+            : {};
         draft = {
           ...draft,
           step: update.step ?? draft.step,
-          choices: { ...draft.choices, ...update.choices },
+          choices: { ...draft.choices, ...update.choices, ...cleared },
         };
       }
       return json(draft);
@@ -222,5 +237,15 @@ export function mockApi(initial: Partial<CharacterDraft> = {}) {
     return json({ code: "NOT_FOUND", message: "Not found" }, 404);
   });
   vi.stubGlobal("fetch", fetchMock);
-  return { fetchMock, current: () => draft, rollRequests, actions, levelUps };
+  return {
+    fetchMock,
+    current: () => draft,
+    rollRequests,
+    actions,
+    levelUps,
+    /** Clears the choices that depend on the class when it changes, like the real server. */
+    clearOnClassChange: () => {
+      clearsDependents = true;
+    },
+  };
 }

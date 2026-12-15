@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { listOptions, type OriginEntity, type SrdOption, type SrdOptionDetail } from "../api";
 import { subspecies } from "../srd-details";
 import { OptionDetail } from "./OptionDetail";
@@ -11,10 +11,12 @@ interface OriginStepProps {
   legend: string;
   value: string | null;
   onChange: (slug: string) => void;
+  /** Shown above the options, for example a warning before a change. */
+  notice?: ReactNode;
 }
 
 /** Origin choice step (species, class or background), with the option's details. */
-export function OriginStep({ entity, legend, value, onChange }: OriginStepProps) {
+export function OriginStep({ entity, legend, value, onChange, notice }: OriginStepProps) {
   const [options, setOptions] = useState<SrdOption[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   // For species: the parent species shown when the draft holds a subspecies.
@@ -61,6 +63,7 @@ export function OriginStep({ entity, legend, value, onChange }: OriginStepProps)
   const isSubspecies = entity === "species" && value !== null && value !== selectedTop;
   return (
     <div className="grid gap-6">
+      {notice}
       <OptionList
         name={entity}
         legend={legend}

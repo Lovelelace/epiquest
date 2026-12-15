@@ -8,6 +8,7 @@ All notable changes are recorded here. The format follows
 
 ### Added
 
+- Character creation wizard: the step list shows which steps are done, to complete or not available yet, and any reachable step opens with a click. "Next" says exactly what is missing and stays disabled until every skill, cantrip, spell and equipment option is chosen. A warning comes before a species, class or background change clears the choices that depend on it. The summary lists every choice, each with a "Change" button.
 - Sign-in and sign-up on the website (`/sign-in`, `/sign-up`): labeled forms usable with the keyboard, clear error messages linked to each field and announced to screen readers, "Show password" option. The menu shows the signed-in account's name and a "Sign out" button; the home page offers "My games" once signed in.
 - User accounts in the API (ADR 0005): sign-up, sign-in, sign-out and current account (`/auth/register`, `/auth/login`, `/auth/logout`, `/auth/me`). Passwords hashed with argon2id, 30-day session in an `HttpOnly`, `Secure`, `SameSite=Lax` cookie, rate limiting on sign-in and sign-up attempts.
 - Main menu on every web page: Games, Characters, Dice, Bestiary, Encounters, Maps, Combat and Rules sections, plus Sign in and Create an account; current section highlighted, collapsible menu on small screens, "Skip to content" link. New home page presenting each section, `/games` page (demo campaign, GM view and player view) and `/characters` page. Features not built yet have a "Coming soon" page that links to their issue.
