@@ -76,6 +76,26 @@ export const hitPointsSchema = z
     path: ["current"],
   });
 
+/** The SRD 5.1 conditions a token can be under. */
+export const TABLE_CONDITIONS = [
+  "blinded",
+  "charmed",
+  "deafened",
+  "exhaustion",
+  "frightened",
+  "grappled",
+  "incapacitated",
+  "invisible",
+  "paralyzed",
+  "petrified",
+  "poisoned",
+  "prone",
+  "restrained",
+  "stunned",
+  "unconscious",
+] as const;
+export const tableConditionSchema = z.enum(TABLE_CONDITIONS);
+
 /** Maximum number of attacks kept on a token. */
 export const MAX_TOKEN_ATTACKS = 20;
 
@@ -108,6 +128,8 @@ export const tableTokenSchema = z.strictObject({
   armorClass: z.int().min(0).max(50).nullable().default(null),
   /** Attacks this token can make. GM only. */
   attacks: z.array(tokenAttackSchema).max(MAX_TOKEN_ATTACKS).default([]),
+  /** Conditions the token is under. Players see those of the tokens they can see. */
+  conditions: z.array(tableConditionSchema).max(TABLE_CONDITIONS.length).default([]),
 });
 
 /** Maximum number of tokens placed in one action. */
@@ -194,6 +216,7 @@ export const playerTokenSchema = z.strictObject({
   kind: tokenKindSchema,
   position: gridPositionSchema,
   health: playerTokenHealthSchema.nullable(),
+  conditions: z.array(tableConditionSchema).max(TABLE_CONDITIONS.length),
 });
 
 /** Roll as players see it: public rolls only, so without a visibility field. */
@@ -241,6 +264,7 @@ export const TABLE_EVENTS = {
   combat: "table:combat",
   addTokens: "table:add-tokens",
   addCharacter: "table:add-character",
+  setCondition: "table:set-condition",
   attack: "table:attack",
   removeToken: "table:remove-token",
   rollInitiative: "table:roll-initiative",
@@ -359,6 +383,14 @@ export const attackOutcomeSchema = z.strictObject({
   targetArmorClass: z.int().nullable(),
 });
 
+/** Client (GM) → server: put a token under a condition, or end it. */
+export const setConditionMessageSchema = z.strictObject({
+  campaignId: campaignIdSchema,
+  tokenId: tokenIdSchema,
+  condition: tableConditionSchema,
+  isActive: z.boolean(),
+});
+
 /** Client (GM) → server: take a token off the map (and out of the combat). */
 export const removeTokenMessageSchema = z.strictObject({
   campaignId: campaignIdSchema,
@@ -456,6 +488,8 @@ export type TableToken = z.infer<typeof tableTokenSchema>;
 export type TableRollVisibility = z.infer<typeof tableRollVisibilitySchema>;
 export type TableRoll = z.infer<typeof tableRollSchema>;
 export type TableRollAuthor = z.infer<typeof tableRollAuthorSchema>;
+export type TableCondition = z.infer<typeof tableConditionSchema>;
+export type SetConditionMessage = z.infer<typeof setConditionMessageSchema>;
 export type TokenAttack = z.infer<typeof tokenAttackSchema>;
 export type AddCharacterMessage = z.infer<typeof addCharacterMessageSchema>;
 export type AttackMode = z.infer<typeof attackModeSchema>;

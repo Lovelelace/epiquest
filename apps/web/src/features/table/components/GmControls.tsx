@@ -4,6 +4,7 @@ import { CELL_SIDES, isInteriorWall, wallOnSide, type CellSide } from "@epiquest
 import { TABLE_EVENTS, type GridPosition, type TableAck, type TableState } from "@epiquest/schemas";
 import { useId, useState, type FormEvent, type KeyboardEvent } from "react";
 import { CELL_SIDE_LABELS, describePosition } from "../labels";
+import { ConditionToggles } from "./ConditionToggles";
 
 export type SendAction = (event: string, payload: unknown) => Promise<TableAck>;
 
@@ -143,6 +144,8 @@ export function GmTokenControls({ state, send }: { state: TableState; send: Send
           ))}
         </div>
       </fieldset>
+
+      <ConditionToggles token={selected} campaignId={state.campaignId} send={send} />
 
       {selected.hitPoints === null ? null : (
         <form

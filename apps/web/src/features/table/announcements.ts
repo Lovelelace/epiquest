@@ -45,6 +45,14 @@ function describeTokenChanges(previous: PlayerTableView, next: PlayerTableView):
     if (describeHealth(old.health) !== describeHealth(token.health)) {
       messages.push(`${token.name}: ${describeHealth(token.health)}.`);
     }
+    for (const condition of token.conditions) {
+      if (!old.conditions.includes(condition)) messages.push(`${token.name} is ${condition}.`);
+    }
+    for (const condition of old.conditions) {
+      if (!token.conditions.includes(condition)) {
+        messages.push(`${token.name} is no longer ${condition}.`);
+      }
+    }
   }
   for (const token of previous.tokens) {
     if (!after.has(token.id)) messages.push(`${token.name} is no longer visible.`);

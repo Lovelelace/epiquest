@@ -2,6 +2,8 @@ import { isInteriorWall, isMoveBlocked, wallKey } from "@epiquest/rules";
 import {
   MAX_ROLL_HISTORY,
   MAX_TOKENS,
+  TABLE_CONDITIONS,
+  type TableCondition,
   type GridPosition,
   type TableErrorCode,
   type TableRoll,
@@ -51,6 +53,22 @@ export function setHitPoints(state: TableState, tokenId: string, current: number
     if (token.hitPoints === null) return { ok: false, code: "NO_HIT_POINTS" };
     if (current > token.hitPoints.maximum) return { ok: false, code: "HIT_POINTS_ABOVE_MAXIMUM" };
     return { ok: true, token: { ...token, hitPoints: { ...token.hitPoints, current } } };
+  });
+}
+
+/** Puts a token under a condition (`isActive`) or ends it. Conditions stay in SRD order. */
+export function setCondition(
+  state: TableState,
+  tokenId: string,
+  condition: TableCondition,
+  isActive: boolean,
+): ActionResult {
+  return updateToken(state, tokenId, (token) => {
+    const others = token.conditions.filter((existing) => existing !== condition);
+    const conditions = isActive
+      ? TABLE_CONDITIONS.filter((item) => item === condition || others.includes(item))
+      : others;
+    return { ok: true, token: { ...token, conditions } };
   });
 }
 

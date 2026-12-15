@@ -11,6 +11,8 @@ export interface MapToken {
   position: GridPosition;
   /** GM view only: the token is not shown to players. */
   isHiddenFromPlayers?: boolean;
+  /** Conditions: a badge on the token gives their number; its title, their names. */
+  conditions?: readonly string[];
 }
 
 /** Shape and color per kind: the shape alone tells them apart without color (A11Y-13). */
@@ -153,7 +155,11 @@ export function TableMap({
                 {(tokensByCell.get(key) ?? []).map((token) => (
                   <span
                     key={token.id}
-                    title={token.name}
+                    title={
+                      token.conditions !== undefined && token.conditions.length > 0
+                        ? `${token.name} (${token.conditions.join(", ")})`
+                        : token.name
+                    }
                     data-testid={`token-${token.id}`}
                     draggable={canDrag}
                     onDragStart={
@@ -165,10 +171,19 @@ export function TableMap({
                         : undefined
                     }
                     onDragEnd={canDrag ? () => setDropTarget(null) : undefined}
-                    className={`flex h-4/5 w-4/5 items-center justify-center border-2 ${canDrag ? "cursor-grab active:cursor-grabbing" : ""} text-xs font-bold text-slate-900 ${TOKEN_STYLES[token.kind]} ${token.isHiddenFromPlayers === true ? "opacity-60 outline-2 outline-dotted outline-slate-900" : ""} ${token.id === selectedTokenId ? "ring-4 ring-violet-700" : ""} ${token.id === actingTokenId ? "ring-4 ring-amber-500 ring-offset-2" : ""}`}
+                    className={`relative flex h-4/5 w-4/5 items-center justify-center border-2 ${canDrag ? "cursor-grab active:cursor-grabbing" : ""} text-xs font-bold text-slate-900 ${TOKEN_STYLES[token.kind]} ${token.isHiddenFromPlayers === true ? "opacity-60 outline-2 outline-dotted outline-slate-900" : ""} ${token.id === selectedTokenId ? "ring-4 ring-violet-700" : ""} ${token.id === actingTokenId ? "ring-4 ring-amber-500 ring-offset-2" : ""}`}
                     data-acting={token.id === actingTokenId ? "true" : undefined}
                   >
                     {tokenInitials(token.name)}
+                    {token.conditions !== undefined && token.conditions.length > 0 ? (
+                      <span
+                        data-testid={`conditions-${token.id}`}
+                        title={token.conditions.join(", ")}
+                        className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full border border-slate-900 bg-amber-300 px-0.5 text-[0.6rem] leading-none"
+                      >
+                        {token.conditions.length}
+                      </span>
+                    ) : null}
                   </span>
                 ))}
               </div>

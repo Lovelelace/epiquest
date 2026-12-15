@@ -11,6 +11,7 @@ import { useState } from "react";
 import { describeCombat, orderedCombatants, type OrderedCombatant } from "../combat-labels";
 import type { SendAction } from "./GmControls";
 import { CombatOrder } from "./CombatOrder";
+import { ConditionToggles } from "./ConditionToggles";
 import { TokenStatBlock } from "./TokenStatBlock";
 
 const FIELD = "w-16 rounded border border-slate-500 px-2 py-1";
@@ -166,6 +167,7 @@ export function GmCombatPanel({ state, send }: { state: TableState; send: SendAc
         >
           Remove <span className="sr-only">{token.name} from the combat</span>
         </button>
+        <ConditionToggles token={token} campaignId={campaignId} send={send} />
         {token.monster === null ? null : <TokenStatBlock slug={token.monster} name={token.name} />}
       </div>
     );

@@ -7,6 +7,7 @@ import {
   MIN_INITIATIVE,
   joinTableMessageSchema,
   removeTokenMessageSchema,
+  setConditionMessageSchema,
   rollInitiativeMessageSchema,
   moveTokenMessageSchema,
   playerRollMessageSchema,
@@ -47,6 +48,7 @@ import {
   appendRoll,
   moveToken,
   removeToken,
+  setCondition,
   setFog,
   setHitPoints,
   setTokenVisibility,
@@ -206,6 +208,7 @@ export class TableGateway implements OnGatewayConnection<TableSocket> {
           characterId: sheet.id,
           armorClass: sheet.armorClass,
           attacks: sheet.attacks,
+          conditions: [],
         },
       ]),
     );
@@ -236,6 +239,13 @@ export class TableGateway implements OnGatewayConnection<TableSocket> {
       },
     );
     return ack.ok && outcome !== undefined ? { ok: true, attack: outcome } : ack;
+  }
+
+  @SubscribeMessage(TABLE_EVENTS.setCondition)
+  setCondition(@ConnectedSocket() client: TableSocket, @MessageBody() body: unknown): TableAck {
+    return this.runGmAction(client, body, setConditionMessageSchema, (state, message) =>
+      setCondition(state, message.tokenId, message.condition, message.isActive),
+    );
   }
 
   @SubscribeMessage(TABLE_EVENTS.removeToken)

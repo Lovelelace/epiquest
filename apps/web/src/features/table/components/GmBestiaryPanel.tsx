@@ -106,6 +106,7 @@ export function GmBestiaryPanel({
             characterId: null,
             armorClass: Math.max(0, Math.min(50, monster.armorClass)),
             attacks: monsterAttacks(monster.data),
+            conditions: [],
           });
         }
       });

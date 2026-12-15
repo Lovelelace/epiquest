@@ -1,11 +1,11 @@
 import type { PlayerTableView } from "@epiquest/schemas";
 import { describeCombat, orderedCombatants } from "../combat-labels";
-import { describeHealth } from "../labels";
+import { describeConditions, describeHealth } from "../labels";
 import { CombatOrder } from "./CombatOrder";
 
 /** Combat as players see it: round, whose turn it is and the turn order, read-only. */
 export function PlayerCombatPanel({ view }: { view: PlayerTableView }) {
-  const health = new Map(view.tokens.map((token) => [token.id, token.health]));
+  const tokens = new Map(view.tokens.map((token) => [token.id, token]));
   return (
     <section aria-labelledby="player-combat-title" className="space-y-3">
       <h2 id="player-combat-title" className="text-lg font-semibold">
@@ -16,7 +16,12 @@ export function PlayerCombatPanel({ view }: { view: PlayerTableView }) {
         <CombatOrder
           combatants={orderedCombatants(view.combat, view.tokens)}
           details={(combatant) => (
-            <p className="text-sm">{describeHealth(health.get(combatant.tokenId) ?? null)}</p>
+            <p className="text-sm">
+              {describeHealth(tokens.get(combatant.tokenId)?.health ?? null)}
+              {tokens.get(combatant.tokenId)?.conditions.length
+                ? ` · ${describeConditions(tokens.get(combatant.tokenId)!.conditions)}`
+                : ""}
+            </p>
           )}
         />
       )}

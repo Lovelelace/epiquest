@@ -50,3 +50,16 @@ export function describeWall(wall: Wall): string {
   }
   return `between rows ${wall.row} and ${wall.row + 1}, column ${wall.column + 1}`;
 }
+
+/** "Prone", "Exhaustion"… */
+export function conditionLabel(condition: string): string {
+  return condition.charAt(0).toUpperCase() + condition.slice(1);
+}
+
+/** "Prone, poisoned" or "—". */
+export function describeConditions(conditions: readonly string[]): string {
+  if (conditions.length === 0) return "—";
+  return conditions
+    .map((condition, index) => (index === 0 ? conditionLabel(condition) : condition))
+    .join(", ");
+}

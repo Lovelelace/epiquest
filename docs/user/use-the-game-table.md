@@ -34,6 +34,14 @@ the GM. In the "Tokens" tab, the GM pastes it under "Add a character" and choose
 map": the token goes next to the cell chosen with the "Place" tool, with the sheet's hit points,
 Armor Class, initiative bonus and attacks. The server reads the sheet itself.
 
+## Conditions
+
+The GM opens "Conditions" under the selected token (Tokens tab) or under the acting combatant
+(Combat tab) and checks the SRD conditions: prone, poisoned, frightened… The map shows a badge
+with their number on the token (its tooltip names them), and both token tables list them.
+Players see the conditions of the tokens they can see, and their screen reader announces each
+one starting and ending ("Goblin Scout is prone.").
+
 ## Attacking
 
 At the top of the "Combat" tab, "Attack" makes one token attack another, like an attack card on

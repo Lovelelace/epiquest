@@ -340,7 +340,21 @@ describe("TableGateway: combat", () => {
       kind: "creature",
       position: { column: 1, row: 0 },
       health: { type: "approximate", status: "unharmed" },
+      conditions: [],
     });
+  });
+
+  it("shows players the conditions of the tokens they see", async () => {
+    const playerUpdate = nextPlayerView(player);
+    const ack = await emitWithAck(gm, TABLE_EVENTS.setCondition, {
+      campaignId,
+      tokenId: GOBLIN.id,
+      condition: "prone",
+      isActive: true,
+    });
+    expect(ack).toEqual({ ok: true });
+    const goblin = (await playerUpdate).tokens.find((token) => token.id === GOBLIN.id);
+    expect(goblin?.conditions).toEqual(["prone"]);
   });
 
   it("refuses combat actions from a player", async () => {
@@ -422,6 +436,7 @@ describe("TableGateway: characters and attacks", () => {
       kind: "character",
       position: { column: 0, row: 2 },
       health: { type: "exact", current: 9, maximum: 11 },
+      conditions: [],
     });
   });
 

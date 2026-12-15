@@ -26,6 +26,7 @@ const goblin = {
   characterId: null,
   armorClass: 15,
   attacks: [{ name: "Scimitar", attackBonus: 4, damage: "1d6 + 2", damageType: "slashing" }],
+  conditions: ["prone"],
 };
 
 const state = {
@@ -123,6 +124,7 @@ describe("playerTableViewSchema", () => {
         kind: "creature",
         position: { column: 2, row: 3 },
         health: { type: "approximate", status: "wounded" },
+        conditions: [],
       },
     ],
     revealedCells: state.revealedCells,

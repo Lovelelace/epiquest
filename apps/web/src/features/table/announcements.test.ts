@@ -26,6 +26,7 @@ describe("describeChanges", () => {
       kind: "creature" as const,
       position: { column: 1, row: 0 },
       health: { type: "approximate" as const, status: "unharmed" as const },
+      conditions: [],
     };
     const next = { ...playerView, tokens: [playerView.tokens[0]!, wolf] };
     expect(describeChanges(playerView, next)).toEqual([
@@ -60,5 +61,13 @@ describe("describeChanges", () => {
       revealedCells: [...playerView.revealedCells, { column: 2, row: 0 }],
     };
     expect(describeChanges(playerView, next)).toEqual(["1 cells revealed."]);
+  });
+
+  it("announces a condition starting and ending", () => {
+    const [lyra] = playerView.tokens;
+    const prone = { ...playerView, tokens: [{ ...lyra!, conditions: ["prone" as const] }] };
+    const lyraOnly = { ...playerView, tokens: [lyra!] };
+    expect(describeChanges(lyraOnly, prone)).toEqual(["Lyra is prone."]);
+    expect(describeChanges(prone, lyraOnly)).toEqual(["Lyra is no longer prone."]);
   });
 });

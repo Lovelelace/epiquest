@@ -233,6 +233,7 @@ describe("placing and removing tokens", () => {
     characterId: null,
     armorClass: 13,
     attacks: [],
+    conditions: [],
   };
 
   it("places new tokens", () => {

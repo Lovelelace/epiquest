@@ -26,7 +26,7 @@ const BLOODIED_RATIO = 0.5;
  * - tokens marked as hidden;
  * - creatures and objects placed on an unrevealed cell (player characters stay visible: the
  *   party knows where it is);
- * - GM notes, and creatures' exact HP (replaced by an approximate status);
+ * - GM notes, Armor Class, attacks and sheet links, and creatures' exact HP (replaced by an approximate status);
  * - the GM's secret rolls;
  * - combatants whose token players cannot see, and whose turn it is while such a combatant acts;
  * - walls with neither of their two cells revealed: the layout of an area in the fog does not
@@ -102,6 +102,7 @@ function projectToken(token: TableToken): PlayerToken {
     kind: token.kind,
     position: copyPosition(token.position),
     health: projectHealth(token),
+    conditions: [...token.conditions],
   };
 }
 

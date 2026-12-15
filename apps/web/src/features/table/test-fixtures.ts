@@ -19,6 +19,7 @@ export const playerView: PlayerTableView = {
       kind: "character",
       position: { column: 0, row: 0 },
       health: { type: "exact", current: 9, maximum: 12 },
+      conditions: [],
     },
     {
       id: "0d1e2f3a-4b5c-4d6e-8f70-81a2b3c4d5e3",
@@ -26,6 +27,7 @@ export const playerView: PlayerTableView = {
       kind: "creature",
       position: { column: 1, row: 1 },
       health: { type: "approximate", status: "bloodied" },
+      conditions: [],
     },
   ],
   revealedCells: [
@@ -77,6 +79,7 @@ export const gmState: TableState = {
       characterId: null,
       armorClass: 14,
       attacks: [{ name: "Shortsword", attackBonus: 5, damage: "1d6 + 3", damageType: "piercing" }],
+      conditions: [],
     },
     {
       id: "0d1e2f3a-4b5c-4d6e-8f70-81a2b3c4d5e4",
@@ -91,6 +94,7 @@ export const gmState: TableState = {
       characterId: null,
       armorClass: 14,
       attacks: [{ name: "Shortsword", attackBonus: 5, damage: "1d6 + 3", damageType: "piercing" }],
+      conditions: [],
     },
   ],
   revealedCells: playerView.revealedCells,
