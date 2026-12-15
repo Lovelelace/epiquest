@@ -8,6 +8,7 @@ All notable changes are recorded here. The format follows
 
 ### Added
 
+- Health bars on table tokens: green, amber or red by the share of hit points left, and a crossed-out grey token at 0; exact for the GM and for player characters, from the approximate status for creatures on the players' side.
 - Journal on the game table (`table:save-handout`, `table:remove-handout`): the GM writes entries (notes, letters, places) and shares or takes them back; players read the shared ones in a Journal tab and hear new ones announced. Entries not shared never reach the players' room.
 - Character tokens write their hit points back: damage and healing taken at the table go to the character sheet as character life actions, in its history, one write after another; a failed write is logged without stopping the table.
 - Pings on the game table (`table:ping`, `table:pinged`): Shift+click, or a keyboard form, makes a ring pulse on a cell for three seconds on every screen, with the name of who pointed; pings are never stored, limited to two a second per connection, and read out to screen readers.

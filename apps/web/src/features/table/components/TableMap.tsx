@@ -19,6 +19,11 @@ export interface MapToken {
   isHiddenFromPlayers?: boolean;
   /** Conditions: a badge on the token gives their number; its title, their names. */
   conditions?: readonly string[];
+  /**
+   * Share of hit points left, from 0 to 1, drawn as a bar under the token; at 0 the token is
+   * greyed and crossed out. `null` or absent: no bar (objects, unknown health).
+   */
+  vitality?: number | null;
 }
 
 /** Shape and color per kind: the shape alone tells them apart without color (A11Y-13). */
@@ -190,10 +195,13 @@ export function TableMap({
                         : undefined
                     }
                     onDragEnd={canDrag ? () => setDropTarget(null) : undefined}
-                    className={`relative flex h-4/5 w-4/5 items-center justify-center border-2 ${canDrag ? "cursor-grab active:cursor-grabbing" : ""} text-xs font-bold text-slate-900 ${TOKEN_STYLES[token.kind]} ${token.isHiddenFromPlayers === true ? "opacity-60 outline-2 outline-dotted outline-slate-900" : ""} ${token.id === selectedTokenId ? "ring-4 ring-violet-700" : ""} ${token.id === actingTokenId ? "ring-4 ring-amber-500 ring-offset-2" : ""}`}
+                    className={`relative flex h-4/5 w-4/5 items-center justify-center border-2 ${canDrag ? "cursor-grab active:cursor-grabbing" : ""} text-xs font-bold text-slate-900 ${TOKEN_STYLES[token.kind]} ${token.vitality === 0 ? "grayscale" : ""} ${token.isHiddenFromPlayers === true ? "opacity-60 outline-2 outline-dotted outline-slate-900" : ""} ${token.id === selectedTokenId ? "ring-4 ring-violet-700" : ""} ${token.id === actingTokenId ? "ring-4 ring-amber-500 ring-offset-2" : ""}`}
                     data-acting={token.id === actingTokenId ? "true" : undefined}
                   >
                     {tokenInitials(token.name)}
+                    {token.vitality === undefined || token.vitality === null ? null : (
+                      <HealthBar tokenId={token.id} vitality={token.vitality} />
+                    )}
                     {token.conditions !== undefined && token.conditions.length > 0 ? (
                       <span
                         data-testid={`conditions-${token.id}`}
@@ -270,6 +278,31 @@ function fogClass(isRevealed: boolean, fog: "opaque" | "translucent"): string {
 
 function cellKey(position: GridPosition): string {
   return `${position.column}-${position.row}`;
+}
+
+/** Hit points left under a token; a cross over a token at 0 (down or defeated). */
+function HealthBar({ tokenId, vitality }: { tokenId: string; vitality: number }) {
+  const share = Math.max(0, Math.min(1, vitality));
+  if (share === 0) {
+    return (
+      <span
+        data-testid={`down-${tokenId}`}
+        className="absolute inset-0 flex items-center justify-center bg-white/70 text-3xl leading-none font-black text-red-800"
+      >
+        ✕
+      </span>
+    );
+  }
+  const color = share > 0.5 ? "bg-emerald-600" : share > 0.25 ? "bg-amber-500" : "bg-red-600";
+  return (
+    <span className="absolute -bottom-2 left-0 h-1.5 w-full overflow-hidden rounded-sm border border-slate-900 bg-white">
+      <span
+        data-testid={`health-${tokenId}`}
+        className={`block h-full ${color}`}
+        style={{ width: `${Math.round(share * 100)}%` }}
+      />
+    </span>
+  );
 }
 
 const AREA_COLORS = ["#f97316", "#8b5cf6", "#0ea5e9", "#e11d48", "#16a34a"];

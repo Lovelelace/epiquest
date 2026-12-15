@@ -9,7 +9,7 @@ import {
   type TablePing,
 } from "@epiquest/schemas";
 import { useMemo, useState } from "react";
-import { describePosition, describeWall } from "../labels";
+import { describePosition, describeWall, vitalityOf } from "../labels";
 import { nextRuler, type Ruler } from "../ruler";
 import { rollAtTable } from "../table-roll";
 import type { ConnectionStatus } from "../use-table-connection";
@@ -243,6 +243,7 @@ export function GmTable({
               tokens={state.tokens.map((token) => ({
                 ...token,
                 isHiddenFromPlayers: !token.isVisibleToPlayers,
+                vitality: vitalityOf(token.hitPoints),
               }))}
               fog="translucent"
               actingTokenId={state.combat?.currentTokenId ?? null}

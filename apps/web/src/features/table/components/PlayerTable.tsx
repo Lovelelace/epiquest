@@ -14,6 +14,7 @@ import { DiceTrayPanel, useDiceTray } from "./DiceTrayPanel";
 import { PLAYER_ROLL_NOTE, PlayerDiceRoller } from "./PlayerDiceRoller";
 import { PlayerCombatPanel } from "./PlayerCombatPanel";
 import { PlayerTokenTable } from "./PlayerTokenTable";
+import { vitalityOf } from "../labels";
 import { PlayerJournalPanel } from "./JournalPanels";
 import { PingPanel, sendPing } from "./PingPanel";
 import { RulerPanel } from "./RulerPanel";
@@ -73,7 +74,10 @@ export function PlayerTable({
             <TableMap
               map={view.map}
               revealedCells={view.revealedCells}
-              tokens={view.tokens}
+              tokens={view.tokens.map((token) => ({
+                ...token,
+                vitality: vitalityOf(token.health),
+              }))}
               fog="opaque"
               actingTokenId={view.combat?.currentTokenId ?? null}
               ruler={ruler}

@@ -73,6 +73,13 @@ rolls follow each other, newest first.
 Enter sends; Shift+Enter starts a new line. Players' screen readers read each new message ("Goblin
 Boss says: …"). The table keeps the last 100 messages.
 
+## Health on the map
+
+A bar under each token with hit points shows what it has left: green above half, amber down to a
+quarter, red below. At 0, the token is greyed and crossed out (down or defeated). The GM sees
+every token's exact share; players see the exact share of the characters and, for creatures, the
+same approximate status as in their token table (unharmed, wounded, bloodied, down).
+
 ## Conditions
 
 The GM opens "Conditions" under the selected token (Tokens tab) or under the acting combatant
