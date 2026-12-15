@@ -27,6 +27,32 @@ players from the link the GM shares ("Player view").
 
 "Hide the panel" gives the whole width to the map; "Show the panel" brings it back.
 
+## Putting the characters on the map
+
+Each player copies the address of their character sheet page (`/characters/…`) and sends it to
+the GM. In the "Tokens" tab, the GM pastes it under "Add a character" and chooses "Add to the
+map": the token goes next to the cell chosen with the "Place" tool, with the sheet's hit points,
+Armor Class, initiative bonus and attacks. The server reads the sheet itself.
+
+## Attacking
+
+At the top of the "Combat" tab, "Attack" makes one token attack another, like an attack card on
+a virtual tabletop:
+
+1. **Attacker**: the combatant whose turn it is, by default. Monsters placed from the bestiary
+   and characters added from their sheet come with their attacks.
+2. **With**: the attack, with its bonus to hit and its damage.
+3. **Target**, then normal roll, advantage or disadvantage.
+4. **"Roll the attack"**: the server rolls the d20 plus the bonus against the target's Armor
+   Class. A natural 20 always hits and doubles the damage dice; a natural 1 always misses. On a
+   hit, the damage is rolled and, with "Apply the damage on a hit", taken from the target's hit
+   points.
+
+The result is spelled out ("Lyra hits Goblin 1 (17 against Armor Class 15): 6 damage, Goblin 1
+now has 1 / 7 HP.") and both rolls go to the roll log. They are secret when a hidden token takes
+part, or when "Secret roll" is checked. When the target's Armor Class is unknown, the damage is
+rolled but not applied: the GM decides.
+
 ## Running a combat on the table
 
 The "Combat" tab works like a virtual tabletop's combat tracker, shared live with the players.

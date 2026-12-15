@@ -361,6 +361,118 @@ describe("TableGateway: combat", () => {
   });
 });
 
+describe("TableGateway: characters and attacks", () => {
+  const SHEET_ID = "c0c0c0c0-0000-4000-8000-000000000001";
+  let table: TableTestApp;
+  let gm: Socket;
+  let player: Socket;
+
+  beforeEach(async () => {
+    table = await startTableTestApp({
+      find: (id) =>
+        Promise.resolve(
+          id === SHEET_ID
+            ? {
+                id: SHEET_ID,
+                name: "Mira",
+                hitPoints: { current: 9, maximum: 11 },
+                armorClass: 17,
+                initiativeBonus: 2,
+                attacks: [
+                  { name: "Mace", attackBonus: 4, damage: "1d6 + 2", damageType: "bludgeoning" },
+                ],
+              }
+            : null,
+        ),
+    });
+    gm = await table.connect(DEMO_USERS.gameMaster);
+    player = await table.connect(DEMO_USERS.firstPlayer);
+    const gmJoined = nextGmState(gm);
+    const playerJoined = nextPlayerView(player);
+    await emitWithAck(gm, TABLE_EVENTS.join, { campaignId, audience: "gm" });
+    await emitWithAck(player, TABLE_EVENTS.join, { campaignId, audience: "players" });
+    await Promise.all([gmJoined, playerJoined]);
+  });
+
+  afterEach(async () => {
+    await table.close();
+  });
+
+  it("puts a character on the map from its sheet, without sheet details for players", async () => {
+    const gmUpdate = nextGmState(gm);
+    const playerUpdate = nextPlayerView(player);
+    const ack = await emitWithAck(gm, TABLE_EVENTS.addCharacter, {
+      campaignId,
+      characterId: SHEET_ID,
+      position: { column: 0, row: 2 },
+    });
+    const [tokenId] = (ack as { tokenIds: string[] }).tokenIds;
+    expect((await gmUpdate).tokens.find((token) => token.id === tokenId)).toMatchObject({
+      name: "Mira",
+      kind: "character",
+      hitPoints: { current: 9, maximum: 11 },
+      armorClass: 17,
+      initiativeBonus: 2,
+      characterId: SHEET_ID,
+    });
+    const seen = (await playerUpdate).tokens.find((token) => token.id === tokenId);
+    expect(seen).toEqual({
+      id: tokenId,
+      name: "Mira",
+      kind: "character",
+      position: { column: 0, row: 2 },
+      health: { type: "exact", current: 9, maximum: 11 },
+    });
+  });
+
+  it("refuses an unknown character", async () => {
+    const ack = await emitWithAck(gm, TABLE_EVENTS.addCharacter, {
+      campaignId,
+      characterId: "c0c0c0c0-0000-4000-8000-000000000099",
+      position: { column: 0, row: 2 },
+    });
+    expect(ack).toMatchObject({ ok: false, error: { code: "CHARACTER_NOT_FOUND" } });
+  });
+
+  it("resolves an attack on the server and broadcasts both rolls", async () => {
+    const added = await emitWithAck(gm, TABLE_EVENTS.addCharacter, {
+      campaignId,
+      characterId: SHEET_ID,
+      position: { column: 0, row: 2 },
+    });
+    const [miraId] = (added as { tokenIds: string[] }).tokenIds;
+    // Revision 1 placed Mira; the attack makes revision 2.
+    const playerUpdate = playerViewAtRevision(player, 2);
+    const ack = await emitWithAck(gm, TABLE_EVENTS.attack, {
+      campaignId,
+      attackerId: miraId,
+      attackIndex: 0,
+      targetId: GOBLIN.id,
+      mode: "normal",
+      visibility: "public",
+      applyDamage: true,
+    });
+    expect(ack).toMatchObject({ ok: true, attack: { attackRoll: { expression: "1d20 + 4" } } });
+    const view = await playerUpdate;
+    const labels = view.rolls.map((roll) => roll.label);
+    expect(labels[0]).toMatch(/^Mira attacks Goblin Scout: Mace \((hit|miss|critical hit)\)$/);
+    expect(labels).toHaveLength((ack as { attack: { isHit: boolean } }).attack.isHit ? 2 : 1);
+  });
+
+  it("refuses an attack from a player", async () => {
+    const ack = await emitWithAck(player, TABLE_EVENTS.attack, {
+      campaignId,
+      attackerId: GOBLIN.id,
+      attackIndex: 0,
+      targetId: GOBLIN.id,
+      mode: "normal",
+      visibility: "public",
+      applyDamage: true,
+    });
+    expect(ack).toMatchObject({ ok: false, error: { code: "FORBIDDEN" } });
+  });
+});
+
 describe("TableGateway: player rolls", () => {
   let table: TableTestApp;
   let gm: Socket;

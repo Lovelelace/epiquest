@@ -21,7 +21,7 @@ import { RealtimeModule } from "./shared/realtime/realtime.module.js";
     AuthModule,
     SrdModule,
     CharactersModule,
-    TableModule,
+    TableModule.withCharacters(),
     DiceModule,
   ],
 })

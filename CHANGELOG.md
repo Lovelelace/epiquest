@@ -8,6 +8,7 @@ All notable changes are recorded here. The format follows
 
 ### Added
 
+- Characters and attacks on the game table (`table:add-character`, `table:attack`): the GM pastes a character sheet link to put the character on the map with the sheet's hit points, Armor Class, initiative and attacks (read by the server); any token with attacks (characters, bestiary monsters, demo creatures) attacks another from the Combat tab, with the attack rolled against the target's Armor Class (natural 20 critical with doubled dice, natural 1 miss), advantage or disadvantage, and the damage applied to the target; both rolls are logged, secret when a hidden token takes part.
 - Drag and drop of tokens on the game table (GM): drop a token on another cell to move it, with the same wall checks as the keyboard moves and the reason shown when a move is refused.
 - Ruler on the game table: click two cells (GM: "Measure" tool; players: any click on the map) to see the distance in cells, feet and metres, drawn on the map and announced; also from the keyboard. Each measure stays on its own screen.
 - Rules tab on the game table, for the GM and the players: search SRD spells, items and conditions and read them without leaving the game; the focus moves to the opened entry and back to its result.

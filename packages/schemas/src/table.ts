@@ -76,6 +76,19 @@ export const hitPointsSchema = z
     path: ["current"],
   });
 
+/** Maximum number of attacks kept on a token. */
+export const MAX_TOKEN_ATTACKS = 20;
+
+/** An attack a token can make: bonus to hit and damage as a dice engine expression. */
+export const tokenAttackSchema = z.strictObject({
+  name: z.string().trim().min(1).max(NAME_MAX_LENGTH),
+  attackBonus: z.int().min(-20).max(30),
+  /** Dice engine expression: `1d8 + 3`. */
+  damage: z.string().trim().min(1).max(MAX_EXPRESSION_LENGTH),
+  /** "slashing", "fire"… Empty when unknown. */
+  damageType: z.string().trim().max(40).default(""),
+});
+
 /** Token as the GM sees it. By default, a token is hidden from players (SEC-10). */
 export const tableTokenSchema = z.strictObject({
   id: tokenIdSchema,
@@ -89,6 +102,12 @@ export const tableTokenSchema = z.strictObject({
   monster: z.string().trim().min(1).max(NAME_MAX_LENGTH).nullable().default(null),
   /** Added to the d20 when the server rolls this token's initiative. GM only. */
   initiativeBonus: z.int().min(-10).max(20).default(0),
+  /** Character sheet the token stands for, if any. GM only. */
+  characterId: z.uuid().nullable().default(null),
+  /** Armor Class targeted by attacks; `null` when unknown. GM only. */
+  armorClass: z.int().min(0).max(50).nullable().default(null),
+  /** Attacks this token can make. GM only. */
+  attacks: z.array(tokenAttackSchema).max(MAX_TOKEN_ATTACKS).default([]),
 });
 
 /** Maximum number of tokens placed in one action. */
@@ -221,6 +240,8 @@ export const TABLE_EVENTS = {
   playerRoll: "table:player-roll",
   combat: "table:combat",
   addTokens: "table:add-tokens",
+  addCharacter: "table:add-character",
+  attack: "table:attack",
   removeToken: "table:remove-token",
   rollInitiative: "table:roll-initiative",
   gmState: "table:state",
@@ -296,6 +317,48 @@ export const addTokensMessageSchema = z.strictObject({
   tokens: z.array(newTokenSchema).min(1).max(MAX_TOKENS_PER_ACTION),
 });
 
+/**
+ * Client (GM) → server: put a character on the map. The server reads the sheet itself (name, hit
+ * points, Armor Class, initiative, attacks): the client only names the character (SEC-03).
+ */
+export const addCharacterMessageSchema = z.strictObject({
+  campaignId: campaignIdSchema,
+  characterId: z.uuid(),
+  position: gridPositionSchema,
+});
+
+export const attackModeSchema = z.enum(["normal", "advantage", "disadvantage"]);
+
+/**
+ * Client (GM) → server: one token attacks another with one of its attacks. The server rolls the
+ * attack against the target's Armor Class, then the damage on a hit, and applies it if asked.
+ */
+export const attackMessageSchema = z.strictObject({
+  campaignId: campaignIdSchema,
+  attackerId: tokenIdSchema,
+  attackIndex: z
+    .int()
+    .min(0)
+    .max(MAX_TOKEN_ATTACKS - 1),
+  targetId: tokenIdSchema,
+  mode: attackModeSchema,
+  /** Asked visibility; the roll is secret anyway when the attacker or the target is hidden. */
+  visibility: tableRollVisibilitySchema,
+  applyDamage: z.boolean(),
+});
+
+/** What an attack did, returned to the GM who asked for it. */
+export const attackOutcomeSchema = z.strictObject({
+  /** `null` when the target's Armor Class is unknown: the GM decides. */
+  isHit: z.boolean().nullable(),
+  isCritical: z.boolean(),
+  attackRoll: tableRollSchema,
+  damageRoll: tableRollSchema.nullable(),
+  /** Hit points taken from the target, when the damage was applied. */
+  damageApplied: z.int().min(0).nullable(),
+  targetArmorClass: z.int().nullable(),
+});
+
 /** Client (GM) → server: take a token off the map (and out of the combat). */
 export const removeTokenMessageSchema = z.strictObject({
   campaignId: campaignIdSchema,
@@ -355,6 +418,8 @@ export const tableErrorCodeSchema = z.enum([
   "MISSING_INITIATIVE",
   "COMBAT_NOT_STARTED",
   "TOO_MANY_TOKENS",
+  "CHARACTER_NOT_FOUND",
+  "NO_SUCH_ATTACK",
 ]);
 
 export const tableErrorSchema = z.strictObject({
@@ -372,6 +437,8 @@ export const tableAckSchema = z.discriminatedUnion("ok", [
     roll: tableRollSchema.optional(),
     /** Ids given to the tokens just placed, in the order they were sent. */
     tokenIds: z.array(tokenIdSchema).optional(),
+    /** For an attack: what happened. */
+    attack: attackOutcomeSchema.optional(),
   }),
   z.strictObject({ ok: z.literal(false), error: tableErrorSchema }),
 ]);
@@ -389,6 +456,11 @@ export type TableToken = z.infer<typeof tableTokenSchema>;
 export type TableRollVisibility = z.infer<typeof tableRollVisibilitySchema>;
 export type TableRoll = z.infer<typeof tableRollSchema>;
 export type TableRollAuthor = z.infer<typeof tableRollAuthorSchema>;
+export type TokenAttack = z.infer<typeof tokenAttackSchema>;
+export type AddCharacterMessage = z.infer<typeof addCharacterMessageSchema>;
+export type AttackMode = z.infer<typeof attackModeSchema>;
+export type AttackMessage = z.infer<typeof attackMessageSchema>;
+export type AttackOutcome = z.infer<typeof attackOutcomeSchema>;
 export type NewToken = z.infer<typeof newTokenSchema>;
 export type AddTokensMessage = z.infer<typeof addTokensMessageSchema>;
 export type RemoveTokenMessage = z.infer<typeof removeTokenMessageSchema>;

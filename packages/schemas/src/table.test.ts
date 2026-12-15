@@ -23,6 +23,9 @@ const goblin = {
   gmNotes: "Flees at 2 HP",
   monster: "goblin",
   initiativeBonus: 2,
+  characterId: null,
+  armorClass: 15,
+  attacks: [{ name: "Scimitar", attackBonus: 4, damage: "1d6 + 2", damageType: "slashing" }],
 };
 
 const state = {
@@ -46,7 +49,16 @@ describe("tableTokenSchema", () => {
     const older: Record<string, unknown> = { ...goblin };
     delete older.monster;
     delete older.initiativeBonus;
-    expect(tableTokenSchema.parse(older)).toMatchObject({ monster: null, initiativeBonus: 0 });
+    delete older.characterId;
+    delete older.armorClass;
+    delete older.attacks;
+    expect(tableTokenSchema.parse(older)).toMatchObject({
+      monster: null,
+      initiativeBonus: 0,
+      characterId: null,
+      armorClass: null,
+      attacks: [],
+    });
   });
 
   it("rejects current HP above the maximum", () => {

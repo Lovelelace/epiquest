@@ -13,6 +13,8 @@ import { nextRuler, type Ruler } from "../ruler";
 import { rollAtTable } from "../table-roll";
 import type { ConnectionStatus } from "../use-table-connection";
 import { ConnectionStatusBadge } from "./ConnectionStatusBadge";
+import { GmAddCharacter } from "./GmAddCharacter";
+import { GmAttackPanel } from "./GmAttackPanel";
 import { GmBestiaryPanel } from "./GmBestiaryPanel";
 import { GmCombatPanel } from "./GmCombatPanel";
 import { GmMapControls, GmTokenControls, type SendAction } from "./GmControls";
@@ -132,6 +134,11 @@ export function GmTable({
       ),
     );
   }
+
+  const placeAtOrCenter = placeAt ?? {
+    column: Math.floor((state?.map.columns ?? 0) / 2),
+    row: Math.floor((state?.map.rows ?? 0) / 2),
+  };
 
   const tools = (
     <fieldset className="flex shrink-0 gap-2 border-slate-700 bg-slate-950 p-2 lg:w-24 lg:flex-col lg:border-r">
@@ -253,7 +260,12 @@ export function GmTable({
               {
                 id: "combat",
                 label: "Combat",
-                content: <GmCombatPanel state={state} send={send} />,
+                content: (
+                  <>
+                    <GmAttackPanel state={state} send={send} />
+                    <GmCombatPanel state={state} send={send} />
+                  </>
+                ),
               },
               {
                 id: "bestiary",
@@ -262,12 +274,7 @@ export function GmTable({
                   <GmBestiaryPanel
                     state={state}
                     send={send}
-                    placeAt={
-                      placeAt ?? {
-                        column: Math.floor(state.map.columns / 2),
-                        row: Math.floor(state.map.rows / 2),
-                      }
-                    }
+                    placeAt={placeAtOrCenter}
                     onPlaceAtChange={setPlaceAt}
                   />
                 ),
@@ -280,6 +287,7 @@ export function GmTable({
                   <>
                     <GmTokenTable tokens={state.tokens} />
                     <GmTokenControls state={state} send={send} />
+                    <GmAddCharacter state={state} send={send} placeAt={placeAtOrCenter} />
                   </>
                 ),
               },

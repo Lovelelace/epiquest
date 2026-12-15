@@ -230,6 +230,9 @@ describe("placing and removing tokens", () => {
     gmNotes: "",
     monster: "orc",
     initiativeBonus: 1,
+    characterId: null,
+    armorClass: 13,
+    attacks: [],
   };
 
   it("places new tokens", () => {

@@ -1,5 +1,7 @@
 import {
+  addCharacterMessageSchema,
   addTokensMessageSchema,
+  attackMessageSchema,
   combatMessageSchema,
   MAX_INITIATIVE,
   MIN_INITIATIVE,
@@ -17,6 +19,7 @@ import {
   tableHandshakeSchema,
   type CampaignId,
   type PlayerTableView,
+  type AttackOutcome,
   type TableAck,
   type TableAudience,
   type TableRoll,
@@ -35,6 +38,8 @@ import {
 import { randomUUID } from "node:crypto";
 import type { DefaultEventsMap, Server, Socket } from "socket.io";
 import { CAMPAIGN_MEMBERSHIP, type CampaignMembership } from "./campaign-membership.js";
+import { CHARACTER_SHEETS, type CharacterSheets } from "./character-sheets.js";
+import { resolveAttack } from "./table-attacks.js";
 import { DICE_ROLLER, type DiceRoller } from "./dice-roller.js";
 import { projectForPlayers } from "./project-for-players.js";
 import {
@@ -88,6 +93,7 @@ export class TableGateway implements OnGatewayConnection<TableSocket> {
     @Inject(CAMPAIGN_MEMBERSHIP) private readonly membership: CampaignMembership,
     @Inject(TABLE_STATE_STORE) private readonly store: TableStateStore,
     @Inject(DICE_ROLLER) private readonly diceRoller: DiceRoller,
+    @Inject(CHARACTER_SHEETS) private readonly sheets: CharacterSheets,
   ) {}
 
   handleConnection(client: TableSocket): void {
@@ -169,6 +175,67 @@ export class TableGateway implements OnGatewayConnection<TableSocket> {
       return addTokens(state, tokens);
     });
     return ack.ok ? { ok: true, tokenIds } : ack;
+  }
+
+  /**
+   * Puts a character on the map from its sheet, read here on the server: name, hit points, Armor
+   * Class, initiative bonus and attacks cannot be made up by the client (SEC-03).
+   */
+  @SubscribeMessage(TABLE_EVENTS.addCharacter)
+  async addCharacter(
+    @ConnectedSocket() client: TableSocket,
+    @MessageBody() body: unknown,
+  ): Promise<TableAck> {
+    const parsed = addCharacterMessageSchema.safeParse(body);
+    if (!parsed.success) return tableError("INVALID_MESSAGE");
+    const sheet = await this.sheets.find(parsed.data.characterId);
+    if (sheet === null) return tableError("CHARACTER_NOT_FOUND");
+    const tokenId = randomUUID();
+    const ack = this.runGmAction(client, parsed.data, addCharacterMessageSchema, (state, message) =>
+      addTokens(state, [
+        {
+          id: tokenId,
+          name: sheet.name,
+          kind: "character",
+          position: message.position,
+          isVisibleToPlayers: true,
+          hitPoints: sheet.hitPoints,
+          gmNotes: "",
+          monster: null,
+          initiativeBonus: sheet.initiativeBonus,
+          characterId: sheet.id,
+          armorClass: sheet.armorClass,
+          attacks: sheet.attacks,
+        },
+      ]),
+    );
+    return ack.ok ? { ok: true, tokenIds: [tokenId] } : ack;
+  }
+
+  /** A token attacks another: attack and damage rolled here (SEC-02), damage applied if asked. */
+  @SubscribeMessage(TABLE_EVENTS.attack)
+  attack(@ConnectedSocket() client: TableSocket, @MessageBody() body: unknown): TableAck {
+    let outcome: AttackOutcome | undefined;
+    const ack = this.runAction(
+      client,
+      body,
+      attackMessageSchema,
+      "gm",
+      (state, message, userId) => {
+        const result = resolveAttack(state, message, {
+          roll: (expression) => this.diceRoller.roll(expression),
+          newId: randomUUID,
+          author: {
+            id: userId,
+            name: this.membership.nameOf(userId, message.campaignId) ?? userId,
+          },
+          now: () => new Date().toISOString(),
+        });
+        outcome = result.outcome;
+        return result;
+      },
+    );
+    return ack.ok && outcome !== undefined ? { ok: true, attack: outcome } : ack;
   }
 
   @SubscribeMessage(TABLE_EVENTS.removeToken)

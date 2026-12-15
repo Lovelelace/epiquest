@@ -13,6 +13,7 @@ import { formatChallenge } from "@/features/bestiary";
 import { useEncounters } from "@/features/encounters";
 import { getSrdEntry, searchSrd, type SrdSummary } from "@/shared/lib/srd";
 import { describePosition } from "../labels";
+import { monsterAttacks } from "../monster-attacks";
 import { freeCellsNear, numberedNames } from "../placement";
 import type { SendAction } from "./GmControls";
 
@@ -102,6 +103,9 @@ export function GmBestiaryPanel({
             gmNotes: `AC ${monster.armorClass}, challenge ${formatChallenge(monster.challengeRating)}.`,
             monster: monster.slug,
             initiativeBonus: Math.max(-10, Math.min(20, abilityModifier(dexterity))),
+            characterId: null,
+            armorClass: Math.max(0, Math.min(50, monster.armorClass)),
+            attacks: monsterAttacks(monster.data),
           });
         }
       });

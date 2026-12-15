@@ -21,6 +21,9 @@ export function GmTokenTable({ tokens }: { tokens: readonly TableToken[] }) {
             HP
           </th>
           <th scope="col" className="py-1 pr-3">
+            <abbr title="Armor Class">AC</abbr>
+          </th>
+          <th scope="col" className="py-1 pr-3">
             Seen by players
           </th>
           <th scope="col" className="py-1">
@@ -41,6 +44,7 @@ export function GmTokenTable({ tokens }: { tokens: readonly TableToken[] }) {
                 ? "—"
                 : `${token.hitPoints.current} / ${token.hitPoints.maximum}`}
             </td>
+            <td className="py-1 pr-3">{token.armorClass ?? "—"}</td>
             <td className="py-1 pr-3">{token.isVisibleToPlayers ? "Yes" : "No (hidden)"}</td>
             <td className="py-1 text-sm">{token.gmNotes === "" ? "—" : token.gmNotes}</td>
           </tr>
