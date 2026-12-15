@@ -11,6 +11,7 @@ import { PLAYER_ROLL_NOTE, PlayerDiceRoller } from "./PlayerDiceRoller";
 import { PlayerCombatPanel } from "./PlayerCombatPanel";
 import { PlayerTokenTable } from "./PlayerTokenTable";
 import { RollLog } from "./RollLog";
+import { RulesLookup } from "./RulesLookup";
 import { TableLayout } from "./TableLayout";
 import { TableMap } from "./TableMap";
 import { WallList } from "./WallList";
@@ -97,6 +98,7 @@ export function PlayerTable({
                 label: "Combat",
                 content: <PlayerCombatPanel view={view} />,
               },
+              { id: "rules", label: "Rules", content: <RulesLookup /> },
               {
                 id: "tokens",
                 label: "Tokens",

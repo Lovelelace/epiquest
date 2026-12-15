@@ -18,6 +18,8 @@ players from the link the GM shares ("Player view").
     secret.
   - **Combat**: the turn order of the combat running on the table (see below).
   - **Bestiary** (GM only): find a monster and place tokens of it on the map (see below).
+  - **Rules**: look up an SRD spell, item or condition without leaving the table. Choose what to
+    look in, type a name or a word, then open a result; "Back to the results" returns to the list.
   - **Tokens**: every token with its type, position and hit points. The GM also sees the hidden
     tokens and their notes, and moves tokens or changes their hit points from here.
   - **Map** (GM only): the list of walls, and forms to reveal or cover the fog and to place

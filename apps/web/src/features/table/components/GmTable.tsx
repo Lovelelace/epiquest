@@ -19,6 +19,7 @@ import { DiceTrayPanel, useDiceTray } from "./DiceTrayPanel";
 import { GmDiceRoller, VISIBILITY_NOTES } from "./GmDiceRoller";
 import { GmTokenTable } from "./GmTokenTable";
 import { RollLog } from "./RollLog";
+import { RulesLookup } from "./RulesLookup";
 import { TableLayout } from "./TableLayout";
 import { TableMap, type CellActivation } from "./TableMap";
 import { WallList } from "./WallList";
@@ -230,6 +231,7 @@ export function GmTable({
                   />
                 ),
               },
+              { id: "rules", label: "Rules", content: <RulesLookup /> },
               {
                 id: "tokens",
                 label: "Tokens",
