@@ -8,6 +8,7 @@ All notable changes are recorded here. The format follows
 
 ### Added
 
+- Combat tracker (`/combat`): characters added by hand and numbered monsters from the bestiary, initiative rolled by the server or typed in, turn order with rounds (defeated monsters skipped, characters at 0 HP keep their turns), damage, healing and temporary hit points, the 15 SRD conditions, monster stat blocks in place, a combat log, and the fight kept in the browser. The bestiary links each monster to the tracker.
 - Bestiary page (`/bestiary`): search the SRD 5.1 monsters by name or text, type, size and challenge rating range, results in a table (challenge, type, size, Armor Class, hit points), and a full stat block per monster with traits, actions, reactions and legendary actions.
 - Rules page (`/rules`): search the SRD 5.1 spells, items and conditions by name or text, with filters (spell level, school and class; item kind and category), 20 results per page, and a page per entry with its key facts and rules text.
 - Sign-in and sign-up on the website (`/sign-in`, `/sign-up`): labeled forms usable with the keyboard, clear error messages linked to each field and announced to screen readers, "Show password" option. The menu shows the signed-in account's name and a "Sign out" button; the home page offers "My games" once signed in.

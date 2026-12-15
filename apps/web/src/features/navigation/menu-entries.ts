@@ -52,9 +52,8 @@ export const MENU_ENTRIES: readonly MenuEntry[] = [
   {
     label: "Combat",
     href: "/combat",
-    summary: "Track initiative, resolve attacks and apply effects, with the GM always in control.",
-    isAvailable: false,
-    issue: 104,
+    summary: "Track initiative, turns, hit points and conditions, with the GM always in control.",
+    isAvailable: true,
   },
   {
     label: "Rules",
