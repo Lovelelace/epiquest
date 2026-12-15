@@ -33,7 +33,12 @@ export function MonsterEntry({ slug }: { slug: string }) {
   if (!monster) return <p>Loading…</p>;
   return (
     <div className="grid gap-4">
-      <p>{back}</p>
+      <p className="flex flex-wrap gap-4">
+        {back}
+        <Link href={`/combat?add=${monster.slug}`} className="text-blue-800 underline">
+          Add to the combat tracker
+        </Link>
+      </p>
       <StatBlock monster={monster} />
     </div>
   );

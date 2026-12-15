@@ -76,13 +76,26 @@ function armorClass(value: unknown, fallback: number): string {
   return detail ? `${first.value ?? fallback} (${detail})` : String(first.value ?? fallback);
 }
 
-function FeatureList({ id, title, items }: { id: string; title: string; items: Feature[] }) {
+type HeadingLevel = 1 | 2 | 3 | 4 | 5;
+
+function FeatureList({
+  id,
+  title,
+  items,
+  level,
+}: {
+  id: string;
+  title: string;
+  items: Feature[];
+  level: HeadingLevel;
+}) {
   if (items.length === 0) return null;
+  const Heading = `h${level + 1}` as "h2";
   return (
     <section aria-labelledby={id} className="grid gap-2">
-      <h2 id={id} className="border-b-2 border-red-900 text-xl font-semibold text-red-900">
+      <Heading id={id} className="border-b-2 border-red-900 text-xl font-semibold text-red-900">
         {title}
-      </h2>
+      </Heading>
       {items.map((item) => (
         <p key={item.name} lang="en">
           <strong className="italic">
@@ -96,9 +109,21 @@ function FeatureList({ id, title, items }: { id: string; title: string; items: F
   );
 }
 
-/** A monster's stat block, laid out like the rules: identity, defenses, abilities, actions. */
-export function StatBlock({ monster }: { monster: SrdEntry<"monsters"> }) {
+/**
+ * A monster's stat block, laid out like the rules: identity, defenses, abilities, actions.
+ * `headingLevel` is the level of the monster's name (1 on its own page), sections go one below.
+ */
+export function StatBlock({
+  monster,
+  headingLevel = 1,
+}: {
+  monster: SrdEntry<"monsters">;
+  headingLevel?: HeadingLevel;
+}) {
   const data = monster.data;
+  const Title = `h${headingLevel}` as "h1";
+  // Section ids must stay unique when several stat blocks are on the same page.
+  const ids = (name: string) => `${monster.slug}-${name}`;
   const alignment = typeof data.alignment === "string" ? data.alignment : "";
   const subtype = typeof data.subtype === "string" ? ` (${data.subtype})` : "";
   const xp = typeof data.xp === "number" ? ` (${data.xp.toLocaleString("en")} XP)` : "";
@@ -131,9 +156,9 @@ export function StatBlock({ monster }: { monster: SrdEntry<"monsters"> }) {
   return (
     <article className="grid gap-4 rounded border-2 border-red-900 bg-amber-50 p-5 text-slate-900">
       <header>
-        <h1 lang="en" className="text-3xl font-bold text-red-900">
+        <Title lang="en" className="text-3xl font-bold text-red-900">
           {monster.name}
-        </h1>
+        </Title>
         <p className="italic">
           {capitalize(monster.size)} {monster.type}
           {subtype}, {alignment}
@@ -179,13 +204,29 @@ export function StatBlock({ monster }: { monster: SrdEntry<"monsters"> }) {
           </div>
         ))}
       </dl>
-      <FeatureList id="traits" title="Traits" items={features(data.special_abilities)} />
-      <FeatureList id="actions" title="Actions" items={features(data.actions)} />
-      <FeatureList id="reactions" title="Reactions" items={features(data.reactions)} />
       <FeatureList
-        id="legendary-actions"
+        id={ids("traits")}
+        title="Traits"
+        items={features(data.special_abilities)}
+        level={headingLevel}
+      />
+      <FeatureList
+        id={ids("actions")}
+        title="Actions"
+        items={features(data.actions)}
+        level={headingLevel}
+      />
+      <FeatureList
+        id={ids("reactions")}
+        title="Reactions"
+        items={features(data.reactions)}
+        level={headingLevel}
+      />
+      <FeatureList
+        id={ids("legendary-actions")}
         title="Legendary Actions"
         items={features(data.legendary_actions)}
+        level={headingLevel}
       />
     </article>
   );
