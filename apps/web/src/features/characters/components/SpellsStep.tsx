@@ -3,7 +3,7 @@
 import type { CharacterDraft, DraftChoices } from "@epiquest/schemas";
 import { useCreationOptions } from "../use-creation-options";
 import { CheckboxGroup } from "./CheckboxGroup";
-import { spellsToChoose } from "./wizard-steps";
+import { spellsToChoose } from "../suggestions";
 
 interface SpellsStepProps {
   draft: CharacterDraft;

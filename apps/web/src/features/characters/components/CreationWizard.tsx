@@ -9,7 +9,10 @@ import type {
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { getCreationOptions, getDraft, rollAbilities, updateDraft } from "../api";
+import { applyPreset, type CharacterPreset } from "../presets";
 import { clearedChoices } from "./DependentChoicesNotice";
+import { QuickStart } from "./QuickStart";
+import { StepGuide } from "./StepGuide";
 import { StepList } from "./StepList";
 import { firstIncompleteStep, WIZARD_STEPS, type StepContext } from "./wizard-steps";
 
@@ -20,7 +23,8 @@ interface CreationWizardProps {
 /** What the origin allows, reloaded when the species, class or background changes. */
 function useOriginOptions(draft: CharacterDraft | null) {
   const [options, setOptions] = useState<CreationOptions | null>(null);
-  // Only the first load hides the wizard: later reloads keep the previous options on screen.
+  // Only a draft opened with its origin already chosen waits for the options; later reloads
+  // keep the wizard and the previous options on screen.
   const [hasLoaded, setHasLoaded] = useState(false);
   const choices = draft?.choices;
   const origin =
@@ -32,6 +36,8 @@ function useOriginOptions(draft: CharacterDraft | null) {
   useEffect(() => {
     if (!origin || !draftId) {
       setOptions(null);
+      // Nothing to wait for: completing the origin later must not hide the wizard.
+      if (draftId) setHasLoaded(true);
       return;
     }
     let isCurrent = true;
@@ -58,6 +64,8 @@ export function CreationWizard({ draftId }: CreationWizardProps) {
   const [draft, setDraft] = useState<CharacterDraft | null>(null);
   const [status, setStatus] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [isApplying, setIsApplying] = useState(false);
+  const [revision, setRevision] = useState(0);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const hasNavigated = useRef(false);
   const router = useRouter();
@@ -92,6 +100,28 @@ export function CreationWizard({ draftId }: CreationWizardProps) {
     }
   }
 
+  /** Saves several updates in order: a later one may depend on an earlier one. */
+  async function saveAll(updates: CharacterDraftUpdate[], message: string) {
+    for (const update of updates) await save(update, message);
+    setRevision((current) => current + 1);
+  }
+
+  async function choosePreset(preset: CharacterPreset) {
+    setIsApplying(true);
+    try {
+      hasNavigated.current = true;
+      setDraft(await applyPreset(draftId, preset));
+      setStatus(
+        `${preset.title} ready: check the choices below, change what you like and give a name.`,
+      );
+      setError(null);
+    } catch {
+      setError("The ready-made character could not be applied. Try again.");
+    } finally {
+      setIsApplying(false);
+    }
+  }
+
   function goTo(target: WizardStep) {
     const index = WIZARD_STEPS.findIndex((item) => item.id === target);
     const label = WIZARD_STEPS[index]?.label ?? target;
@@ -116,6 +146,7 @@ export function CreationWizard({ draftId }: CreationWizardProps) {
     onCreated: (character) => router.push(`/characters/${character.id}`),
     goTo,
     options,
+    revision,
   };
   const previous = WIZARD_STEPS[stepIndex - 1];
   const next = WIZARD_STEPS[stepIndex + 1];
@@ -160,6 +191,17 @@ export function CreationWizard({ draftId }: CreationWizardProps) {
         <h2 id="wizard-step-title" ref={headingRef} tabIndex={-1} className="text-2xl font-bold">
           Step {position}: {step.label}
         </h2>
+        {step.id === "species" &&
+          draft.choices.species === null &&
+          draft.choices.class === null && (
+            <QuickStart onChoose={(preset) => void choosePreset(preset)} isApplying={isApplying} />
+          )}
+        <StepGuide
+          step={step.id}
+          draft={draft}
+          options={options}
+          apply={(updates, message) => void saveAll(updates, message)}
+        />
         {step.render(context)}
       </section>
 

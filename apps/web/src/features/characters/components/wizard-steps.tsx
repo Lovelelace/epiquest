@@ -13,6 +13,7 @@ import { OriginStep } from "./OriginStep";
 import { SkillsStep } from "./SkillsStep";
 import { SpellsStep } from "./SpellsStep";
 import { SummaryStep } from "./SummaryStep";
+import { skillsToChoose, spellsToChoose } from "../suggestions";
 
 export interface StepContext {
   draft: CharacterDraft;
@@ -24,6 +25,8 @@ export interface StepContext {
   goTo: (step: WizardStep) => void;
   /** What the origin allows: null until species, class and background are chosen. */
   options: CreationOptions | null;
+  /** Goes up when a suggestion replaces choices: steps that keep local state start over. */
+  revision: number;
 }
 
 export interface WizardStepDefinition {
@@ -92,9 +95,9 @@ export const WIZARD_STEPS: WizardStepDefinition[] = [
       draft.choices.baseAbilityScores === null
         ? "Assign the six ability score values to continue."
         : null,
-    render: ({ draft, update, rollAbilities }) => (
+    render: ({ draft, update, rollAbilities, revision }) => (
       <AbilitiesStep
-        key={draft.choices.abilityMethod ?? "none"}
+        key={`${draft.choices.abilityMethod ?? "none"}-${revision}`}
         draft={draft}
         update={update}
         roll={rollAbilities}
@@ -139,22 +142,6 @@ const ORIGIN_MISSING = "Choose a species, a class and a background first.";
 
 function plural(count: number, word: string): string {
   return `${count} ${word}${count > 1 ? "s" : ""}`;
-}
-
-/** How many class skills the draft must choose: some offered skills may already be granted. */
-export function skillsToChoose(options: CreationOptions): number {
-  const choosable = options.skillChoice.options.filter(
-    (skill) => !options.grantedSkills.includes(skill),
-  );
-  return Math.min(options.skillChoice.count, choosable.length);
-}
-
-/** How many 1st-level spells the draft must choose. */
-export function spellsToChoose(options: CreationOptions): number {
-  const spellcasting = options.spellcasting;
-  if (!spellcasting) return 0;
-  const levelled = spellcasting.spellList.filter((spell) => spell.level > 0).length;
-  return Math.min(spellcasting.maxSpells, levelled);
 }
 
 function missingSkills(draft: CharacterDraft, options: CreationOptions | null): string | null {
