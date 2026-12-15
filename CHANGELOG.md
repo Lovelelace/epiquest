@@ -8,6 +8,7 @@ All notable changes are recorded here. The format follows
 
 ### Added
 
+- Rules page (`/rules`): search the SRD 5.1 spells, items and conditions by name or text, with filters (spell level, school and class; item kind and category), 20 results per page, and a page per entry with its key facts and rules text.
 - Sign-in and sign-up on the website (`/sign-in`, `/sign-up`): labeled forms usable with the keyboard, clear error messages linked to each field and announced to screen readers, "Show password" option. The menu shows the signed-in account's name and a "Sign out" button; the home page offers "My games" once signed in.
 - User accounts in the API (ADR 0005): sign-up, sign-in, sign-out and current account (`/auth/register`, `/auth/login`, `/auth/logout`, `/auth/me`). Passwords hashed with argon2id, 30-day session in an `HttpOnly`, `Secure`, `SameSite=Lax` cookie, rate limiting on sign-in and sign-up attempts.
 - Main menu on every web page: Games, Characters, Dice, Bestiary, Encounters, Maps, Combat and Rules sections, plus Sign in and Create an account; current section highlighted, collapsible menu on small screens, "Skip to content" link. New home page presenting each section, `/games` page (demo campaign, GM view and player view) and `/characters` page. Features not built yet have a "Coming soon" page that links to their issue.
