@@ -51,6 +51,7 @@ import { CAMPAIGN_MEMBERSHIP, type CampaignMembership } from "./campaign-members
 import { CHARACTER_SHEETS, hitPointChanges, type CharacterSheets } from "./character-sheets.js";
 import { resolveAttack } from "./table-attacks.js";
 import { resolveSave } from "./table-saves.js";
+import { createNewTableState } from "./new-table.js";
 import { DICE_ROLLER, type DiceRoller } from "./dice-roller.js";
 import { projectForPlayers } from "./project-for-players.js";
 import {
@@ -134,8 +135,14 @@ export class TableGateway implements OnGatewayConnection<TableSocket> {
 
     const { campaignId, audience } = message.data;
     const role = this.membership.roleOf(userId, campaignId);
-    const state = this.store.get(campaignId);
-    if (role === null || state === undefined) return tableError("NOT_A_MEMBER");
+    if (role === null) return tableError("NOT_A_MEMBER");
+    // A campaign without a table yet (just created) gets an empty one at its first connection.
+    let state = this.store.get(campaignId);
+    if (state === undefined) {
+      state = createNewTableState(campaignId);
+      this.store.save(state);
+      this.logger.log(`New table for campaign ${campaignId}`);
+    }
     if (audience === "gm" && role !== "gm") return tableError("FORBIDDEN");
 
     await this.leaveCurrentTable(client);

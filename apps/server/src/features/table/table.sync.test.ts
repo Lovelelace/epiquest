@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Socket } from "socket.io-client";
 import { DEMO_CAMPAIGN_ID, DEMO_USERS } from "./campaign-membership.js";
 import type { HitPointChange } from "./character-sheets.js";
+import { InMemoryTableStateStore } from "./table-state.store.js";
 import { createDemoTableState } from "./demo-table.js";
 import {
   emitWithAck,
@@ -926,5 +927,43 @@ describe("TableGateway: journal", () => {
       ok: true,
     });
     expect((await removed).handouts).toEqual([]);
+  });
+});
+
+describe("TableGateway: a campaign without a table yet", () => {
+  let table: TableTestApp;
+
+  beforeEach(async () => {
+    table = await startTableTestApp(undefined, new InMemoryTableStateStore([]));
+  });
+
+  afterEach(async () => {
+    await table.close();
+  });
+
+  it("gets an empty table under fog at its first connection, kept for the next ones", async () => {
+    const gm = await table.connect(DEMO_USERS.gameMaster);
+    const gmJoined = nextGmState(gm);
+    expect(await emitWithAck(gm, TABLE_EVENTS.join, { campaignId, audience: "gm" })).toEqual({
+      ok: true,
+    });
+    const state = await gmJoined;
+    expect(state).toMatchObject({ revision: 0, tokens: [], revealedCells: [], combat: null });
+    expect(state.map).toMatchObject({ columns: 20, rows: 15, walls: [] });
+
+    const player = await table.connect(DEMO_USERS.firstPlayer);
+    const playerJoined = nextPlayerView(player);
+    await emitWithAck(player, TABLE_EVENTS.join, { campaignId, audience: "players" });
+    expect((await playerJoined).map.name).toBe(state.map.name);
+  });
+
+  it("still refuses someone who is not in the campaign", async () => {
+    const stranger = await table.connect("someone-else");
+    expect(
+      await emitWithAck(stranger, TABLE_EVENTS.join, { campaignId, audience: "players" }),
+    ).toMatchObject({
+      ok: false,
+      error: { code: "NOT_A_MEMBER" },
+    });
   });
 });
