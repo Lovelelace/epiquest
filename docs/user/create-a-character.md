@@ -15,6 +15,15 @@ Each step starts with a "Why this step matters" box: what the choice changes for
 
 A suggestion only fills the step's choices: they stay visible below and you can change them.
 
+## Strongest choice ("meta")
+
+Each step also shows the **strongest choice** for levels 1 to 5, with the reason for each pick. It follows the usual community consensus with the SRD options; every class and species stays playable.
+
+- **Species**: the best species for each class (for example Half-Orc for a barbarian, Rock Gnome for a wizard); once the class is known, "Choose …" picks it.
+- **Class**: the classes ranked in three tiers (strongest, strong, solid), and "Apply the strongest … build", which fills every step with the best species, the optimized point buy, skills, equipment and spells, then opens the summary.
+- **Ability scores**: an optimizer tries every point-buy split (or every placement of the standard array or of your rolls) and keeps the one with the best modifiers for your class, species bonuses included. It aims at even final scores, where the modifier goes up.
+- **Skills**, **equipment** and **spells**: the strongest picks, each with why it is strong.
+
 ## The steps
 
 1. **Species**: choose a species, then its subspecies if it has one (for example Elf, then High Elf). Details of the selected option are shown below: ability score bonus, speed, traits.
