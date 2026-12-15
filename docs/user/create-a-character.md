@@ -2,6 +2,19 @@
 
 The creation wizard starts from the home page, with the "Create a character" link. It guides you step by step and saves each choice on the server: you can close the page and pick up later from the same address.
 
+## Quick start: ready-made characters
+
+On a new draft, the first step offers five ready-made characters, from the simplest to play to the most demanding: sturdy soldier (human fighter), raging warrior (half-orc barbarian), silent scout (lightfoot halfling rogue), healing priest (hill dwarf cleric) and arcane scholar (high elf wizard). "Use the …" fills every step with choices that work well together and opens the summary: check the choices, change what you like with the "Change" buttons, give a name and create the character.
+
+## Help at each step
+
+Each step starts with a "Why this step matters" box: what the choice changes for your character, and "Tips for new players" to unfold. Once the class is chosen, the box also gives a suggestion for that class, with the reason:
+
+- **Ability scores**: which abilities the class relies on, and the standard array placed accordingly ("Use the suggested scores").
+- **Skills**, **equipment** and **spells**: the options that suit the class ("Choose the suggested …").
+
+A suggestion only fills the step's choices: they stay visible below and you can change them.
+
 ## The steps
 
 1. **Species**: choose a species, then its subspecies if it has one (for example Elf, then High Elf). Details of the selected option are shown below: ability score bonus, speed, traits.
