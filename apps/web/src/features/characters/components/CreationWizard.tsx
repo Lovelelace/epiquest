@@ -1,13 +1,56 @@
 "use client";
 
-import type { CharacterDraft, CharacterDraftUpdate, WizardStep } from "@epiquest/schemas";
+import type {
+  CharacterDraft,
+  CharacterDraftUpdate,
+  CreationOptions,
+  WizardStep,
+} from "@epiquest/schemas";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { getDraft, rollAbilities, updateDraft } from "../api";
-import { WIZARD_STEPS, type StepContext } from "./wizard-steps";
+import { getCreationOptions, getDraft, rollAbilities, updateDraft } from "../api";
+import { clearedChoices } from "./DependentChoicesNotice";
+import { StepList } from "./StepList";
+import { firstIncompleteStep, WIZARD_STEPS, type StepContext } from "./wizard-steps";
 
 interface CreationWizardProps {
   draftId: string;
+}
+
+/** What the origin allows, reloaded when the species, class or background changes. */
+function useOriginOptions(draft: CharacterDraft | null) {
+  const [options, setOptions] = useState<CreationOptions | null>(null);
+  // Only the first load hides the wizard: later reloads keep the previous options on screen.
+  const [hasLoaded, setHasLoaded] = useState(false);
+  const choices = draft?.choices;
+  const origin =
+    choices?.species && choices.class && choices.background
+      ? `${choices.species}|${choices.class}|${choices.background}`
+      : null;
+  const draftId = draft?.id;
+
+  useEffect(() => {
+    if (!origin || !draftId) {
+      setOptions(null);
+      return;
+    }
+    let isCurrent = true;
+    getCreationOptions(draftId)
+      .then((loaded) => {
+        if (isCurrent) setOptions(loaded);
+      })
+      .catch(() => {
+        if (isCurrent) setOptions(null);
+      })
+      .finally(() => {
+        if (isCurrent) setHasLoaded(true);
+      });
+    return () => {
+      isCurrent = false;
+    };
+  }, [origin, draftId]);
+
+  return { options, isLoading: origin !== null && !hasLoaded };
 }
 
 /** Step-by-step creation wizard. Each change is saved to the server-side draft. */
@@ -18,6 +61,7 @@ export function CreationWizard({ draftId }: CreationWizardProps) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const hasNavigated = useRef(false);
   const router = useRouter();
+  const { options, isLoading } = useOriginOptions(draft);
 
   useEffect(() => {
     getDraft(draftId)
@@ -38,21 +82,25 @@ export function CreationWizard({ draftId }: CreationWizardProps) {
 
   async function save(update: CharacterDraftUpdate, message = "Draft saved.") {
     try {
-      setDraft(await updateDraft(draftId, update));
-      setStatus(message);
+      const saved = await updateDraft(draftId, update);
+      const cleared = draft ? clearedChoices(draft, saved) : null;
+      setDraft(saved);
+      setStatus(cleared ?? message);
       setError(null);
     } catch {
       setError("Saving failed. Your choices are not lost: try again.");
     }
   }
 
-  function goTo(target: WizardStep, label: string) {
+  function goTo(target: WizardStep) {
+    const index = WIZARD_STEPS.findIndex((item) => item.id === target);
+    const label = WIZARD_STEPS[index]?.label ?? target;
     hasNavigated.current = true;
-    void save({ step: target }, `Step ${label}.`);
+    void save({ step: target }, `Step ${index + 1} of ${WIZARD_STEPS.length}: ${label}.`);
   }
 
   if (error && !draft) return <p role="alert">{error}</p>;
-  if (!draft || !step) return <p>Loading draft…</p>;
+  if (!draft || !step || isLoading) return <p>Loading draft…</p>;
 
   const context: StepContext = {
     draft,
@@ -66,32 +114,47 @@ export function CreationWizard({ draftId }: CreationWizardProps) {
         .catch(() => setError("The roll failed. Try again."));
     },
     onCreated: (character) => router.push(`/characters/${character.id}`),
+    goTo,
+    options,
   };
   const previous = WIZARD_STEPS[stepIndex - 1];
   const next = WIZARD_STEPS[stepIndex + 1];
-  const canContinue = step.isComplete(draft);
+  const missing = step.missing(draft, options);
+  const firstIncomplete = firstIncompleteStep(draft, options);
+  // An earlier step can become incomplete again, for example after a class change.
+  const earlierIncomplete =
+    firstIncomplete !== null && firstIncomplete < stepIndex ? WIZARD_STEPS[firstIncomplete] : null;
+  const canContinue = missing === null && earlierIncomplete === null;
   const position = `${stepIndex + 1} of ${WIZARD_STEPS.length}`;
 
   return (
     <div className="grid gap-6">
-      <nav aria-label="Creation steps">
-        <ol className="flex flex-wrap gap-2">
-          {WIZARD_STEPS.map((item, index) => (
-            <li key={item.id}>
-              <span
-                aria-current={index === stepIndex ? "step" : undefined}
-                className={
-                  index === stepIndex
-                    ? "rounded bg-blue-800 px-2 py-1 font-semibold text-white"
-                    : "rounded px-2 py-1 text-slate-700"
-                }
-              >
-                {index + 1}. {item.label}
-              </span>
-            </li>
-          ))}
-        </ol>
-      </nav>
+      <StepList
+        steps={WIZARD_STEPS.map((item) => ({
+          id: item.id,
+          label: item.label,
+          isComplete: item.missing(draft, options) === null,
+        }))}
+        currentIndex={stepIndex}
+        reachableUntil={firstIncomplete ?? WIZARD_STEPS.length - 1}
+        onSelect={goTo}
+      />
+
+      {earlierIncomplete && (
+        <div className="rounded border-l-4 border-amber-600 bg-amber-50 p-3 text-slate-900">
+          <p>
+            <strong>{earlierIncomplete.label}</strong> needs your attention:{" "}
+            {earlierIncomplete.missing(draft, options)}
+          </p>
+          <button
+            type="button"
+            className="mt-2 rounded border border-slate-700 bg-white px-3 py-1"
+            onClick={() => goTo(earlierIncomplete.id)}
+          >
+            Go to {earlierIncomplete.label}
+          </button>
+        </div>
+      )}
 
       <section aria-labelledby="wizard-step-title" className="grid gap-4">
         <h2 id="wizard-step-title" ref={headingRef} tabIndex={-1} className="text-2xl font-bold">
@@ -100,14 +163,12 @@ export function CreationWizard({ draftId }: CreationWizardProps) {
         {step.render(context)}
       </section>
 
-      <div className="flex gap-3">
+      <div className="flex flex-wrap gap-3">
         {previous && (
           <button
             type="button"
             className="rounded border border-slate-500 px-4 py-2"
-            onClick={() =>
-              goTo(previous.id, `${stepIndex} of ${WIZARD_STEPS.length}: ${previous.label}`)
-            }
+            onClick={() => goTo(previous.id)}
           >
             Previous: {previous.label}
           </button>
@@ -118,21 +179,19 @@ export function CreationWizard({ draftId }: CreationWizardProps) {
             className="rounded bg-blue-800 px-4 py-2 text-white disabled:bg-slate-400"
             disabled={!canContinue}
             aria-describedby={canContinue ? undefined : "wizard-blocked"}
-            onClick={() =>
-              goTo(next.id, `${stepIndex + 2} of ${WIZARD_STEPS.length}: ${next.label}`)
-            }
+            onClick={() => goTo(next.id)}
           >
             Next: {next.label}
           </button>
         )}
       </div>
-      {!canContinue && (
+      {!canContinue && next && (
         <p id="wizard-blocked" className="text-slate-700">
-          {step.blockedMessage}
+          {missing ?? `Complete the ${earlierIncomplete?.label} step first.`}
         </p>
       )}
       {error && <p role="alert">{error}</p>}
-      <p role="status" className="sr-only">
+      <p role="status" className="text-sm text-slate-700">
         {status}
       </p>
     </div>

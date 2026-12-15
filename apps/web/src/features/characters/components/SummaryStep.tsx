@@ -1,21 +1,29 @@
 "use client";
 
-import type { Character, CharacterDraft, CreationPreview, DraftChoices } from "@epiquest/schemas";
+import type {
+  Character,
+  CharacterDraft,
+  CreationOptions,
+  CreationPreview,
+  DraftChoices,
+  WizardStep,
+} from "@epiquest/schemas";
 import { useEffect, useState } from "react";
 import { ApiError } from "@/shared/lib/http";
 import { createCharacter, getCreationPreview } from "../api";
-import { useCreationOptions } from "../use-creation-options";
+import { ChoicesReview } from "./ChoicesReview";
 import { StatisticsSummary } from "./StatisticsSummary";
 
 interface SummaryStepProps {
   draft: CharacterDraft;
+  options: CreationOptions | null;
   update: (choices: Partial<DraftChoices>) => void;
   onCreated: (character: Character) => void;
+  goTo: (step: WizardStep) => void;
 }
 
-/** Summary: name, optional subclass, rules engine statistics and creation. */
-export function SummaryStep({ draft, update, onCreated }: SummaryStepProps) {
-  const { options } = useCreationOptions(draft.id, "summary");
+/** Summary: name, optional subclass, review of every choice, statistics and creation. */
+export function SummaryStep({ draft, options, update, onCreated, goTo }: SummaryStepProps) {
   const [preview, setPreview] = useState<CreationPreview | null>(null);
   const [name, setName] = useState(draft.choices.name ?? "");
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -74,6 +82,7 @@ export function SummaryStep({ draft, update, onCreated }: SummaryStepProps) {
           </select>
         </div>
       )}
+      <ChoicesReview draft={draft} options={options} goTo={goTo} />
       {violations.length > 0 && (
         <section aria-labelledby="violations-title" className="rounded border border-red-700 p-3">
           <h3 id="violations-title" className="font-semibold text-red-800">

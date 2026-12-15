@@ -3,6 +3,7 @@
 import type { CharacterDraft, DraftChoices } from "@epiquest/schemas";
 import { useCreationOptions } from "../use-creation-options";
 import { CheckboxGroup } from "./CheckboxGroup";
+import { spellsToChoose } from "./wizard-steps";
 
 interface SpellsStepProps {
   draft: CharacterDraft;
@@ -38,10 +39,10 @@ export function SpellsStep({ draft, update }: SpellsStepProps) {
       {spellcasting.maxSpells > 0 && (
         <CheckboxGroup
           legend="1st-level spells"
-          hint={`Choose up to ${spellcasting.maxSpells} spells`}
+          hint={`Choose ${spellsToChoose(options)} spells`}
           options={spellcasting.spellList.filter((spell) => spell.level > 0).map(toOption)}
           selected={draft.choices.spells}
-          max={spellcasting.maxSpells}
+          max={spellsToChoose(options)}
           onChange={(spells) => update({ spells })}
         />
       )}
