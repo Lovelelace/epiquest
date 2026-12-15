@@ -60,9 +60,8 @@ export const MENU_ENTRIES: readonly MenuEntry[] = [
   {
     label: "Rules",
     href: "/rules",
-    summary: "Look up the spells, items and rules of the SRD 5.1.",
-    isAvailable: false,
-    issue: 11,
+    summary: "Look up the spells, items and conditions of the SRD 5.1.",
+    isAvailable: true,
   },
 ];
 
