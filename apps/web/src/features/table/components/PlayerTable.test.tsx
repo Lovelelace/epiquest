@@ -30,24 +30,43 @@ describe("PlayerTable", () => {
     expect(screen.getByText("Wall between columns 1 and 2, row 1")).toBeDefined();
   });
 
-  it("offers only the dice roller: no other control changes the game", () => {
+  it("offers no control that changes the game besides the dice roller", () => {
     renderView();
     fireEvent.click(screen.getByRole("button", { name: "Open the dice tray" }));
     const rolls = [
       screen.getByRole("region", { name: "Roll the dice" }),
       screen.getByRole("region", { name: "Dice tray" }),
     ];
-    // The panel toggle and the tabs only change what the player sees.
+    // The panel toggle, the tabs, the rules lookup and the ruler only change what the player sees.
     const layout = [
       screen.getByRole("button", { name: "Hide the panel" }),
       ...screen.getAllByRole("tab"),
     ];
+    const ownScreen = [
+      screen.getByRole("search", { name: "Search the rules", hidden: true }),
+      screen.getByRole("form", { name: "Measure a distance", hidden: true }),
+    ];
     for (const role of ["button", "textbox", "combobox", "checkbox", "spinbutton"] as const) {
       for (const control of screen.queryAllByRole(role)) {
         if (layout.includes(control)) continue;
-        expect(rolls.some((region) => region.contains(control))).toBe(true);
+        expect([...rolls, ...ownScreen].some((region) => region.contains(control))).toBe(true);
       }
     }
+  });
+
+  it("measures a distance between two clicked cells, on the player's screen only", () => {
+    const send = vi.fn();
+    renderView(send);
+    fireEvent.click(screen.getByTestId("cell-0-0"));
+    expect(screen.getByText("Measuring from column 1, row 1: click the end cell.")).toBeDefined();
+    fireEvent.click(screen.getByTestId("cell-3-2"));
+    expect(
+      screen.getByText("3 cells: 15 feet (4.5 m), from column 1, row 1 to column 4, row 3."),
+    ).toBeDefined();
+    expect(screen.getByTestId("ruler")).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Clear the measure" }));
+    expect(screen.queryByTestId("ruler")).toBeNull();
+    expect(send).not.toHaveBeenCalled();
   });
 
   it("makes a public roll through the table and shows its result", async () => {

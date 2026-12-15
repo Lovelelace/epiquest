@@ -8,6 +8,7 @@ All notable changes are recorded here. The format follows
 
 ### Added
 
+- Ruler on the game table: click two cells (GM: "Measure" tool; players: any click on the map) to see the distance in cells, feet and metres, drawn on the map and announced; also from the keyboard. Each measure stays on its own screen.
 - Rules tab on the game table, for the GM and the players: search SRD spells, items and conditions and read them without leaving the game; the focus moves to the opened entry and back to its result.
 - Encounters page (`/encounters`): prepare groups of SRD monsters, rated Low, Moderate, High or Above high for the party with the SRD 5.2 XP budgets (CC-BY-4.0); encounters are kept in the browser and placed on the game table in one click from the "Bestiary" tab, straight into the combat.
 - Bestiary on the game table ("Bestiary" tab and "Place" map tool, `table:add-tokens` and `table:remove-token`): the GM finds an SRD monster and places numbered tokens of it, hidden by default, with its hit points and initiative bonus, optionally straight into the combat; its stat block opens from the combat tab; any token can be removed from the map.

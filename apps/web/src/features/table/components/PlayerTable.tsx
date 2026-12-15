@@ -4,20 +4,23 @@ import type { PlayerTableView } from "@epiquest/schemas";
 import type { ConnectionStatus } from "../use-table-connection";
 import { ConnectionStatusBadge } from "./ConnectionStatusBadge";
 import type { SendAction } from "./GmControls";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { nextRuler, type Ruler } from "../ruler";
 import { rollAsPlayer } from "../table-roll";
 import { DiceTrayPanel, useDiceTray } from "./DiceTrayPanel";
 import { PLAYER_ROLL_NOTE, PlayerDiceRoller } from "./PlayerDiceRoller";
 import { PlayerCombatPanel } from "./PlayerCombatPanel";
 import { PlayerTokenTable } from "./PlayerTokenTable";
 import { RollLog } from "./RollLog";
+import { RulerPanel } from "./RulerPanel";
 import { RulesLookup } from "./RulesLookup";
 import { TableLayout } from "./TableLayout";
 import { TableMap } from "./TableMap";
 import { WallList } from "./WallList";
 
 /**
- * Player view. The player can roll dice (public rolls); no other control changes the game. It
+ * Player view. The player can roll dice (public rolls) and measure distances on their own screen;
+ * no other control changes the game. It
  * only shows what the server sent, already filtered by `projectForPlayers`.
  */
 export function PlayerTable({
@@ -35,6 +38,7 @@ export function PlayerTable({
   send: SendAction;
 }) {
   const tray = useDiceTray();
+  const [ruler, setRuler] = useState<Ruler>(null);
   const campaignId = view?.campaignId ?? "";
   const roll = useMemo(() => rollAsPlayer(send, campaignId), [send, campaignId]);
 
@@ -55,14 +59,24 @@ export function PlayerTable({
         view === null ? (
           <p>Loading the table…</p>
         ) : (
-          <TableMap
-            map={view.map}
-            revealedCells={view.revealedCells}
-            tokens={view.tokens}
-            fog="opaque"
-            actingTokenId={view.combat?.currentTokenId ?? null}
-            fitsViewport
-          />
+          <div className="flex w-full flex-col gap-3">
+            <TableMap
+              map={view.map}
+              revealedCells={view.revealedCells}
+              tokens={view.tokens}
+              fog="opaque"
+              actingTokenId={view.combat?.currentTokenId ?? null}
+              ruler={ruler}
+              fitsViewport
+              onCellActivate={(cell) => setRuler((current) => nextRuler(current, cell))}
+            />
+            <RulerPanel
+              ruler={ruler}
+              map={view.map}
+              onChange={setRuler}
+              hint="To measure a distance, click two cells of the map."
+            />
+          </div>
         )
       }
       overlay={

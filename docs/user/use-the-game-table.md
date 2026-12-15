@@ -11,7 +11,7 @@ players from the link the GM shares ("Player view").
   the GM a link that opens the player view in a second window.
 - **Tool rail** (GM only), on the left: what a click on the map does. "Fog" reveals or covers
   the cell; "Walls" places or removes the wall on the nearest side of the cell; "Place" chooses
-  the cell where the "Bestiary" tab puts monsters.
+  the cell where the "Bestiary" tab puts monsters; "Measure" measures a distance.
 - **Map**, in the middle: it grows to fill the screen, with square cells.
 - **Panel**, on the right, in tabs:
   - **Rolls**: roll the dice and read the roll log. The GM chooses whether a roll is public or
@@ -47,6 +47,16 @@ On the map, the token whose turn it is has an amber ring. Players see the round,
 and the turn order in their own "Combat" tab, and their screen reader announces each new turn.
 They never see a combatant hidden from them: while one acts, their tab says "a hidden creature is
 acting".
+
+## Measuring a distance
+
+Click a start cell, then an end cell: a line joins them and the distance shows under the map,
+such as "6 cells: 30 feet (9 m)". Every step to a neighboring cell counts 5 feet, diagonals
+included, as on a grid in the SRD rules. A third click starts a new measure; "Clear the measure"
+removes it. "Measure with the keyboard" does the same by typing the two cells.
+
+The GM picks the "Measure" tool first; players just click the map. A measure is only on your own
+screen: the others do not see it.
 
 ## Placing monsters from the bestiary
 

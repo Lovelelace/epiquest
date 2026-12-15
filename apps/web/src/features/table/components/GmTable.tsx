@@ -9,6 +9,7 @@ import {
 } from "@epiquest/schemas";
 import { useMemo, useState } from "react";
 import { describePosition, describeWall } from "../labels";
+import { nextRuler, type Ruler } from "../ruler";
 import { rollAtTable } from "../table-roll";
 import type { ConnectionStatus } from "../use-table-connection";
 import { ConnectionStatusBadge } from "./ConnectionStatusBadge";
@@ -19,13 +20,14 @@ import { DiceTrayPanel, useDiceTray } from "./DiceTrayPanel";
 import { GmDiceRoller, VISIBILITY_NOTES } from "./GmDiceRoller";
 import { GmTokenTable } from "./GmTokenTable";
 import { RollLog } from "./RollLog";
+import { RulerPanel } from "./RulerPanel";
 import { RulesLookup } from "./RulesLookup";
 import { TableLayout } from "./TableLayout";
 import { TableMap, type CellActivation } from "./TableMap";
 import { WallList } from "./WallList";
 
 /** What a click on a map cell does. */
-type ClickMode = "fog" | "walls" | "place";
+type ClickMode = "fog" | "walls" | "place" | "measure";
 
 const CLICK_MODES: { value: ClickMode; label: string; symbol: string; description: string }[] = [
   { value: "fog", label: "Fog", symbol: "▒", description: "A click reveals or covers the cell" },
@@ -40,6 +42,12 @@ const CLICK_MODES: { value: ClickMode; label: string; symbol: string; descriptio
     label: "Place",
     symbol: "✚",
     description: "A click chooses where the Bestiary tab places the monsters",
+  },
+  {
+    value: "measure",
+    label: "Measure",
+    symbol: "📏",
+    description: "Click a start cell, then an end cell, to measure the distance",
   },
 ];
 
@@ -60,6 +68,7 @@ export function GmTable({
   const [clickMode, setClickMode] = useState<ClickMode>("fog");
   const [mapFeedback, setMapFeedback] = useState("");
   const [placeAt, setPlaceAt] = useState<GridPosition | null>(null);
+  const [ruler, setRuler] = useState<Ruler>(null);
   const [visibility, setVisibility] = useState<TableRollVisibility>("public");
   const tray = useDiceTray();
   const campaignId = state?.campaignId ?? "";
@@ -70,6 +79,10 @@ export function GmTable({
 
   function onCellActivate(cell: GridPosition, { isRevealed, side }: CellActivation): void {
     if (state === null) return;
+    if (clickMode === "measure") {
+      setRuler((current) => nextRuler(current, cell));
+      return;
+    }
     if (clickMode === "place") {
       setPlaceAt(cell);
       setMapFeedback(`Monsters will be placed from ${describePosition(cell)}.`);
@@ -165,18 +178,27 @@ export function GmTable({
         state === null ? (
           <p>Loading the table…</p>
         ) : (
-          <TableMap
-            map={state.map}
-            revealedCells={state.revealedCells}
-            tokens={state.tokens.map((token) => ({
-              ...token,
-              isHiddenFromPlayers: !token.isVisibleToPlayers,
-            }))}
-            fog="translucent"
-            actingTokenId={state.combat?.currentTokenId ?? null}
-            fitsViewport
-            onCellActivate={onCellActivate}
-          />
+          <div className="flex w-full flex-col gap-3">
+            <TableMap
+              map={state.map}
+              revealedCells={state.revealedCells}
+              tokens={state.tokens.map((token) => ({
+                ...token,
+                isHiddenFromPlayers: !token.isVisibleToPlayers,
+              }))}
+              fog="translucent"
+              actingTokenId={state.combat?.currentTokenId ?? null}
+              ruler={ruler}
+              fitsViewport
+              onCellActivate={onCellActivate}
+            />
+            <RulerPanel
+              ruler={ruler}
+              map={state.map}
+              onChange={setRuler}
+              hint='To measure a distance, pick the "Measure" tool and click two cells.'
+            />
+          </div>
         )
       }
       tabs={
