@@ -33,8 +33,7 @@ export const MENU_ENTRIES: readonly MenuEntry[] = [
     label: "Bestiary",
     href: "/bestiary",
     summary: "Search SRD monsters by name, type or challenge rating and read their stat block.",
-    isAvailable: false,
-    issue: 101,
+    isAvailable: true,
   },
   {
     label: "Encounters",
