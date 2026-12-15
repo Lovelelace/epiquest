@@ -8,6 +8,7 @@ All notable changes are recorded here. The format follows
 
 ### Added
 
+- Game tables are saved in the database (`table_states`, migration 0010): loaded when the API starts, each change written in the background (a burst of changes makes one write, a late write never replaces a newer revision, failed writes are retried), everything flushed when the API stops.
 - Health bars on table tokens: green, amber or red by the share of hit points left, and a crossed-out grey token at 0; exact for the GM and for player characters, from the approximate status for creatures on the players' side.
 - Journal on the game table (`table:save-handout`, `table:remove-handout`): the GM writes entries (notes, letters, places) and shares or takes them back; players read the shared ones in a Journal tab and hear new ones announced. Entries not shared never reach the players' room.
 - Character tokens write their hit points back: damage and healing taken at the table go to the character sheet as character life actions, in its history, one write after another; a failed write is logged without stopping the table.
