@@ -114,14 +114,47 @@ export function setCondition(
   tokenId: string,
   condition: TableCondition,
   isActive: boolean,
+  rounds: number | null = null,
 ): ActionResult {
   return updateToken(state, tokenId, (token) => {
     const others = token.conditions.filter((existing) => existing !== condition);
     const conditions = isActive
       ? TABLE_CONDITIONS.filter((item) => item === condition || others.includes(item))
       : others;
-    return { ok: true, token: { ...token, conditions } };
+    // Setting a condition again replaces its duration; removing it drops the duration.
+    const otherRounds = token.conditionRounds.filter((item) => item.condition !== condition);
+    const conditionRounds =
+      isActive && rounds !== null ? [...otherRounds, { condition, rounds }] : otherRounds;
+    return { ok: true, token: { ...token, conditions, conditionRounds } };
   });
+}
+
+/**
+ * End of a token's turn: its timed conditions lose a round, and those at zero end. Returns the
+ * conditions that ended, for the announcement.
+ */
+export function countDownConditions(
+  state: TableState,
+  tokenId: string,
+): { state: TableState; ended: TableCondition[] } {
+  const token = state.tokens.find((candidate) => candidate.id === tokenId);
+  if (token === undefined || token.conditionRounds.length === 0) return { state, ended: [] };
+  const ended = token.conditionRounds
+    .filter((item) => item.rounds <= 1)
+    .map((item) => item.condition);
+  const conditionRounds = token.conditionRounds
+    .filter((item) => item.rounds > 1)
+    .map((item) => ({ ...item, rounds: item.rounds - 1 }));
+  const conditions = token.conditions.filter((condition) => !ended.includes(condition));
+  return {
+    state: {
+      ...state,
+      tokens: state.tokens.map((candidate) =>
+        candidate.id === tokenId ? { ...candidate, conditions, conditionRounds } : candidate,
+      ),
+    },
+    ended,
+  };
 }
 
 /** Reveals (`isRevealed`) or covers cells. Duplicates are ignored. */

@@ -5,6 +5,13 @@ import type {
   TableRollAuthor,
   TableState,
 } from "@epiquest/schemas";
+import {
+  attackReasons,
+  combineRollModes,
+  gridDistance,
+  FEET_PER_CELL,
+  isAutomaticCritical,
+} from "@epiquest/rules";
 import type { DiceOutcome, DiceRollResult } from "./dice-roller.js";
 import { appendRoll, setHitPoints, type ActionResult } from "./table-actions.js";
 
@@ -35,12 +42,15 @@ export function resolveAttack(
   const attack = attacker.attacks[message.attackIndex];
   if (attack === undefined) return { ok: false, code: "NO_SUCH_ATTACK" };
 
-  const attackDice = context.roll(withBonus(D20[message.mode], attack.attackBonus));
+  // The conditions of both creatures add advantage or disadvantage to the GM's choice.
+  const distanceFeet = gridDistance(attacker.position, target.position) * FEET_PER_CELL;
+  const reasons = attackReasons(attacker.conditions, target.conditions, distanceFeet);
+  const mode = combineRollModes(message.mode, reasons);
+  const attackDice = context.roll(withBonus(D20[mode], attack.attackBonus));
   if (!attackDice.ok) {
     return { ok: false, code: "INVALID_DICE_NOTATION", message: attackDice.message };
   }
   const natural = naturalD20(attackDice.outcome);
-  const isCritical = natural === 20;
   const armorClass = target.armorClass;
   const isHit =
     natural === 20
@@ -50,6 +60,9 @@ export function resolveAttack(
         : armorClass === null
           ? null
           : attackDice.outcome.total >= armorClass;
+  // A hit on a paralyzed or unconscious creature from within 5 feet is critical.
+  const isCritical =
+    natural === 20 || (isHit === true && isAutomaticCritical(target.conditions, distanceFeet));
 
   const visibility =
     attacker.isVisibleToPlayers && target.isVisibleToPlayers ? message.visibility : "gm";
@@ -63,7 +76,7 @@ export function resolveAttack(
   const attackRoll = record(
     context,
     attackDice.outcome,
-    `${attacker.name} attacks ${target.name}: ${attack.name} (${verdict})`,
+    `${attacker.name} attacks ${target.name}: ${attack.name}${modeNote(mode)} (${verdict})`,
     visibility,
   );
   let state2 = ok(appendRoll(state, attackRoll));
@@ -97,12 +110,19 @@ export function resolveAttack(
     outcome: {
       isHit,
       isCritical,
+      mode,
+      reasons: reasons.map((item) => `${item.effect}: ${item.reason}`),
       attackRoll,
       damageRoll,
       damageApplied,
       targetArmorClass: armorClass,
     },
   };
+}
+
+/** ", with advantage" in the roll log, nothing for a normal roll. */
+export function modeNote(mode: "normal" | "advantage" | "disadvantage"): string {
+  return mode === "normal" ? "" : `, with ${mode}`;
 }
 
 /** `1d20 + 5`, `2d20kh1 - 1`. */

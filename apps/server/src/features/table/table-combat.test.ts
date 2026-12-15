@@ -1,7 +1,7 @@
 import type { TableState } from "@epiquest/schemas";
 import { describe, expect, it } from "vitest";
 import { createDemoTableState } from "./demo-table.js";
-import { setHitPoints, type ActionResult } from "./table-actions.js";
+import { setCondition, setHitPoints, type ActionResult } from "./table-actions.js";
 import { applyCombatAction } from "./table-combat.js";
 
 const demo = createDemoTableState();
@@ -101,5 +101,44 @@ describe("table combat", () => {
   it("ends the combat", () => {
     const state = ok(applyCombatAction(readyCombat(), { type: "end" }));
     expect(state.combat).toBeNull();
+  });
+});
+
+describe("table combat: timed conditions", () => {
+  const conditionsOf = (state: TableState, id: string) =>
+    state.tokens.find((token) => token.id === id)!;
+
+  it("counts a condition down at the end of its token's turns and ends it at zero", () => {
+    // Lyra (first in the order) is frightened for 2 rounds, the goblin poisoned until removed.
+    let state = ok(setCondition(readyCombat(), LYRA, "frightened", true, 2));
+    state = ok(setCondition(state, GOBLIN, "poisoned", true));
+    state = ok(applyCombatAction(state, { type: "start" }));
+
+    state = ok(applyCombatAction(state, { type: "next" })); // end of Lyra's turn: 1 round left
+    expect(conditionsOf(state, LYRA).conditionRounds).toEqual([
+      { condition: "frightened", rounds: 1 },
+    ]);
+    state = ok(applyCombatAction(state, { type: "next" })); // goblin's turn ends: nothing timed
+    state = ok(applyCombatAction(state, { type: "next" })); // Brann's turn ends
+    expect(conditionsOf(state, LYRA).conditions).toEqual(["frightened"]);
+    state = ok(applyCombatAction(state, { type: "next" })); // end of Lyra's second turn: it ends
+    expect(conditionsOf(state, LYRA)).toMatchObject({ conditions: [], conditionRounds: [] });
+    expect(conditionsOf(state, GOBLIN).conditions).toEqual(["poisoned"]);
+  });
+
+  it("does not count down when the GM goes back a turn", () => {
+    let state = ok(setCondition(readyCombat(), BRANN, "prone", true, 1));
+    state = ok(applyCombatAction(state, { type: "start" }));
+    state = ok(applyCombatAction(state, { type: "previous" }));
+    expect(conditionsOf(state, BRANN).conditions).toEqual(["prone"]);
+  });
+
+  it("drops the duration when the condition is removed or set again without one", () => {
+    let state = ok(setCondition(demo, LYRA, "blinded", true, 3));
+    state = ok(setCondition(state, LYRA, "blinded", true));
+    expect(conditionsOf(state, LYRA)).toMatchObject({
+      conditions: ["blinded"],
+      conditionRounds: [],
+    });
   });
 });

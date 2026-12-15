@@ -9,6 +9,7 @@ import {
 } from "@epiquest/schemas";
 import { useId, useState, type FormEvent } from "react";
 import { tokensInArea } from "../areas";
+import { rollNote } from "./GmAttackPanel";
 import type { SendAction } from "./GmControls";
 
 const FIELD = "rounded border border-slate-500 px-2 py-1";
@@ -32,16 +33,19 @@ export function describeSaveResults(
   return outcome.results.map((result) => {
     const token = state.tokens.find((item) => item.id === result.tokenId);
     const name = token?.name ?? "A token";
-    const verdict = result.isSuccess ? "success" : "failure";
-    const bonus = result.isBonusKnown ? "" : " (bonus unknown, counted as +0)";
-    if (result.damage === null) return `${name}: ${result.total}, ${verdict}${bonus}.`;
+    const verdict = result.isAutomaticFailure
+      ? `fails automatically (${result.reasons[0]?.replace("fails: ", "") ?? "condition"})`
+      : `${result.total}${rollNote(result)}, ${result.isSuccess ? "success" : "failure"}`;
+    const bonus =
+      result.isBonusKnown || result.isAutomaticFailure ? "" : " (bonus unknown, counted as +0)";
+    if (result.damage === null) return `${name}: ${verdict}${bonus}.`;
     const left =
       result.damageApplied !== null && token?.hitPoints != null
         ? ` (${Math.max(0, token.hitPoints.current - result.damageApplied)} / ${token.hitPoints.maximum} HP)`
         : result.damageApplied === null
           ? ", not applied"
           : "";
-    return `${name}: ${result.total}, ${verdict}${bonus}, ${result.damage}${suffix} damage${left}.`;
+    return `${name}: ${verdict}${bonus}, ${result.damage}${suffix} damage${left}.`;
   });
 }
 

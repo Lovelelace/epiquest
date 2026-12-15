@@ -1,3 +1,4 @@
+import { countDownConditions } from "./table-actions.js";
 import { initiativeOrder } from "@epiquest/rules";
 import type { CombatAction, TableCombat, TableState, TableToken } from "@epiquest/schemas";
 import type { ActionResult } from "./table-actions.js";
@@ -102,7 +103,9 @@ export function changeTurn(state: TableState, step: 1 | -1): ActionResult {
   const wrapped = step === 1 ? nextIndex <= current : nextIndex >= current;
   const round = wrapped ? Math.max(1, combat.round + step) : combat.round;
   if (step === -1 && wrapped && combat.round === 1) return withCombat(state, combat);
-  return withCombat(state, { ...combat, round, currentTokenId: next });
+  // Ending a turn (forward only) counts down the timed conditions of the token whose turn ends.
+  const counted = step === 1 ? countDownConditions(state, combat.currentTokenId).state : state;
+  return withCombat(counted, { ...combat, round, currentTokenId: next });
 }
 
 /** The next combatant able to act, in turn order, or the current one if no other can. */

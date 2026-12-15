@@ -53,6 +53,9 @@ describe("resolveSave", () => {
         damage: 4,
         damageApplied: 4,
         isBonusKnown: true,
+        isAutomaticFailure: false,
+        mode: "normal",
+        reasons: [],
       },
       {
         tokenId: GOBLIN.id,
@@ -61,6 +64,9 @@ describe("resolveSave", () => {
         damage: 9,
         damageApplied: 7,
         isBonusKnown: true,
+        isAutomaticFailure: false,
+        mode: "normal",
+        reasons: [],
       },
     ]);
     expect(hitPoints(result.state, LYRA.id)).toBe(8);
@@ -108,6 +114,9 @@ describe("resolveSave", () => {
           damage: null,
           damageApplied: null,
           isBonusKnown: false,
+          isAutomaticFailure: false,
+          mode: "normal",
+          reasons: [],
         },
       ],
     });
@@ -131,5 +140,47 @@ describe("resolveSave", () => {
     expect(
       resolveSave(demo, message({ tokenIds: ["00000000-0000-4000-8000-00000000dead"] }), context()),
     ).toEqual({ ok: false, code: "TOKEN_NOT_FOUND" });
+  });
+});
+
+describe("resolveSave: conditions", () => {
+  it("fails a stunned creature's Dexterity save without rolling", () => {
+    const state: TableState = {
+      ...demo,
+      tokens: demo.tokens.map((item) =>
+        item.id === GOBLIN.id ? { ...item, conditions: ["stunned" as const] } : item,
+      ),
+    };
+    // Damage 3 + 3 = 6; only Lyra rolls (15 + 5 = 20, success): the goblin takes the full 6.
+    const result = resolveSave(state, message(), context(3, 3, 15));
+    if (!result.ok) throw new Error(result.code);
+    expect(result.outcome!.results[1]).toMatchObject({
+      isAutomaticFailure: true,
+      isSuccess: false,
+      damage: 6,
+      reasons: ["fails: stunned"],
+    });
+    expect(result.state.rolls.some((roll) => roll.label.startsWith("Goblin Scout"))).toBe(false);
+  });
+
+  it("rolls a restrained creature's Dexterity save with disadvantage", () => {
+    const state: TableState = {
+      ...demo,
+      tokens: demo.tokens.map((item) =>
+        item.id === LYRA.id ? { ...item, conditions: ["restrained" as const] } : item,
+      ),
+    };
+    // No damage. Lyra: 2d20kl1 = 15 and 4, 4 is kept: 4 + 5 = 9, failure.
+    const result = resolveSave(
+      state,
+      message({ damage: null, tokenIds: [LYRA.id] }),
+      context(15, 4),
+    );
+    if (!result.ok) throw new Error(result.code);
+    expect(result.outcome!.results[0]).toMatchObject({
+      mode: "disadvantage",
+      total: 9,
+      isSuccess: false,
+    });
   });
 });

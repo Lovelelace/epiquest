@@ -20,6 +20,8 @@ function outcome(changes: Partial<AttackOutcome>): AttackOutcome {
   return {
     isHit: true,
     isCritical: false,
+    mode: "normal",
+    reasons: [],
     attackRoll: { ...roll, total: 17 },
     damageRoll: { ...roll, total: 6 },
     damageApplied: 6,
@@ -135,5 +137,37 @@ describe("GmAddCharacter", () => {
     fireEvent.click(screen.getByRole("button", { name: "Add to the map" }));
     expect(send).not.toHaveBeenCalled();
     expect(screen.getByText(/^Paste the link to a character sheet/)).toBeDefined();
+  });
+});
+
+describe("describeOutcome: conditions", () => {
+  it("says why the roll had advantage", () => {
+    const text = describeOutcome(
+      LYRA!,
+      BOSS!,
+      outcome({
+        mode: "advantage",
+        reasons: ["advantage: target prone, within 5 ft"],
+        damageApplied: null,
+      }),
+    );
+    expect(text).toBe(
+      "Lyra hits Goblin Boss (17 against Armor Class 14, with advantage: target prone, within 5 ft): 6 damage, not applied.",
+    );
+  });
+
+  it("says when advantage and disadvantage cancel out", () => {
+    const text = describeOutcome(
+      LYRA!,
+      BOSS!,
+      outcome({
+        isHit: false,
+        mode: "normal",
+        reasons: ["advantage: target stunned", "disadvantage: attacker poisoned"],
+      }),
+    );
+    expect(text).toBe(
+      "Lyra misses Goblin Boss (17 against Armor Class 14, advantage and disadvantage cancel out).",
+    );
   });
 });

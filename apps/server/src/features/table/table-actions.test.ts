@@ -235,6 +235,7 @@ describe("placing and removing tokens", () => {
     attacks: [],
     saves: null,
     conditions: [],
+    conditionRounds: [],
   };
 
   it("places new tokens", () => {

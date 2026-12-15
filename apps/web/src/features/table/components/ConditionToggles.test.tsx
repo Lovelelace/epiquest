@@ -26,8 +26,31 @@ describe("conditions", () => {
       tokenId: lyra.id,
       condition: "prone",
       isActive: true,
+      rounds: null,
     });
     expect(await screen.findByText("Lyra is prone.")).toBeDefined();
+  });
+
+  it("gives a condition a duration in rounds and shows the rounds left", async () => {
+    const send = vi.fn<(event: string, payload: unknown) => Promise<TableAck>>(() =>
+      Promise.resolve({ ok: true }),
+    );
+    const timed = { ...lyra, conditionRounds: [{ condition: "poisoned" as const, rounds: 3 }] };
+    const { container } = render(
+      <ConditionToggles token={timed} campaignId={gmState.campaignId} send={send} />,
+    );
+    expect(container.querySelector("summary")?.textContent).toBe(
+      "Conditions of Lyra: Poisoned (3 rounds left)",
+    );
+    fireEvent.change(screen.getByLabelText("Lasts (rounds, empty until removed)"), {
+      target: { value: "2" },
+    });
+    fireEvent.click(screen.getByRole("checkbox", { name: "Frightened", hidden: true }));
+    expect(send).toHaveBeenCalledWith(
+      TABLE_EVENTS.setCondition,
+      expect.objectContaining({ condition: "frightened", rounds: 2 }),
+    );
+    expect(await screen.findByText("Lyra is frightened for 2 rounds.")).toBeDefined();
   });
 
   it("marks the token on the map and lists its conditions for players", () => {

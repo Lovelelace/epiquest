@@ -84,6 +84,7 @@ export const gmState: TableState = {
       attacks: [{ name: "Shortsword", attackBonus: 5, damage: "1d6 + 3", damageType: "piercing" }],
       saves: { str: 0, dex: 3, con: 1, int: 0, wis: 0, cha: -1 },
       conditions: [],
+      conditionRounds: [],
     },
     {
       id: "0d1e2f3a-4b5c-4d6e-8f70-81a2b3c4d5e4",
@@ -100,6 +101,7 @@ export const gmState: TableState = {
       attacks: [{ name: "Shortsword", attackBonus: 5, damage: "1d6 + 3", damageType: "piercing" }],
       saves: { str: 0, dex: 3, con: 1, int: 0, wis: 0, cha: -1 },
       conditions: [],
+      conditionRounds: [],
     },
   ],
   revealedCells: playerView.revealedCells,

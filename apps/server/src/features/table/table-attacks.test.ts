@@ -132,3 +132,48 @@ describe("doubleDice", () => {
     expect(doubleDice("d4")).toBe("2d4");
   });
 });
+
+describe("resolveAttack: conditions", () => {
+  // Lyra (1, 1) and the goblin (4, 2) are 15 feet apart; next to her, at (2, 1), it is 5 feet.
+  const adjacent: TableToken = { ...goblinWithAc, position: { column: 2, row: 1 } };
+
+  it("rolls with advantage against a prone target within 5 feet, and says why", () => {
+    const prone = { ...adjacent, conditions: ["prone" as const] };
+    // 2d20kh1: 3 and 12, 12 is kept: 17 hits AC 15.
+    const result = resolveAttack(stateWith(lyra, prone), message(), context(3, 12, 4));
+    if (!result.ok) throw new Error(result.code);
+    expect(result.outcome).toMatchObject({
+      mode: "advantage",
+      reasons: ["advantage: target prone, within 5 ft"],
+      isHit: true,
+    });
+    expect(result.outcome!.attackRoll.label).toBe(
+      "Lyra attacks Goblin Scout: Longsword, with advantage (hit)",
+    );
+  });
+
+  it("rolls with disadvantage against a prone target at range", () => {
+    const prone = { ...goblinWithAc, conditions: ["prone" as const] };
+    const result = resolveAttack(stateWith(lyra, prone), message(), context(12, 3));
+    expect(result.ok && result.outcome).toMatchObject({ mode: "disadvantage", isHit: false });
+  });
+
+  it("cancels the GM's advantage with a poisoned attacker's disadvantage", () => {
+    const poisoned = { ...lyra, conditions: ["poisoned" as const] };
+    const result = resolveAttack(
+      stateWith(poisoned, goblinWithAc),
+      message({ mode: "advantage" }),
+      context(10, 4),
+    );
+    expect(result.ok && result.outcome).toMatchObject({ mode: "normal", isHit: true });
+  });
+
+  it("turns a hit on an unconscious target within 5 feet into a critical hit", () => {
+    const unconscious = { ...adjacent, conditions: ["unconscious" as const] };
+    // Advantage (3, 11 → 16 hits), then doubled damage: 2d8 + 3 = 2 + 2 + 3.
+    const result = resolveAttack(stateWith(lyra, unconscious), message(), context(3, 11, 2, 2));
+    if (!result.ok) throw new Error(result.code);
+    expect(result.outcome).toMatchObject({ isHit: true, isCritical: true });
+    expect(result.outcome!.damageRoll!.total).toBe(7);
+  });
+});

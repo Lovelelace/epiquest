@@ -1,3 +1,5 @@
+import { saveEffect } from "@epiquest/rules";
+import { modeNote } from "./table-attacks.js";
 import type { Ability } from "@epiquest/rules";
 import type {
   SaveMessage,
@@ -53,11 +55,19 @@ export function resolveSave(
   const results: SaveResult[] = [];
   for (const token of tokens as NonNullable<(typeof tokens)[number]>[]) {
     const bonus = token.saves?.[message.ability] ?? 0;
-    const dice = context.roll(
-      bonus === 0 ? "1d20" : `1d20 ${bonus < 0 ? "-" : "+"} ${Math.abs(bonus)}`,
-    );
-    if (!dice.ok) return { ok: false, code: "INVALID_DICE_NOTATION", message: dice.message };
-    const isSuccess = dice.outcome.total >= message.dc;
+    const effect = saveEffect(token.conditions, message.ability);
+    const mode = effect.type === "roll" ? effect.mode : "normal";
+    const d20 = mode === "advantage" ? "2d20kh1" : mode === "disadvantage" ? "2d20kl1" : "1d20";
+    // A stunned or paralyzed creature fails Strength and Dexterity saves without rolling.
+    const dice =
+      effect.type === "fail"
+        ? null
+        : context.roll(bonus === 0 ? d20 : `${d20} ${bonus < 0 ? "-" : "+"} ${Math.abs(bonus)}`);
+    if (dice !== null && !dice.ok) {
+      return { ok: false, code: "INVALID_DICE_NOTATION", message: dice.message };
+    }
+    const total = dice === null ? 0 : dice.outcome.total;
+    const isSuccess = dice !== null && total >= message.dc;
     const full = damageRoll === null ? null : Math.max(0, damageRoll.total);
     const damage =
       full === null
@@ -67,20 +77,22 @@ export function resolveSave(
           : message.onSuccess === "half"
             ? Math.floor(full / 2)
             : 0;
-    next = ok(
-      appendRoll(next, {
-        id: context.newId(),
-        label:
-          `${token.name}: ${ability} save, DC ${message.dc} (${isSuccess ? "success" : "failure"})`.slice(
-            0,
-            120,
-          ),
-        visibility: token.isVisibleToPlayers ? message.visibility : "gm",
-        author: context.author,
-        rolledAt: context.now(),
-        ...dice.outcome,
-      }),
-    );
+    if (dice !== null) {
+      next = ok(
+        appendRoll(next, {
+          id: context.newId(),
+          label:
+            `${token.name}: ${ability} save${modeNote(mode)}, DC ${message.dc} (${isSuccess ? "success" : "failure"})`.slice(
+              0,
+              120,
+            ),
+          visibility: token.isVisibleToPlayers ? message.visibility : "gm",
+          author: context.author,
+          rolledAt: context.now(),
+          ...dice.outcome,
+        }),
+      );
+    }
     let damageApplied: number | null = null;
     if (message.applyDamage && damage !== null && token.hitPoints !== null) {
       const current = next.tokens.find((item) => item.id === token.id)!.hitPoints!.current;
@@ -90,11 +102,17 @@ export function resolveSave(
     }
     results.push({
       tokenId: token.id,
-      total: dice.outcome.total,
+      total,
       isSuccess,
       damage,
       damageApplied,
       isBonusKnown: token.saves !== null,
+      isAutomaticFailure: effect.type === "fail",
+      mode,
+      reasons:
+        effect.type === "fail"
+          ? [`fails: ${effect.reason}`]
+          : effect.reasons.map((item) => `${item.effect}: ${item.reason}`),
     });
   }
 

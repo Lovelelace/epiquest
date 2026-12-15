@@ -107,6 +107,15 @@ export const TABLE_CONDITIONS = [
 ] as const;
 export const tableConditionSchema = z.enum(TABLE_CONDITIONS);
 
+/** Longest condition duration the table counts: 10 minutes. */
+export const MAX_CONDITION_ROUNDS = 100;
+
+/** A condition with a duration, in rounds left. */
+export const conditionDurationSchema = z.strictObject({
+  condition: tableConditionSchema,
+  rounds: z.int().min(1).max(MAX_CONDITION_ROUNDS),
+});
+
 /** Maximum number of attacks kept on a token. */
 export const MAX_TOKEN_ATTACKS = 20;
 
@@ -143,6 +152,11 @@ export const tableTokenSchema = z.strictObject({
   saves: tokenSavesSchema.nullable().default(null),
   /** Conditions the token is under. Players see those of the tokens they can see. */
   conditions: z.array(tableConditionSchema).max(TABLE_CONDITIONS.length).default([]),
+  /**
+   * Conditions that end on their own: rounds left, counted down at the end of the token's turns.
+   * GM only. A condition missing here lasts until the GM removes it.
+   */
+  conditionRounds: z.array(conditionDurationSchema).max(TABLE_CONDITIONS.length).default([]),
 });
 
 /** Maximum number of tokens placed in one action. */
@@ -471,6 +485,10 @@ export const attackOutcomeSchema = z.strictObject({
   /** `null` when the target's Armor Class is unknown: the GM decides. */
   isHit: z.boolean().nullable(),
   isCritical: z.boolean(),
+  /** The d20 mode rolled: the GM's choice combined with the conditions. */
+  mode: attackModeSchema,
+  /** Conditions that changed the roll: "target prone, within 5 ft", "attacker poisoned". */
+  reasons: z.array(z.string().max(80)).max(20),
   attackRoll: tableRollSchema,
   damageRoll: tableRollSchema.nullable(),
   /** Hit points taken from the target, when the damage was applied. */
@@ -515,6 +533,11 @@ export const saveResultSchema = z.strictObject({
   damageApplied: z.int().min(0).nullable(),
   /** `false` when the token's bonus was unknown and counted as +0. */
   isBonusKnown: z.boolean(),
+  /** Failed without a roll (a stunned creature's Dexterity save): `total` is then 0. */
+  isAutomaticFailure: z.boolean(),
+  /** The d20 mode rolled, from the token's conditions. */
+  mode: attackModeSchema,
+  reasons: z.array(z.string().max(80)).max(20),
 });
 
 export const saveOutcomeSchema = z.strictObject({
@@ -601,6 +624,8 @@ export const setConditionMessageSchema = z.strictObject({
   tokenId: tokenIdSchema,
   condition: tableConditionSchema,
   isActive: z.boolean(),
+  /** For an added condition: rounds it lasts, or `null` until removed. */
+  rounds: z.int().min(1).max(MAX_CONDITION_ROUNDS).nullable().default(null),
 });
 
 /** Client (GM) → server: take a token off the map (and out of the combat). */
@@ -734,6 +759,7 @@ export type TableChatMessage = z.infer<typeof tableChatMessageSchema>;
 export type PlayerChatMessage = z.infer<typeof playerChatMessageSchema>;
 export type ChatMessage = z.input<typeof chatMessageSchema>;
 export type TableCondition = z.infer<typeof tableConditionSchema>;
+export type ConditionDuration = z.infer<typeof conditionDurationSchema>;
 export type SetConditionMessage = z.infer<typeof setConditionMessageSchema>;
 export type TokenAttack = z.infer<typeof tokenAttackSchema>;
 export type AddCharacterMessage = z.infer<typeof addCharacterMessageSchema>;

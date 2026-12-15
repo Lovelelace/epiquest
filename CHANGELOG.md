@@ -8,6 +8,7 @@ All notable changes are recorded here. The format follows
 
 ### Added
 
+- Condition effects on the game table: attacks and saving throws take advantage, disadvantage, automatic failures and critical hits from the SRD conditions, and say why; conditions can last a number of rounds, counted down at the end of the creature's turns.
 - Save points of the game table (`table_snapshots`, migration 0011; `table:save-snapshot`, `table:list-snapshots`, `table:restore-snapshot`, `table:delete-snapshot`): the GM saves the table under a name and brings it back for everyone later, after a confirmation; up to 20 per campaign.
 - A campaign without a table gets one at its first connection: an empty 20 × 15 map under fog, saved like the others, so new campaigns can be played without the demo data.
 - Game tables are saved in the database (`table_states`, migration 0010): loaded when the API starts, each change written in the background (a burst of changes makes one write, a late write never replaces a newer revision, failed writes are retried), everything flushed when the API stops.

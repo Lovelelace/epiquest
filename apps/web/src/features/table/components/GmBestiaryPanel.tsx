@@ -108,6 +108,7 @@ export function GmBestiaryPanel({
             attacks: monsterAttacks(monster.data),
             saves: monsterSaves(monster.data),
             conditions: [],
+            conditionRounds: [],
           });
         }
       });

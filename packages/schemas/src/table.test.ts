@@ -28,6 +28,7 @@ const goblin = {
   attacks: [{ name: "Scimitar", attackBonus: 4, damage: "1d6 + 2", damageType: "slashing" }],
   saves: { str: -1, dex: 2, con: 0, int: 0, wis: -1, cha: -1 },
   conditions: ["prone"],
+  conditionRounds: [],
 };
 
 const state = {

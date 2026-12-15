@@ -29,6 +29,17 @@ function describeAttack(attack: TableToken["attacks"][number]): string {
 }
 
 /** What happened, in one sentence for the GM. */
+/** ", with advantage: target prone, within 5 ft", or nothing for a plain roll. */
+export function rollNote({ mode, reasons }: { mode: string; reasons: readonly string[] }): string {
+  if (mode === "normal") {
+    return reasons.length === 0 ? "" : `, advantage and disadvantage cancel out`;
+  }
+  const why = reasons
+    .filter((reason) => reason.startsWith(mode))
+    .map((reason) => reason.slice(mode.length + 2));
+  return `, with ${mode}${why.length === 0 ? "" : `: ${why.join(", ")}`}`;
+}
+
 export function describeOutcome(
   attacker: TableToken,
   target: TableToken,
@@ -38,14 +49,14 @@ export function describeOutcome(
   const against =
     outcome.targetArmorClass === null ? "" : ` against Armor Class ${outcome.targetArmorClass}`;
   if (outcome.isHit === false)
-    return `${attacker.name} misses ${target.name} (${total}${against}).`;
+    return `${attacker.name} misses ${target.name} (${total}${against}${rollNote(outcome)}).`;
   const damage = outcome.damageRoll?.total ?? 0;
   const head = outcome.isCritical
     ? `Critical hit! ${attacker.name} hits ${target.name}`
     : outcome.isHit === true
       ? `${attacker.name} hits ${target.name}`
       : `${attacker.name} rolls ${total} against ${target.name}, whose Armor Class is unknown`;
-  const roll = outcome.isHit === null ? "" : ` (${total}${against})`;
+  const roll = outcome.isHit === null ? "" : ` (${total}${against}${rollNote(outcome)})`;
   if (outcome.damageApplied !== null && target.hitPoints !== null) {
     const left = Math.max(0, target.hitPoints.current - outcome.damageApplied);
     const state = left === 0 ? (target.kind === "character" ? ", down" : ", defeated") : "";

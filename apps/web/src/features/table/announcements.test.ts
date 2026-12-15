@@ -27,6 +27,7 @@ describe("describeChanges", () => {
       position: { column: 1, row: 0 },
       health: { type: "approximate" as const, status: "unharmed" as const },
       conditions: [],
+      conditionRounds: [],
     };
     const next = { ...playerView, tokens: [playerView.tokens[0]!, wolf] };
     expect(describeChanges(playerView, next)).toEqual([

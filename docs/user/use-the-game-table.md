@@ -39,6 +39,24 @@ saving throw, a change in the token's hit points) are written on the character s
 in its history ("Took 3 damage."). Temporary hit points are handled by the sheet: it spends them
 first.
 
+## Condition effects
+
+The table applies the SRD conditions to the rolls it makes:
+
+- **Attacks:** a blinded, frightened, poisoned, prone or restrained attacker has disadvantage; an
+  invisible one has advantage. Attacks against a blinded, paralyzed, petrified, restrained,
+  stunned or unconscious target have advantage, against an invisible one disadvantage. A prone
+  target gives advantage within 5 feet and disadvantage beyond. A hit on a paralyzed or
+  unconscious target from within 5 feet is a critical hit.
+- **Saving throws:** a paralyzed, petrified, stunned or unconscious creature fails Strength and
+  Dexterity saves without rolling; a restrained one has disadvantage on Dexterity saves.
+- The advantage or disadvantage the GM picks counts as one more source: with at least one of each,
+  the roll is normal. The result says why ("with advantage: target prone, within 5 ft").
+
+**Durations:** before ticking a condition, type how many rounds it lasts in "Lasts". A timed
+condition loses a round at the end of each of its creature's turns and ends on its own, with an
+announcement. Leave the field empty for a condition that lasts until you remove it.
+
 ## Saving the game
 
 The table is saved on its own: every move, roll, message or journal entry is kept in the

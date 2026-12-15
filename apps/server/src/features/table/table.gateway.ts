@@ -242,6 +242,7 @@ export class TableGateway implements OnGatewayConnection<TableSocket> {
           armorClass: sheet.armorClass,
           attacks: sheet.attacks,
           conditions: [],
+          conditionRounds: [],
           saves: sheet.saves,
         },
       ]),
@@ -469,7 +470,7 @@ export class TableGateway implements OnGatewayConnection<TableSocket> {
   @SubscribeMessage(TABLE_EVENTS.setCondition)
   setCondition(@ConnectedSocket() client: TableSocket, @MessageBody() body: unknown): TableAck {
     return this.runGmAction(client, body, setConditionMessageSchema, (state, message) =>
-      setCondition(state, message.tokenId, message.condition, message.isActive),
+      setCondition(state, message.tokenId, message.condition, message.isActive, message.rounds),
     );
   }
 
