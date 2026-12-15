@@ -1,4 +1,5 @@
 import type { PlayerTableView } from "@epiquest/schemas";
+import { describeArea } from "./areas";
 import { describeCombat } from "./combat-labels";
 import { describeHealth, describePosition } from "./labels";
 
@@ -14,6 +15,7 @@ export function describeChanges(previous: PlayerTableView | null, next: PlayerTa
     ...describeTokenChanges(previous, next),
     ...describeNewRolls(previous, next),
     ...describeNewMessages(previous, next),
+    ...describeAreaChanges(previous, next),
     ...describeFog(previous, next),
     ...describeCombatChange(previous, next),
   ];
@@ -75,6 +77,19 @@ function describeNewMessages(previous: PlayerTableView, next: PlayerTableView): 
   return next.chat
     .filter((message) => !known.has(message.id))
     .map((message) => `${message.speaker ?? message.author.name} says: ${message.text}`);
+}
+
+function describeAreaChanges(previous: PlayerTableView, next: PlayerTableView): string[] {
+  const before = new Set(previous.templates.map((area) => area.id));
+  const after = new Set(next.templates.map((area) => area.id));
+  return [
+    ...next.templates
+      .filter((area) => !before.has(area.id))
+      .map((area) => `Area ${area.label}: ${describeArea(area)}.`),
+    ...previous.templates
+      .filter((area) => !after.has(area.id))
+      .map((area) => `Area ${area.label} erased.`),
+  ];
 }
 
 function describeFog(previous: PlayerTableView, next: PlayerTableView): string[] {

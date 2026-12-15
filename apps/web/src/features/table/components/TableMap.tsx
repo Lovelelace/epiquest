@@ -2,6 +2,7 @@ import { wallKey, type CellSide } from "@epiquest/rules";
 import type { GridPosition, TableMap as TableMapData, TokenKind } from "@epiquest/schemas";
 import { useState, type DragEvent, type MouseEvent } from "react";
 import { tokenInitials } from "../labels";
+import { cellsOf, type MapArea } from "../areas";
 import type { Ruler } from "../ruler";
 
 export interface MapToken {
@@ -51,6 +52,7 @@ export function TableMap({
   selectedTokenId = null,
   actingTokenId = null,
   ruler = null,
+  areas = [],
   fitsViewport = false,
   onCellActivate,
   onTokenDrop,
@@ -64,6 +66,8 @@ export function TableMap({
   actingTokenId?: string | null;
   /** Measure drawn over the map: a line between the centers of its cells. */
   ruler?: Ruler;
+  /** Areas of effect: their cells are tinted, their name written at their origin. */
+  areas?: readonly MapArea[];
   /** In the table layout: the map grows to the height of the screen, keeping square cells. */
   fitsViewport?: boolean;
   /** Mouse shortcut (GM view). Always backed by a keyboard control (A11Y-05). */
@@ -190,6 +194,9 @@ export function TableMap({
             );
           })}
         </div>
+        {areas.length === 0 ? null : (
+          <AreaLayer areas={areas} columns={map.columns} rows={map.rows} />
+        )}
         {ruler === null ? null : <RulerLine ruler={ruler} columns={map.columns} rows={map.rows} />}
       </div>
       <figcaption className="mt-2 text-sm">
@@ -229,6 +236,59 @@ function fogClass(isRevealed: boolean, fog: "opaque" | "translucent"): string {
 
 function cellKey(position: GridPosition): string {
   return `${position.column}-${position.row}`;
+}
+
+const AREA_COLORS = ["#f97316", "#8b5cf6", "#0ea5e9", "#e11d48", "#16a34a"];
+
+/** Areas of effect, in grid units: tinted cells and the area's name at its origin. */
+function AreaLayer({
+  areas,
+  columns,
+  rows,
+}: {
+  areas: readonly MapArea[];
+  columns: number;
+  rows: number;
+}) {
+  return (
+    <svg
+      data-testid="areas"
+      // Multiply: the cells and the tokens under the area keep their contrast, only tinted.
+      className="pointer-events-none absolute inset-0 h-full w-full mix-blend-multiply"
+      viewBox={`0 0 ${columns} ${rows}`}
+      preserveAspectRatio="none"
+    >
+      {areas.map((area, index) => {
+        const color = AREA_COLORS[index % AREA_COLORS.length]!;
+        return (
+          <g key={area.id} data-testid={`area-${area.id}`}>
+            {cellsOf(area, { columns, rows }).map((cell) => (
+              <rect
+                key={`${cell.column}-${cell.row}`}
+                x={cell.column + 0.04}
+                y={cell.row + 0.04}
+                width={0.92}
+                height={0.92}
+                fill={color}
+                fillOpacity={0.35}
+                stroke={color}
+                strokeWidth={0.04}
+                strokeDasharray={area.isHidden === true ? "0.15 0.1" : undefined}
+              />
+            ))}
+            <circle
+              cx={area.origin.column + 0.5}
+              cy={area.origin.row + 0.5}
+              r={0.12}
+              fill={color}
+              stroke="#0f172a"
+              strokeWidth={0.03}
+            />
+          </g>
+        );
+      })}
+    </svg>
+  );
 }
 
 /** The measure's line, in grid units: the SVG is stretched over the grid. */

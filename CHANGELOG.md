@@ -8,6 +8,7 @@ All notable changes are recorded here. The format follows
 
 ### Added
 
+- Areas of effect on the game table (`table:place-template`, `table:remove-template`, `areaCells` in the rules): the GM prepares a sphere, cone, cube or line with the "Area" map tool or keyboard fields, previews it with the tokens inside, and draws it for the table or for the GM only; players see it on the map, listed with who is inside, and announced.
 - Table chat (`table:chat`): the "Rolls" tab becomes "Chat", with a message box and one log of messages and rolls; players write to the whole table or whisper to the GM (never sent to the players' room), the GM can speak as a token, and players' screen readers read new messages.
 - Conditions on table tokens (`table:set-condition`): the GM checks the SRD conditions of a token from the Tokens or Combat tab; the map shows a badge, the token tables and the players' combat order list them, and players' screen readers announce each change.
 - Characters and attacks on the game table (`table:add-character`, `table:attack`): the GM pastes a character sheet link to put the character on the map with the sheet's hit points, Armor Class, initiative and attacks (read by the server); any token with attacks (characters, bestiary monsters, demo creatures) attacks another from the Combat tab, with the attack rolled against the target's Armor Class (natural 20 critical with doubled dice, natural 1 miss), advantage or disadvantage, and the damage applied to the target; both rolls are logged, secret when a hidden token takes part.

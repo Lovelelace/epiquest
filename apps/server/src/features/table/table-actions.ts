@@ -2,6 +2,8 @@ import { isInteriorWall, isMoveBlocked, wallKey } from "@epiquest/rules";
 import {
   MAX_ROLL_HISTORY,
   MAX_CHAT_MESSAGES,
+  MAX_TEMPLATES,
+  type TableTemplate,
   MAX_TOKENS,
   TABLE_CONDITIONS,
   type TableChatMessage,
@@ -56,6 +58,24 @@ export function setHitPoints(state: TableState, tokenId: string, current: number
     if (current > token.hitPoints.maximum) return { ok: false, code: "HIT_POINTS_ABOVE_MAXIMUM" };
     return { ok: true, token: { ...token, hitPoints: { ...token.hitPoints, current } } };
   });
+}
+
+/** Draws an area of effect. Its origin and direction must be on the map. */
+export function placeTemplate(state: TableState, template: TableTemplate): ActionResult {
+  if (state.templates.length >= MAX_TEMPLATES) return { ok: false, code: "TOO_MANY_TEMPLATES" };
+  if (!isInsideMap(state, template.origin) || !isInsideMap(state, template.toward)) {
+    return { ok: false, code: "OUT_OF_MAP" };
+  }
+  return { ok: true, state: nextRevision(state, { templates: [...state.templates, template] }) };
+}
+
+/** Erases an area of effect. */
+export function removeTemplate(state: TableState, templateId: string): ActionResult {
+  if (!state.templates.some((template) => template.id === templateId)) {
+    return { ok: false, code: "TEMPLATE_NOT_FOUND" };
+  }
+  const templates = state.templates.filter((template) => template.id !== templateId);
+  return { ok: true, state: nextRevision(state, { templates }) };
 }
 
 /** Adds a chat message, keeping the latest `MAX_CHAT_MESSAGES`. */

@@ -55,6 +55,24 @@ with their number on the token (its tooltip names them), and both token tables l
 Players see the conditions of the tokens they can see, and their screen reader announces each
 one starting and ending ("Goblin Scout is prone.").
 
+## Areas of effect
+
+Spells like Fireball or Burning Hands cover an area. In the "Combat" tab, "Areas of effect"
+prepares one:
+
+1. Choose the **shape** (sphere, cone, cube or line) and its **size** in feet: radius of a sphere,
+   length of a cone or a line, side of a cube.
+2. Pick the **"Area"** tool on the left of the map, then click the center of a sphere, or the
+   start of a cone, cube or line (usually the caster's cell) and the cell it points at. The
+   "Starts from" and "Points at" fields do the same with the keyboard.
+3. The map shows a preview, and the panel lists who is inside. "Draw the area" shows it to the
+   table; uncheck "Visible to players" for a trap only the GM sees.
+
+A cell is in the area when its center is. The cell a cone, cube or line starts from is not part of
+it, like the caster. Players see the areas on the map and, in their "Tokens" tab, each area with
+the tokens inside; their screen reader announces each area drawn or erased. "Erase" removes an
+area. The map shows up to 20 areas at once.
+
 ## Attacking
 
 At the top of the "Combat" tab, "Attack" makes one token attack another, like an attack card on

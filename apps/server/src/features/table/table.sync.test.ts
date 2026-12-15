@@ -660,3 +660,91 @@ describe("TableGateway: chat", () => {
     }
   });
 });
+
+describe("TableGateway: areas of effect", () => {
+  let table: TableTestApp;
+  let gm: Socket;
+  let player: Socket;
+  const fireball = {
+    label: "Fireball",
+    shape: "sphere",
+    origin: { column: 4, row: 3 },
+    toward: { column: 4, row: 3 },
+    size: 20,
+    isVisibleToPlayers: true,
+  };
+
+  beforeEach(async () => {
+    table = await startTableTestApp();
+    gm = await table.connect(DEMO_USERS.gameMaster);
+    player = await table.connect(DEMO_USERS.firstPlayer);
+    const gmJoined = nextGmState(gm);
+    const playerJoined = nextPlayerView(player);
+    await emitWithAck(gm, TABLE_EVENTS.join, { campaignId, audience: "gm" });
+    await emitWithAck(player, TABLE_EVENTS.join, { campaignId, audience: "players" });
+    await Promise.all([gmJoined, playerJoined]);
+  });
+
+  afterEach(async () => {
+    await table.close();
+  });
+
+  it("draws an area for everyone and erases it", async () => {
+    const playerUpdate = nextPlayerView(player);
+    const ack = await emitWithAck(gm, TABLE_EVENTS.placeTemplate, {
+      campaignId,
+      template: fireball,
+    });
+    expect(ack).toMatchObject({ ok: true, templateId: expect.any(String) });
+    const templateId = (ack as { templateId: string }).templateId;
+    expect((await playerUpdate).templates).toEqual([
+      {
+        id: templateId,
+        label: "Fireball",
+        shape: "sphere",
+        origin: fireball.origin,
+        toward: fireball.toward,
+        size: 20,
+      },
+    ]);
+    const erased = nextPlayerView(player);
+    await emitWithAck(gm, TABLE_EVENTS.removeTemplate, { campaignId, templateId });
+    expect((await erased).templates).toEqual([]);
+  });
+
+  it("keeps a hidden area away from players, not even a signal", async () => {
+    const received = recordMessages(player);
+    const gmUpdate = nextGmState(gm);
+    await emitWithAck(gm, TABLE_EVENTS.placeTemplate, {
+      campaignId,
+      template: { ...fireball, label: "HIDDEN-TRAP", isVisibleToPlayers: false },
+    });
+    expect((await gmUpdate).templates.map((template) => template.label)).toEqual(["HIDDEN-TRAP"]);
+    const publicUpdate = playerViewAtRevision(player, 2);
+    await emitWithAck(gm, TABLE_EVENTS.chat, { campaignId, text: "Hm." });
+    await publicUpdate;
+    expect(received.map((message) => revisionOf(message.payload))).toEqual([2]);
+    expect(JSON.stringify(received)).not.toContain("HIDDEN-TRAP");
+  });
+
+  it("refuses an area from a player, off the map, or of an odd size", async () => {
+    expect(
+      await emitWithAck(player, TABLE_EVENTS.placeTemplate, { campaignId, template: fireball }),
+    ).toMatchObject({
+      ok: false,
+      error: { code: "FORBIDDEN" },
+    });
+    expect(
+      await emitWithAck(gm, TABLE_EVENTS.placeTemplate, {
+        campaignId,
+        template: { ...fireball, origin: { column: 40, row: 0 } },
+      }),
+    ).toMatchObject({ ok: false, error: { code: "OUT_OF_MAP" } });
+    expect(
+      await emitWithAck(gm, TABLE_EVENTS.placeTemplate, {
+        campaignId,
+        template: { ...fireball, size: 12 },
+      }),
+    ).toMatchObject({ ok: false, error: { code: "INVALID_MESSAGE" } });
+  });
+});

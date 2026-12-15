@@ -15,7 +15,9 @@ import type { ConnectionStatus } from "../use-table-connection";
 import { ConnectionStatusBadge } from "./ConnectionStatusBadge";
 import { ChatComposer } from "./ChatComposer";
 import { ChatLog } from "./ChatLog";
+import { describeArea } from "../areas";
 import { GmAddCharacter } from "./GmAddCharacter";
+import { aimAreaDraft, GmAreaPanel, initialAreaDraft, type AreaDraft } from "./GmAreaPanel";
 import { GmAttackPanel } from "./GmAttackPanel";
 import { GmBestiaryPanel } from "./GmBestiaryPanel";
 import { GmCombatPanel } from "./GmCombatPanel";
@@ -30,7 +32,7 @@ import { TableMap, type CellActivation } from "./TableMap";
 import { WallList } from "./WallList";
 
 /** What a click on a map cell does. */
-type ClickMode = "fog" | "walls" | "place" | "measure";
+type ClickMode = "fog" | "walls" | "place" | "measure" | "area";
 
 const CLICK_MODES: { value: ClickMode; label: string; symbol: string; description: string }[] = [
   { value: "fog", label: "Fog", symbol: "▒", description: "A click reveals or covers the cell" },
@@ -52,6 +54,13 @@ const CLICK_MODES: { value: ClickMode; label: string; symbol: string; descriptio
     symbol: "📏",
     description: "Click a start cell, then an end cell, to measure the distance",
   },
+  {
+    value: "area",
+    label: "Area",
+    symbol: "◎",
+    description:
+      "Click the center of a sphere, or the start of a cone, cube or line and then where it points",
+  },
 ];
 
 /** GM view: the full table state and access to the player view in a second window. */
@@ -72,6 +81,8 @@ export function GmTable({
   const [mapFeedback, setMapFeedback] = useState("");
   const [placeAt, setPlaceAt] = useState<GridPosition | null>(null);
   const [ruler, setRuler] = useState<Ruler>(null);
+  const [areaDraft, setAreaDraft] = useState<AreaDraft | null>(null);
+  const draft = areaDraft ?? (state === null ? null : initialAreaDraft(state.map));
   const [visibility, setVisibility] = useState<TableRollVisibility>("public");
   const tray = useDiceTray();
   const campaignId = state?.campaignId ?? "";
@@ -84,6 +95,16 @@ export function GmTable({
     if (state === null) return;
     if (clickMode === "measure") {
       setRuler((current) => nextRuler(current, cell));
+      return;
+    }
+    if (clickMode === "area" && draft !== null) {
+      const next = aimAreaDraft(draft, cell);
+      setAreaDraft(next);
+      setMapFeedback(
+        next.step === "toward"
+          ? `Area starts from ${describePosition(cell)}: click the cell it points at.`
+          : `Area ready: ${describeArea(next)}. Draw it from the Combat tab.`,
+      );
       return;
     }
     if (clickMode === "place") {
@@ -215,6 +236,15 @@ export function GmTable({
               fog="translucent"
               actingTokenId={state.combat?.currentTokenId ?? null}
               ruler={ruler}
+              areas={[
+                ...state.templates.map((template) => ({
+                  ...template,
+                  isHidden: !template.isVisibleToPlayers,
+                })),
+                ...(clickMode === "area" && draft !== null
+                  ? [{ ...draft, id: "draft", isHidden: true }]
+                  : []),
+              ]}
               fitsViewport
               onCellActivate={onCellActivate}
               onTokenDrop={onTokenDrop}
@@ -273,6 +303,14 @@ export function GmTable({
                 content: (
                   <>
                     <GmAttackPanel state={state} send={send} />
+                    {draft === null ? null : (
+                      <GmAreaPanel
+                        state={state}
+                        send={send}
+                        draft={draft}
+                        onDraftChange={setAreaDraft}
+                      />
+                    )}
                     <GmCombatPanel state={state} send={send} />
                   </>
                 ),

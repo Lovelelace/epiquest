@@ -2,6 +2,7 @@
 
 import type { PlayerTableView } from "@epiquest/schemas";
 import type { ConnectionStatus } from "../use-table-connection";
+import { AreaList } from "./AreaList";
 import { ChatComposer } from "./ChatComposer";
 import { ChatLog, type ChatLogMessage } from "./ChatLog";
 import { ConnectionStatusBadge } from "./ConnectionStatusBadge";
@@ -71,6 +72,7 @@ export function PlayerTable({
               fog="opaque"
               actingTokenId={view.combat?.currentTokenId ?? null}
               ruler={ruler}
+              areas={view.templates}
               fitsViewport
               onCellActivate={(cell) => setRuler((current) => nextRuler(current, cell))}
             />
@@ -140,6 +142,7 @@ export function PlayerTable({
                 content: (
                   <>
                     <PlayerTokenTable tokens={view.tokens} />
+                    <AreaList areas={view.templates} map={view.map} tokens={view.tokens} />
                     <WallList walls={view.map.walls} />
                   </>
                 ),

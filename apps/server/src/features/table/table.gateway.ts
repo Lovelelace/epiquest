@@ -9,6 +9,8 @@ import {
   removeTokenMessageSchema,
   setConditionMessageSchema,
   chatMessageSchema,
+  placeTemplateMessageSchema,
+  removeTemplateMessageSchema,
   rollInitiativeMessageSchema,
   moveTokenMessageSchema,
   playerRollMessageSchema,
@@ -49,6 +51,8 @@ import {
   appendRoll,
   moveToken,
   appendChat,
+  placeTemplate,
+  removeTemplate,
   removeToken,
   setCondition,
   setFog,
@@ -241,6 +245,22 @@ export class TableGateway implements OnGatewayConnection<TableSocket> {
       },
     );
     return ack.ok && outcome !== undefined ? { ok: true, attack: outcome } : ack;
+  }
+
+  @SubscribeMessage(TABLE_EVENTS.placeTemplate)
+  placeTemplate(@ConnectedSocket() client: TableSocket, @MessageBody() body: unknown): TableAck {
+    const id = randomUUID();
+    const ack = this.runGmAction(client, body, placeTemplateMessageSchema, (state, message) =>
+      placeTemplate(state, { id, ...message.template }),
+    );
+    return ack.ok ? { ok: true, templateId: id } : ack;
+  }
+
+  @SubscribeMessage(TABLE_EVENTS.removeTemplate)
+  removeTemplate(@ConnectedSocket() client: TableSocket, @MessageBody() body: unknown): TableAck {
+    return this.runGmAction(client, body, removeTemplateMessageSchema, (state, message) =>
+      removeTemplate(state, message.templateId),
+    );
   }
 
   /**

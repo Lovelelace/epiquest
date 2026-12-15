@@ -1,4 +1,4 @@
-import { MAX_EXPRESSION_LENGTH } from "@epiquest/rules";
+import { AREA_SHAPES, MAX_EXPRESSION_LENGTH } from "@epiquest/rules";
 import { z } from "zod";
 import { diceGroupRollSchema } from "./dice-rolls.js";
 
@@ -165,6 +165,27 @@ export const tableRollSchema = z.strictObject({
   rolledAt: z.iso.datetime(),
 });
 
+/** Areas of effect on the map at once. */
+export const MAX_TEMPLATES = 20;
+/** Largest area: a 500-foot line. */
+export const MAX_TEMPLATE_SIZE = 500;
+
+/**
+ * Area of effect drawn on the map (a Fireball's sphere, a Burning Hands cone…). The cells it
+ * covers are computed from it with `areaCells`, never stored.
+ */
+export const tableTemplateSchema = z.strictObject({
+  id: z.uuid(),
+  label: z.string().trim().min(1).max(NAME_MAX_LENGTH),
+  shape: z.enum(AREA_SHAPES),
+  origin: gridPositionSchema,
+  /** Direction of a cone, cube or line: the cell it points at. Equals `origin` for a sphere. */
+  toward: gridPositionSchema,
+  /** Feet: radius of a sphere, length of a cone or a line, side of a cube. */
+  size: z.int().min(5).max(MAX_TEMPLATE_SIZE).multipleOf(5),
+  isVisibleToPlayers: z.boolean(),
+});
+
 /** Chat messages kept on the table, and the length of one. */
 export const MAX_CHAT_MESSAGES = 100;
 export const CHAT_MESSAGE_MAX_LENGTH = 500;
@@ -217,6 +238,7 @@ export const tableStateSchema = z.strictObject({
   /** `null` outside combat. Defaults to `null`: a state saved before combats existed stays valid. */
   combat: tableCombatSchema.nullable().default(null),
   chat: z.array(tableChatMessageSchema).max(MAX_CHAT_MESSAGES).default([]),
+  templates: z.array(tableTemplateSchema).max(MAX_TEMPLATES).default([]),
 });
 
 /** Approximate health status of a creature, shown to players instead of HP. */
@@ -236,6 +258,9 @@ export const playerTokenSchema = z.strictObject({
   health: playerTokenHealthSchema.nullable(),
   conditions: z.array(tableConditionSchema).max(TABLE_CONDITIONS.length),
 });
+
+/** Area of effect as players see it: only the visible ones, so without the visibility field. */
+export const playerTemplateSchema = tableTemplateSchema.omit({ isVisibleToPlayers: true });
 
 /** Chat message as players see it: messages to everyone only, so without a recipient. */
 export const playerChatMessageSchema = tableChatMessageSchema.omit({ to: true });
@@ -263,6 +288,7 @@ export const playerTableViewSchema = z.strictObject({
   rolls: z.array(playerRollSchema).max(MAX_ROLL_HISTORY),
   combat: playerCombatSchema.nullable(),
   chat: z.array(playerChatMessageSchema).max(MAX_CHAT_MESSAGES),
+  templates: z.array(playerTemplateSchema).max(MAX_TEMPLATES),
 });
 
 /**
@@ -288,6 +314,8 @@ export const TABLE_EVENTS = {
   addCharacter: "table:add-character",
   setCondition: "table:set-condition",
   chat: "table:chat",
+  placeTemplate: "table:place-template",
+  removeTemplate: "table:remove-template",
   attack: "table:attack",
   removeToken: "table:remove-token",
   rollInitiative: "table:roll-initiative",
@@ -406,6 +434,18 @@ export const attackOutcomeSchema = z.strictObject({
   targetArmorClass: z.int().nullable(),
 });
 
+/** Client (GM) → server: draw an area of effect on the map. The server gives it its id. */
+export const placeTemplateMessageSchema = z.strictObject({
+  campaignId: campaignIdSchema,
+  template: tableTemplateSchema.omit({ id: true }),
+});
+
+/** Client (GM) → server: erase an area of effect. */
+export const removeTemplateMessageSchema = z.strictObject({
+  campaignId: campaignIdSchema,
+  templateId: z.uuid(),
+});
+
 /**
  * Client (GM or player) → server: a chat message. Only the GM may speak as a token
  * (`speakerTokenId`).
@@ -484,6 +524,8 @@ export const tableErrorCodeSchema = z.enum([
   "MISSING_INITIATIVE",
   "COMBAT_NOT_STARTED",
   "TOO_MANY_TOKENS",
+  "TOO_MANY_TEMPLATES",
+  "TEMPLATE_NOT_FOUND",
   "CHARACTER_NOT_FOUND",
   "NO_SUCH_ATTACK",
 ]);
@@ -503,6 +545,8 @@ export const tableAckSchema = z.discriminatedUnion("ok", [
     roll: tableRollSchema.optional(),
     /** Ids given to the tokens just placed, in the order they were sent. */
     tokenIds: z.array(tokenIdSchema).optional(),
+    /** Id given to the area of effect just drawn. */
+    templateId: z.uuid().optional(),
     /** For an attack: what happened. */
     attack: attackOutcomeSchema.optional(),
   }),
@@ -522,6 +566,9 @@ export type TableToken = z.infer<typeof tableTokenSchema>;
 export type TableRollVisibility = z.infer<typeof tableRollVisibilitySchema>;
 export type TableRoll = z.infer<typeof tableRollSchema>;
 export type TableRollAuthor = z.infer<typeof tableRollAuthorSchema>;
+export type TableTemplate = z.infer<typeof tableTemplateSchema>;
+export type PlayerTemplate = z.infer<typeof playerTemplateSchema>;
+export type PlaceTemplateMessage = z.infer<typeof placeTemplateMessageSchema>;
 export type ChatRecipient = z.infer<typeof chatRecipientSchema>;
 export type TableChatMessage = z.infer<typeof tableChatMessageSchema>;
 export type PlayerChatMessage = z.infer<typeof playerChatMessageSchema>;
