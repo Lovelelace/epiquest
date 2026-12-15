@@ -18,7 +18,10 @@ describe("Main menu", () => {
     render(<MainMenu />);
     const menu = screen.getByRole("navigation", { name: "Main menu" });
     expect(within(menu).getByRole("link", { name: "Dice" }).getAttribute("href")).toBe("/dice");
-    expect(within(menu).getByRole("link", { name: /^Bestiary\s*\(soon\)$/ })).toBeDefined();
+    expect(within(menu).getByRole("link", { name: "Bestiary" }).getAttribute("href")).toBe(
+      "/bestiary",
+    );
+    expect(within(menu).getByRole("link", { name: /^Encounters\s*\(soon\)$/ })).toBeDefined();
   });
 
   it("gives access to sign-in and sign-up", () => {
