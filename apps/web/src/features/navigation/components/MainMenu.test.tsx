@@ -21,7 +21,10 @@ describe("Main menu", () => {
     expect(within(menu).getByRole("link", { name: "Bestiary" }).getAttribute("href")).toBe(
       "/bestiary",
     );
-    expect(within(menu).getByRole("link", { name: /^Encounters\s*\(soon\)$/ })).toBeDefined();
+    expect(within(menu).getByRole("link", { name: "Encounters" }).getAttribute("href")).toBe(
+      "/encounters",
+    );
+    expect(within(menu).getByRole("link", { name: /^Maps\s*\(soon\)$/ })).toBeDefined();
   });
 
   it("gives access to sign-in and sign-up", () => {

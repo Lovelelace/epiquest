@@ -57,6 +57,9 @@ The new tokens are hidden from players unless "Visible to players right away" is
 them from the "Tokens" tab when the party discovers them. With "Add to the combat" checked, they
 join the combat at once. In the "Combat" tab, "Stat block" opens the monster's full stat block.
 
+"Prepared encounters", in the same tab, places a whole encounter prepared on the
+[Encounters page](prepare-an-encounter.md) in one click, with the same options.
+
 "Remove from the map", in the "Tokens" tab, takes a token off the table and out of the combat.
 
 ## Rolling dice

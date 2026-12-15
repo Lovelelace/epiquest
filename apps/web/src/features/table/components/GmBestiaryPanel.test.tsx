@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import axe from "axe-core";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TABLE_EVENTS, type TableAck } from "@epiquest/schemas";
 import { gmState } from "../test-fixtures";
 import { GmBestiaryPanel } from "./GmBestiaryPanel";
@@ -21,6 +21,7 @@ vi.mock("@/shared/lib/srd", () => ({
   getSrdEntry: vi.fn(() => Promise.resolve({ ...wolf, description: "", data: { dexterity: 15 } })),
 }));
 
+beforeEach(() => window.localStorage.clear());
 afterEach(cleanup);
 
 const NEW_IDS = ["bbbbbbbb-0000-4000-8000-000000000001", "bbbbbbbb-0000-4000-8000-000000000002"];
@@ -75,6 +76,26 @@ describe("GmBestiaryPanel", () => {
       campaignId: gmState.campaignId,
       action: { type: "add", tokenIds: NEW_IDS },
     });
+  });
+
+  it("places a prepared encounter in one click", async () => {
+    window.localStorage.setItem(
+      "epiquest.encounters.v1",
+      JSON.stringify([
+        {
+          id: "e1",
+          name: "Wolf pack",
+          party: { size: 4, level: 1 },
+          monsters: [{ slug: "wolf", name: "Wolf", challengeRating: 0.25, xp: 50, count: 2 }],
+        },
+      ]),
+    );
+    const { send } = renderPanel();
+    expect(await screen.findByRole("option", { name: "Wolf pack (2 Wolf)" })).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Place the encounter" }));
+    expect(await screen.findByText(/^Wolf 1, Wolf 2 placed from/)).toBeDefined();
+    const [, payload] = send.mock.calls[0]!;
+    expect((payload as { tokens: unknown[] }).tokens).toHaveLength(2);
   });
 
   it("has no accessibility violations", async () => {

@@ -8,6 +8,7 @@ All notable changes are recorded here. The format follows
 
 ### Added
 
+- Encounters page (`/encounters`): prepare groups of SRD monsters, rated Low, Moderate, High or Above high for the party with the SRD 5.2 XP budgets (CC-BY-4.0); encounters are kept in the browser and placed on the game table in one click from the "Bestiary" tab, straight into the combat.
 - Bestiary on the game table ("Bestiary" tab and "Place" map tool, `table:add-tokens` and `table:remove-token`): the GM finds an SRD monster and places numbered tokens of it, hidden by default, with its hit points and initiative bonus, optionally straight into the combat; its stat block opens from the combat tab; any token can be removed from the map.
 - Combat on the game table ("Combat" tab, `table:combat` and `table:roll-initiative`): tokens join the combat, the server rolls initiative (secret for hidden tokens), turns and rounds pass with defeated creatures skipped, damage and healing in one click; the acting token is ringed on the map and players follow the turn order live, without hidden combatants.
 - Game table layout: the map fills the screen in the middle, a tool rail on the left (GM: "Fog" or "Walls" for a click on the map), and a panel on the right with keyboard-friendly tabs (Rolls, Tokens, and Map for the GM) that can be hidden. On a table, the main menu shrinks to a slim bar with "Back to games" and the full menu behind the "Menu" button. The 3D dice tray opens over the map from the Rolls tab and closes with Escape. User guide: `docs/user/use-the-game-table.md`.
