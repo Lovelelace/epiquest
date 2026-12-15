@@ -199,6 +199,21 @@ export const tableTemplateSchema = z.strictObject({
   isVisibleToPlayers: z.boolean(),
 });
 
+/** Journal entries on a table, and the length of one. */
+export const MAX_HANDOUTS = 30;
+export const HANDOUT_MAX_LENGTH = 5000;
+
+/**
+ * A journal entry: the GM's notes, a letter the party finds, a place's description. Players see
+ * it once the GM shares it.
+ */
+export const tableHandoutSchema = z.strictObject({
+  id: z.uuid(),
+  title: z.string().trim().min(1).max(NAME_MAX_LENGTH),
+  body: z.string().max(HANDOUT_MAX_LENGTH),
+  isShared: z.boolean(),
+});
+
 /** Chat messages kept on the table, and the length of one. */
 export const MAX_CHAT_MESSAGES = 100;
 export const CHAT_MESSAGE_MAX_LENGTH = 500;
@@ -252,6 +267,7 @@ export const tableStateSchema = z.strictObject({
   combat: tableCombatSchema.nullable().default(null),
   chat: z.array(tableChatMessageSchema).max(MAX_CHAT_MESSAGES).default([]),
   templates: z.array(tableTemplateSchema).max(MAX_TEMPLATES).default([]),
+  handouts: z.array(tableHandoutSchema).max(MAX_HANDOUTS).default([]),
 });
 
 /** Approximate health status of a creature, shown to players instead of HP. */
@@ -271,6 +287,9 @@ export const playerTokenSchema = z.strictObject({
   health: playerTokenHealthSchema.nullable(),
   conditions: z.array(tableConditionSchema).max(TABLE_CONDITIONS.length),
 });
+
+/** Journal entry as players see it: shared ones only, so without the sharing field. */
+export const playerHandoutSchema = tableHandoutSchema.omit({ isShared: true });
 
 /** Area of effect as players see it: only the visible ones, so without the visibility field. */
 export const playerTemplateSchema = tableTemplateSchema.omit({ isVisibleToPlayers: true });
@@ -302,6 +321,7 @@ export const playerTableViewSchema = z.strictObject({
   combat: playerCombatSchema.nullable(),
   chat: z.array(playerChatMessageSchema).max(MAX_CHAT_MESSAGES),
   templates: z.array(playerTemplateSchema).max(MAX_TEMPLATES),
+  handouts: z.array(playerHandoutSchema).max(MAX_HANDOUTS),
 });
 
 /**
@@ -329,6 +349,8 @@ export const TABLE_EVENTS = {
   chat: "table:chat",
   placeTemplate: "table:place-template",
   save: "table:save",
+  saveHandout: "table:save-handout",
+  removeHandout: "table:remove-handout",
   /** Client → server: point at a cell for the whole table. */
   ping: "table:ping",
   /** Server → both rooms: someone points at a cell. Never stored. */
@@ -496,6 +518,18 @@ export const saveOutcomeSchema = z.strictObject({
   results: z.array(saveResultSchema),
 });
 
+/** Client (GM) → server: write a journal entry; with an `id`, replace that entry. */
+export const saveHandoutMessageSchema = z.strictObject({
+  campaignId: campaignIdSchema,
+  handout: tableHandoutSchema.partial({ id: true }),
+});
+
+/** Client (GM) → server: delete a journal entry. */
+export const removeHandoutMessageSchema = z.strictObject({
+  campaignId: campaignIdSchema,
+  handoutId: z.uuid(),
+});
+
 /** Client (GM or player) → server: point at a cell for the whole table. */
 export const pingMessageSchema = z.strictObject({
   campaignId: campaignIdSchema,
@@ -601,6 +635,8 @@ export const tableErrorCodeSchema = z.enum([
   "TOO_MANY_TOKENS",
   "TOO_MANY_TEMPLATES",
   "TOO_FAST",
+  "TOO_MANY_HANDOUTS",
+  "HANDOUT_NOT_FOUND",
   "TEMPLATE_NOT_FOUND",
   "CHARACTER_NOT_FOUND",
   "NO_SUCH_ATTACK",
@@ -621,6 +657,8 @@ export const tableAckSchema = z.discriminatedUnion("ok", [
     roll: tableRollSchema.optional(),
     /** Ids given to the tokens just placed, in the order they were sent. */
     tokenIds: z.array(tokenIdSchema).optional(),
+    /** Id of the journal entry just written. */
+    handoutId: z.uuid().optional(),
     /** Id given to the area of effect just drawn. */
     templateId: z.uuid().optional(),
     /** For an attack: what happened. */
@@ -644,6 +682,8 @@ export type TableToken = z.infer<typeof tableTokenSchema>;
 export type TableRollVisibility = z.infer<typeof tableRollVisibilitySchema>;
 export type TableRoll = z.infer<typeof tableRollSchema>;
 export type TableRollAuthor = z.infer<typeof tableRollAuthorSchema>;
+export type TableHandout = z.infer<typeof tableHandoutSchema>;
+export type PlayerHandout = z.infer<typeof playerHandoutSchema>;
 export type TablePing = z.infer<typeof tablePingSchema>;
 export type TokenSaves = z.infer<typeof tokenSavesSchema>;
 export type SaveMessage = z.infer<typeof saveMessageSchema>;

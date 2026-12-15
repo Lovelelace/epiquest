@@ -12,6 +12,8 @@ import {
   placeTemplateMessageSchema,
   saveMessageSchema,
   pingMessageSchema,
+  saveHandoutMessageSchema,
+  removeHandoutMessageSchema,
   type TablePing,
   type SaveOutcome,
   removeTemplateMessageSchema,
@@ -56,6 +58,8 @@ import {
   appendRoll,
   moveToken,
   appendChat,
+  removeHandout,
+  saveHandout,
   placeTemplate,
   removeTemplate,
   removeToken,
@@ -306,6 +310,27 @@ export class TableGateway implements OnGatewayConnection<TableSocket> {
       .to([tableRoom(campaignId, "gm"), tableRoom(campaignId, "players")])
       .emit(TABLE_EVENTS.pinged, ping);
     return TABLE_OK;
+  }
+
+  @SubscribeMessage(TABLE_EVENTS.saveHandout)
+  saveHandout(@ConnectedSocket() client: TableSocket, @MessageBody() body: unknown): TableAck {
+    let id: string | undefined;
+    const ack = this.runGmAction(client, body, saveHandoutMessageSchema, (state, message) => {
+      id = message.handout.id ?? randomUUID();
+      // An id that does not exist yet is refused: the server names new entries (SEC-03).
+      if (message.handout.id !== undefined && !state.handouts.some((item) => item.id === id)) {
+        return { ok: false, code: "HANDOUT_NOT_FOUND" };
+      }
+      return saveHandout(state, { ...message.handout, id });
+    });
+    return ack.ok && id !== undefined ? { ok: true, handoutId: id } : ack;
+  }
+
+  @SubscribeMessage(TABLE_EVENTS.removeHandout)
+  removeHandout(@ConnectedSocket() client: TableSocket, @MessageBody() body: unknown): TableAck {
+    return this.runGmAction(client, body, removeHandoutMessageSchema, (state, message) =>
+      removeHandout(state, message.handoutId),
+    );
   }
 
   @SubscribeMessage(TABLE_EVENTS.placeTemplate)

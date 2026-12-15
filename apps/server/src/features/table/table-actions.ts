@@ -2,7 +2,9 @@ import { isInteriorWall, isMoveBlocked, wallKey } from "@epiquest/rules";
 import {
   MAX_ROLL_HISTORY,
   MAX_CHAT_MESSAGES,
+  MAX_HANDOUTS,
   MAX_TEMPLATES,
+  type TableHandout,
   type TableTemplate,
   MAX_TOKENS,
   TABLE_CONDITIONS,
@@ -58,6 +60,28 @@ export function setHitPoints(state: TableState, tokenId: string, current: number
     if (current > token.hitPoints.maximum) return { ok: false, code: "HIT_POINTS_ABOVE_MAXIMUM" };
     return { ok: true, token: { ...token, hitPoints: { ...token.hitPoints, current } } };
   });
+}
+
+/** Adds a journal entry, or replaces the one with the same id. */
+export function saveHandout(state: TableState, handout: TableHandout): ActionResult {
+  const index = state.handouts.findIndex((existing) => existing.id === handout.id);
+  if (index === -1) {
+    if (state.handouts.length >= MAX_HANDOUTS) return { ok: false, code: "TOO_MANY_HANDOUTS" };
+    return { ok: true, state: nextRevision(state, { handouts: [...state.handouts, handout] }) };
+  }
+  const handouts = state.handouts.map((existing, position) =>
+    position === index ? handout : existing,
+  );
+  return { ok: true, state: nextRevision(state, { handouts }) };
+}
+
+/** Deletes a journal entry. */
+export function removeHandout(state: TableState, handoutId: string): ActionResult {
+  if (!state.handouts.some((handout) => handout.id === handoutId)) {
+    return { ok: false, code: "HANDOUT_NOT_FOUND" };
+  }
+  const handouts = state.handouts.filter((handout) => handout.id !== handoutId);
+  return { ok: true, state: nextRevision(state, { handouts }) };
 }
 
 /** Draws an area of effect. Its origin and direction must be on the map. */

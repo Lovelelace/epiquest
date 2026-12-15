@@ -858,3 +858,73 @@ describe("TableGateway: pings", () => {
     });
   });
 });
+
+describe("TableGateway: journal", () => {
+  let table: TableTestApp;
+  let gm: Socket;
+  let player: Socket;
+
+  beforeEach(async () => {
+    table = await startTableTestApp();
+    gm = await table.connect(DEMO_USERS.gameMaster);
+    player = await table.connect(DEMO_USERS.firstPlayer);
+    const gmJoined = nextGmState(gm);
+    const playerJoined = nextPlayerView(player);
+    await emitWithAck(gm, TABLE_EVENTS.join, { campaignId, audience: "gm" });
+    await emitWithAck(player, TABLE_EVENTS.join, { campaignId, audience: "players" });
+    await Promise.all([gmJoined, playerJoined]);
+  });
+
+  afterEach(async () => {
+    await table.close();
+  });
+
+  it("keeps a draft entry from the players, then shares it", async () => {
+    const received = recordMessages(player);
+    const gmUpdate = nextGmState(gm);
+    const draft = { title: "SECRET-LETTER", body: "Meet me at the old mill.", isShared: false };
+    const ack = await emitWithAck(gm, TABLE_EVENTS.saveHandout, { campaignId, handout: draft });
+    expect(ack).toMatchObject({ ok: true, handoutId: expect.any(String) });
+    const handoutId = (ack as { handoutId: string }).handoutId;
+    expect((await gmUpdate).handouts).toEqual([{ id: handoutId, ...draft }]);
+
+    const shared = playerViewAtRevision(player, 2);
+    await emitWithAck(gm, TABLE_EVENTS.saveHandout, {
+      campaignId,
+      handout: { ...draft, id: handoutId, title: "A letter", isShared: true },
+    });
+    expect((await shared).handouts).toEqual([
+      { id: handoutId, title: "A letter", body: "Meet me at the old mill." },
+    ]);
+    expect(received.map((message) => revisionOf(message.payload))).toEqual([2]);
+    expect(JSON.stringify(received)).not.toContain("SECRET-LETTER");
+  });
+
+  it("refuses an unknown id, a player's entry and deletes an entry", async () => {
+    const handout = { title: "Notes", body: "", isShared: true };
+    expect(
+      await emitWithAck(gm, TABLE_EVENTS.saveHandout, {
+        campaignId,
+        handout: { ...handout, id: "00000000-0000-4000-8000-00000000beef" },
+      }),
+    ).toMatchObject({ ok: false, error: { code: "HANDOUT_NOT_FOUND" } });
+    expect(
+      await emitWithAck(player, TABLE_EVENTS.saveHandout, { campaignId, handout }),
+    ).toMatchObject({
+      ok: false,
+      error: { code: "FORBIDDEN" },
+    });
+    const { handoutId } = (await emitWithAck(gm, TABLE_EVENTS.saveHandout, {
+      campaignId,
+      handout,
+    })) as {
+      handoutId: string;
+    };
+    // Revision 1 shared the entry, revision 2 deletes it.
+    const removed = playerViewAtRevision(player, 2);
+    expect(await emitWithAck(gm, TABLE_EVENTS.removeHandout, { campaignId, handoutId })).toEqual({
+      ok: true,
+    });
+    expect((await removed).handouts).toEqual([]);
+  });
+});

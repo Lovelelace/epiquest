@@ -19,6 +19,8 @@ const MESSAGES: Record<TableErrorCode, string> = {
   MISSING_INITIATIVE: "Every combatant needs an initiative before the combat starts.",
   COMBAT_NOT_STARTED: "Start the combat first.",
   TOO_MANY_TOKENS: "This table already has as many tokens as it can hold.",
+  TOO_MANY_HANDOUTS: "The journal is full. Delete an entry first.",
+  HANDOUT_NOT_FOUND: "This journal entry no longer exists.",
   TOO_FAST: "Wait a moment before pointing again.",
   TOO_MANY_TEMPLATES: "This map already shows as many areas as it can. Erase one first.",
   TEMPLATE_NOT_FOUND: "This area is no longer on the map.",

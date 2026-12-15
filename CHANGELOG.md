@@ -8,6 +8,7 @@ All notable changes are recorded here. The format follows
 
 ### Added
 
+- Journal on the game table (`table:save-handout`, `table:remove-handout`): the GM writes entries (notes, letters, places) and shares or takes them back; players read the shared ones in a Journal tab and hear new ones announced. Entries not shared never reach the players' room.
 - Character tokens write their hit points back: damage and healing taken at the table go to the character sheet as character life actions, in its history, one write after another; a failed write is logged without stopping the table.
 - Pings on the game table (`table:ping`, `table:pinged`): Shift+click, or a keyboard form, makes a ring pulse on a cell for three seconds on every screen, with the name of who pointed; pings are never stored, limited to two a second per connection, and read out to screen readers.
 - Group saving throws on the game table (`table:save`): tokens carry their saving throw bonuses (from the character sheet, the SRD stat block or the demo data); the GM picks the targets by hand or from an area of effect, the ability, the DC and the damage; the server rolls each save and the damage once for all, full on a failure and half or none on a success, applies it, and logs every roll (secret for hidden tokens).

@@ -39,6 +39,19 @@ saving throw, a change in the token's hit points) are written on the character s
 in its history ("Took 3 damage."). Temporary hit points are handled by the sheet: it spends them
 first.
 
+## Journal
+
+The "Journal" tab keeps the GM's written material: notes, a letter the party finds, the
+description of a place.
+
+- **GM**: write a title and a text (up to 5,000 characters), then "Save". An entry stays with the
+  GM until "Shared with the players" is checked, or "Share" is chosen in the list; "Take back"
+  removes it from the players' screens. "Delete" asks for confirmation.
+- **Players**: their "Journal" tab shows the shared entries; their screen reader announces each
+  new or updated entry ("New in the journal: The goblin's note.").
+
+A journal holds up to 30 entries.
+
 ## Pointing at a cell (ping)
 
 **Shift+click** a cell: a ring pulses on it for three seconds on every screen at the table, with

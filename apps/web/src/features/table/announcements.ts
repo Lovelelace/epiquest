@@ -16,6 +16,7 @@ export function describeChanges(previous: PlayerTableView | null, next: PlayerTa
     ...describeNewRolls(previous, next),
     ...describeNewMessages(previous, next),
     ...describeAreaChanges(previous, next),
+    ...describeJournal(previous, next),
     ...describeFog(previous, next),
     ...describeCombatChange(previous, next),
   ];
@@ -77,6 +78,18 @@ function describeNewMessages(previous: PlayerTableView, next: PlayerTableView): 
   return next.chat
     .filter((message) => !known.has(message.id))
     .map((message) => `${message.speaker ?? message.author.name} says: ${message.text}`);
+}
+
+function describeJournal(previous: PlayerTableView, next: PlayerTableView): string[] {
+  const before = new Map(previous.handouts.map((handout) => [handout.id, handout]));
+  return next.handouts.flatMap((handout) => {
+    const old = before.get(handout.id);
+    if (old === undefined) return [`New in the journal: ${handout.title}.`];
+    if (old.title !== handout.title || old.body !== handout.body) {
+      return [`Journal entry updated: ${handout.title}.`];
+    }
+    return [];
+  });
 }
 
 function describeAreaChanges(previous: PlayerTableView, next: PlayerTableView): string[] {

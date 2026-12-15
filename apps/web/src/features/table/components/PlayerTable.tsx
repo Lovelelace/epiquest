@@ -14,6 +14,7 @@ import { DiceTrayPanel, useDiceTray } from "./DiceTrayPanel";
 import { PLAYER_ROLL_NOTE, PlayerDiceRoller } from "./PlayerDiceRoller";
 import { PlayerCombatPanel } from "./PlayerCombatPanel";
 import { PlayerTokenTable } from "./PlayerTokenTable";
+import { PlayerJournalPanel } from "./JournalPanels";
 import { PingPanel, sendPing } from "./PingPanel";
 import { RulerPanel } from "./RulerPanel";
 import { RulesLookup } from "./RulesLookup";
@@ -145,6 +146,11 @@ export function PlayerTable({
                 content: <PlayerCombatPanel view={view} />,
               },
               { id: "rules", label: "Rules", content: <RulesLookup /> },
+              {
+                id: "journal",
+                label: "Journal",
+                content: <PlayerJournalPanel handouts={view.handouts} />,
+              },
               {
                 id: "tokens",
                 label: "Tokens",

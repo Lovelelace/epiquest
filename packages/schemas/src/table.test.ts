@@ -40,6 +40,7 @@ const state = {
   combat: null,
   chat: [],
   templates: [],
+  handouts: [],
 };
 
 describe("tableTokenSchema", () => {
@@ -137,6 +138,7 @@ describe("playerTableViewSchema", () => {
     combat: null,
     chat: [],
     templates: [],
+    handouts: [],
   };
 
   it("accepts a valid player view", () => {

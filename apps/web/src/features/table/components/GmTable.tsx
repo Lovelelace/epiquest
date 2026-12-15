@@ -22,6 +22,7 @@ import { aimAreaDraft, GmAreaPanel, initialAreaDraft, type AreaDraft } from "./G
 import { GmAttackPanel } from "./GmAttackPanel";
 import { GmBestiaryPanel } from "./GmBestiaryPanel";
 import { GmSavePanel } from "./GmSavePanel";
+import { GmJournalPanel } from "./JournalPanels";
 import { GmCombatPanel } from "./GmCombatPanel";
 import { GmMapControls, GmTokenControls, type SendAction } from "./GmControls";
 import { DiceTrayPanel, useDiceTray } from "./DiceTrayPanel";
@@ -341,6 +342,17 @@ export function GmTable({
                 ),
               },
               { id: "rules", label: "Rules", content: <RulesLookup /> },
+              {
+                id: "journal",
+                label: "Journal",
+                content: (
+                  <GmJournalPanel
+                    campaignId={state.campaignId}
+                    handouts={state.handouts}
+                    send={send}
+                  />
+                ),
+              },
               {
                 id: "tokens",
                 label: "Tokens",
