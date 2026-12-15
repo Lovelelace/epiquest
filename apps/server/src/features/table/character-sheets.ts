@@ -1,5 +1,6 @@
-import type { Character, TokenAttack, TokenSaves } from "@epiquest/schemas";
+import type { Character, TableState, TokenAttack, TokenSaves } from "@epiquest/schemas";
 import { NotFoundException } from "@nestjs/common";
+import type { CharacterLifeService } from "../characters/character-life.service.js";
 import type { CharactersService } from "../characters/characters.service.js";
 
 /** What the table takes from a character sheet to make its token. */
@@ -13,17 +14,58 @@ export interface TableCharacterSheet {
   saves: TokenSaves;
 }
 
+/** Damage or healing to write on a sheet: what happened to the character's token. */
+export interface HitPointChange {
+  type: "damage" | "heal";
+  amount: number;
+}
+
 /** Character sheets as seen by the table (ARCH-14): the characters feature provides them. */
 export interface CharacterSheets {
   /** The sheet, or `null` if no character has this id. */
   find(characterId: string): Promise<TableCharacterSheet | null>;
+  /** Writes damage or healing taken at the table on the sheet, in the character's history. */
+  changeHitPoints(characterId: string, change: HitPointChange): Promise<void>;
+}
+
+/**
+ * What the sheets must learn from a table change: the hit points lost or regained by tokens
+ * linked to a character. A token that appears or leaves the map changes nothing.
+ */
+export function hitPointChanges(
+  previous: TableState,
+  next: TableState,
+): { characterId: string; change: HitPointChange }[] {
+  const before = new Map(previous.tokens.map((token) => [token.id, token]));
+  const changes: { characterId: string; change: HitPointChange }[] = [];
+  for (const token of next.tokens) {
+    const old = before.get(token.id);
+    if (token.characterId === null || old?.hitPoints == null || token.hitPoints === null) continue;
+    const difference = token.hitPoints.current - old.hitPoints.current;
+    if (difference === 0) continue;
+    changes.push({
+      characterId: token.characterId,
+      change:
+        difference < 0
+          ? { type: "damage", amount: -difference }
+          : { type: "heal", amount: difference },
+    });
+  }
+  return changes;
 }
 
 export const CHARACTER_SHEETS = Symbol("CHARACTER_SHEETS");
 
 /** Reads the sheets through the characters feature's service. */
 export class CharactersServiceSheets implements CharacterSheets {
-  constructor(private readonly characters: Pick<CharactersService, "get">) {}
+  constructor(
+    private readonly characters: Pick<CharactersService, "get">,
+    private readonly life: Pick<CharacterLifeService, "act">,
+  ) {}
+
+  async changeHitPoints(characterId: string, change: HitPointChange): Promise<void> {
+    await this.life.act(characterId, change);
+  }
 
   async find(characterId: string): Promise<TableCharacterSheet | null> {
     try {

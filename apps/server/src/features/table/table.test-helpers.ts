@@ -24,7 +24,10 @@ export interface TableTestApp {
 
 /** Starts a real Socket.IO server with the table module, on a free port. */
 export async function startTableTestApp(
-  sheets: CharacterSheets = { find: () => Promise.resolve(null) },
+  sheets: CharacterSheets = {
+    find: () => Promise.resolve(null),
+    changeHitPoints: () => Promise.resolve(),
+  },
 ): Promise<TableTestApp> {
   // Character sheets come from a stand-in: table tests do not read the database.
   const moduleRef = await Test.createTestingModule({

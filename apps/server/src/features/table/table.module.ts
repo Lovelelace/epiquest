@@ -1,6 +1,7 @@
 import type { RollDie } from "@epiquest/rules";
 import { Module, type DynamicModule } from "@nestjs/common";
 import { CharactersModule } from "../characters/characters.module.js";
+import { CharacterLifeService } from "../characters/character-life.service.js";
 import { CharactersService } from "../characters/characters.service.js";
 import {
   CHARACTER_SHEETS,
@@ -44,8 +45,9 @@ export class TableModule {
       providers: [
         {
           provide: CHARACTER_SHEETS,
-          inject: [CharactersService],
-          useFactory: (characters: CharactersService) => new CharactersServiceSheets(characters),
+          inject: [CharactersService, CharacterLifeService],
+          useFactory: (characters: CharactersService, life: CharacterLifeService) =>
+            new CharactersServiceSheets(characters, life),
         },
       ],
     };

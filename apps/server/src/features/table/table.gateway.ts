@@ -46,7 +46,7 @@ import {
 import { randomUUID } from "node:crypto";
 import type { DefaultEventsMap, Server, Socket } from "socket.io";
 import { CAMPAIGN_MEMBERSHIP, type CampaignMembership } from "./campaign-membership.js";
-import { CHARACTER_SHEETS, type CharacterSheets } from "./character-sheets.js";
+import { CHARACTER_SHEETS, hitPointChanges, type CharacterSheets } from "./character-sheets.js";
 import { resolveAttack } from "./table-attacks.js";
 import { resolveSave } from "./table-saves.js";
 import { DICE_ROLLER, type DiceRoller } from "./dice-roller.js";
@@ -103,6 +103,8 @@ export type TableSocket = Socket<
 export class TableGateway implements OnGatewayConnection<TableSocket> {
   @WebSocketServer() readonly server!: Server; // provided by Nest after initialization
   private readonly logger = new Logger(TableGateway.name);
+  /** Writes to character sheets, chained so that they apply in the order of the table. */
+  private sheetWrites: Promise<void> = Promise.resolve();
 
   constructor(
     @Inject(CAMPAIGN_MEMBERSHIP) private readonly membership: CampaignMembership,
@@ -503,6 +505,7 @@ export class TableGateway implements OnGatewayConnection<TableSocket> {
     if (!result.ok) return tableError(result.code, result.message);
     this.store.save(result.state);
     this.broadcast(state, result.state);
+    this.writeSheets(state, result.state);
     return TABLE_OK;
   }
 
@@ -516,6 +519,22 @@ export class TableGateway implements OnGatewayConnection<TableSocket> {
     const view = projectForPlayers(state);
     if (visibleContent(projectForPlayers(previous)) === visibleContent(view)) return;
     this.server.to(tableRoom(state.campaignId, "players")).emit(TABLE_EVENTS.playerView, view);
+  }
+
+  /**
+   * Damage and healing taken by character tokens go to their sheets, one write after another so
+   * that they apply in order. A failed write is logged; the table goes on.
+   */
+  private writeSheets(previous: TableState, next: TableState): void {
+    for (const { characterId, change } of hitPointChanges(previous, next)) {
+      this.sheetWrites = this.sheetWrites
+        .then(() => this.sheets.changeHitPoints(characterId, change))
+        .catch((error: unknown) =>
+          this.logger.warn(
+            `Could not write ${change.type} ${change.amount} on character ${characterId}: ${String(error)}`,
+          ),
+        );
+    }
   }
 
   private async leaveCurrentTable(client: TableSocket): Promise<void> {

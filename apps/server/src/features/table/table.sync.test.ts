@@ -2,6 +2,7 @@ import { playerTableViewSchema, TABLE_EVENTS, type TableRoll } from "@epiquest/s
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Socket } from "socket.io-client";
 import { DEMO_CAMPAIGN_ID, DEMO_USERS } from "./campaign-membership.js";
+import type { HitPointChange } from "./character-sheets.js";
 import { createDemoTableState } from "./demo-table.js";
 import {
   emitWithAck,
@@ -377,12 +378,18 @@ describe("TableGateway: combat", () => {
 
 describe("TableGateway: characters and attacks", () => {
   const SHEET_ID = "c0c0c0c0-0000-4000-8000-000000000001";
+  let written: { characterId: string; change: HitPointChange }[];
   let table: TableTestApp;
   let gm: Socket;
   let player: Socket;
 
   beforeEach(async () => {
+    written = [];
     table = await startTableTestApp({
+      changeHitPoints: (characterId, change) => {
+        written.push({ characterId, change });
+        return Promise.resolve();
+      },
       find: (id) =>
         Promise.resolve(
           id === SHEET_ID
@@ -439,6 +446,28 @@ describe("TableGateway: characters and attacks", () => {
       health: { type: "exact", current: 9, maximum: 11 },
       conditions: [],
     });
+  });
+
+  it("writes the damage and healing of a character token on its sheet", async () => {
+    const added = await emitWithAck(gm, TABLE_EVENTS.addCharacter, {
+      campaignId,
+      characterId: SHEET_ID,
+      position: { column: 0, row: 4 },
+    });
+    const [tokenId] = (added as { tokenIds: string[] }).tokenIds;
+    await emitWithAck(gm, TABLE_EVENTS.setHitPoints, { campaignId, tokenId, current: 4 });
+    await emitWithAck(gm, TABLE_EVENTS.setHitPoints, { campaignId, tokenId, current: 10 });
+    // A creature's hit points stay on the table.
+    await emitWithAck(gm, TABLE_EVENTS.setHitPoints, {
+      campaignId,
+      tokenId: GOBLIN.id,
+      current: 2,
+    });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(written).toEqual([
+      { characterId: SHEET_ID, change: { type: "damage", amount: 5 } },
+      { characterId: SHEET_ID, change: { type: "heal", amount: 6 } },
+    ]);
   });
 
   it("refuses an unknown character", async () => {

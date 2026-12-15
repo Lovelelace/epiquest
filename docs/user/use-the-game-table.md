@@ -34,6 +34,11 @@ the GM. In the "Tokens" tab, the GM pastes it under "Add a character" and choose
 map": the token goes next to the cell chosen with the "Place" tool, with the sheet's hit points,
 Armor Class, initiative bonus and attacks. The server reads the sheet itself.
 
+The token stays linked to the sheet: damage and healing it takes at the table (an attack, a
+saving throw, a change in the token's hit points) are written on the character sheet, and appear
+in its history ("Took 3 damage."). Temporary hit points are handled by the sheet: it spends them
+first.
+
 ## Pointing at a cell (ping)
 
 **Shift+click** a cell: a ring pulses on it for three seconds on every screen at the table, with
