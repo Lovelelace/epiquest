@@ -350,6 +350,10 @@ export const TABLE_EVENTS = {
   placeTemplate: "table:place-template",
   save: "table:save",
   saveHandout: "table:save-handout",
+  saveSnapshot: "table:save-snapshot",
+  listSnapshots: "table:list-snapshots",
+  restoreSnapshot: "table:restore-snapshot",
+  deleteSnapshot: "table:delete-snapshot",
   removeHandout: "table:remove-handout",
   /** Client → server: point at a cell for the whole table. */
   ping: "table:ping",
@@ -530,6 +534,31 @@ export const removeHandoutMessageSchema = z.strictObject({
   handoutId: z.uuid(),
 });
 
+/** Save points kept per campaign. */
+export const MAX_SNAPSHOTS = 20;
+
+/** A save point as listed to the GM (its state stays on the server until restored). */
+export const tableSnapshotSummarySchema = z.strictObject({
+  id: z.uuid(),
+  name: z.string().trim().min(1).max(NAME_MAX_LENGTH),
+  createdAt: z.iso.datetime({ offset: true }),
+});
+
+/** Client (GM) → server: save the table as it is now, under a name. */
+export const saveSnapshotMessageSchema = z.strictObject({
+  campaignId: campaignIdSchema,
+  name: z.string().trim().min(1).max(NAME_MAX_LENGTH),
+});
+
+/** Client (GM) → server: list the save points (ack `snapshots`). */
+export const listSnapshotsMessageSchema = z.strictObject({ campaignId: campaignIdSchema });
+
+/** Client (GM) → server: go back to a save point, or delete one. */
+export const snapshotMessageSchema = z.strictObject({
+  campaignId: campaignIdSchema,
+  snapshotId: z.uuid(),
+});
+
 /** Client (GM or player) → server: point at a cell for the whole table. */
 export const pingMessageSchema = z.strictObject({
   campaignId: campaignIdSchema,
@@ -636,6 +665,9 @@ export const tableErrorCodeSchema = z.enum([
   "TOO_MANY_TEMPLATES",
   "TOO_FAST",
   "TOO_MANY_HANDOUTS",
+  "TOO_MANY_SNAPSHOTS",
+  "SNAPSHOT_NOT_FOUND",
+  "STORAGE_UNAVAILABLE",
   "HANDOUT_NOT_FOUND",
   "TEMPLATE_NOT_FOUND",
   "CHARACTER_NOT_FOUND",
@@ -657,6 +689,10 @@ export const tableAckSchema = z.discriminatedUnion("ok", [
     roll: tableRollSchema.optional(),
     /** Ids given to the tokens just placed, in the order they were sent. */
     tokenIds: z.array(tokenIdSchema).optional(),
+    /** The campaign's save points, newest first. */
+    snapshots: z.array(tableSnapshotSummarySchema).optional(),
+    /** Id of the save point just made. */
+    snapshotId: z.uuid().optional(),
     /** Id of the journal entry just written. */
     handoutId: z.uuid().optional(),
     /** Id given to the area of effect just drawn. */
@@ -682,6 +718,7 @@ export type TableToken = z.infer<typeof tableTokenSchema>;
 export type TableRollVisibility = z.infer<typeof tableRollVisibilitySchema>;
 export type TableRoll = z.infer<typeof tableRollSchema>;
 export type TableRollAuthor = z.infer<typeof tableRollAuthorSchema>;
+export type TableSnapshotSummary = z.infer<typeof tableSnapshotSummarySchema>;
 export type TableHandout = z.infer<typeof tableHandoutSchema>;
 export type PlayerHandout = z.infer<typeof playerHandoutSchema>;
 export type TablePing = z.infer<typeof tablePingSchema>;

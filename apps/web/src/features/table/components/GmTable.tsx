@@ -22,6 +22,7 @@ import { aimAreaDraft, GmAreaPanel, initialAreaDraft, type AreaDraft } from "./G
 import { GmAttackPanel } from "./GmAttackPanel";
 import { GmBestiaryPanel } from "./GmBestiaryPanel";
 import { GmSavePanel } from "./GmSavePanel";
+import { GmSavePoints } from "./GmSavePoints";
 import { GmJournalPanel } from "./JournalPanels";
 import { GmCombatPanel } from "./GmCombatPanel";
 import { GmMapControls, GmTokenControls, type SendAction } from "./GmControls";
@@ -376,6 +377,7 @@ export function GmTable({
                     </p>
                     <WallList walls={state.map.walls} />
                     <GmMapControls state={state} send={send} />
+                    <GmSavePoints campaignId={state.campaignId} send={send} />
                   </>
                 ),
               },

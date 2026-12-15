@@ -13,6 +13,11 @@ import {
   saveMessageSchema,
   pingMessageSchema,
   saveHandoutMessageSchema,
+  saveSnapshotMessageSchema,
+  listSnapshotsMessageSchema,
+  snapshotMessageSchema,
+  tableStateSchema,
+  MAX_SNAPSHOTS,
   removeHandoutMessageSchema,
   type TablePing,
   type SaveOutcome,
@@ -52,6 +57,7 @@ import { CHARACTER_SHEETS, hitPointChanges, type CharacterSheets } from "./chara
 import { resolveAttack } from "./table-attacks.js";
 import { resolveSave } from "./table-saves.js";
 import { createNewTableState } from "./new-table.js";
+import { TABLE_SNAPSHOTS, type TableSnapshots } from "./table-snapshots.js";
 import { DICE_ROLLER, type DiceRoller } from "./dice-roller.js";
 import { projectForPlayers } from "./project-for-players.js";
 import {
@@ -116,6 +122,7 @@ export class TableGateway implements OnGatewayConnection<TableSocket> {
     @Inject(TABLE_STATE_STORE) private readonly store: TableStateStore,
     @Inject(DICE_ROLLER) private readonly diceRoller: DiceRoller,
     @Inject(CHARACTER_SHEETS) private readonly sheets: CharacterSheets,
+    @Inject(TABLE_SNAPSHOTS) private readonly snapshots: TableSnapshots,
   ) {}
 
   handleConnection(client: TableSocket): void {
@@ -319,6 +326,81 @@ export class TableGateway implements OnGatewayConnection<TableSocket> {
     return TABLE_OK;
   }
 
+  /** Save point: a copy of the table as it is now, under a name. */
+  @SubscribeMessage(TABLE_EVENTS.saveSnapshot)
+  async saveSnapshot(
+    @ConnectedSocket() client: TableSocket,
+    @MessageBody() body: unknown,
+  ): Promise<TableAck> {
+    const checked = this.checkGm(client, body, saveSnapshotMessageSchema);
+    if (!checked.ok) return checked.ack;
+    const { campaignId, name } = checked.message;
+    return this.withStorage(async () => {
+      if ((await this.snapshots.count(campaignId)) >= MAX_SNAPSHOTS) {
+        return tableError("TOO_MANY_SNAPSHOTS");
+      }
+      const snapshotId = await this.snapshots.create(name, checked.state);
+      return { ok: true, snapshotId };
+    });
+  }
+
+  @SubscribeMessage(TABLE_EVENTS.listSnapshots)
+  async listSnapshots(
+    @ConnectedSocket() client: TableSocket,
+    @MessageBody() body: unknown,
+  ): Promise<TableAck> {
+    const checked = this.checkGm(client, body, listSnapshotsMessageSchema);
+    if (!checked.ok) return checked.ack;
+    return this.withStorage(async () => ({
+      ok: true,
+      snapshots: await this.snapshots.list(checked.message.campaignId),
+    }));
+  }
+
+  /**
+   * Goes back to a save point, for everyone at the table. The revision keeps increasing so that
+   * every screen takes the restored state. Character sheets are left as they are: they keep
+   * their own history.
+   */
+  @SubscribeMessage(TABLE_EVENTS.restoreSnapshot)
+  async restoreSnapshot(
+    @ConnectedSocket() client: TableSocket,
+    @MessageBody() body: unknown,
+  ): Promise<TableAck> {
+    const checked = this.checkGm(client, body, snapshotMessageSchema);
+    if (!checked.ok) return checked.ack;
+    const { campaignId, snapshotId } = checked.message;
+    return this.withStorage(async () => {
+      const stored = await this.snapshots.stateOf(campaignId, snapshotId);
+      if (stored === null) return tableError("SNAPSHOT_NOT_FOUND");
+      const parsed = tableStateSchema.safeParse(stored);
+      if (!parsed.success)
+        return tableError("SNAPSHOT_NOT_FOUND", "This save point can no longer be read.");
+      // Read the current state after waiting for the database: it may have changed meanwhile.
+      const current = this.store.get(campaignId);
+      if (current === undefined) return tableError("NOT_JOINED");
+      const restored: TableState = { ...parsed.data, campaignId, revision: current.revision + 1 };
+      this.store.save(restored);
+      this.broadcast(current, restored);
+      return TABLE_OK;
+    });
+  }
+
+  @SubscribeMessage(TABLE_EVENTS.deleteSnapshot)
+  async deleteSnapshot(
+    @ConnectedSocket() client: TableSocket,
+    @MessageBody() body: unknown,
+  ): Promise<TableAck> {
+    const checked = this.checkGm(client, body, snapshotMessageSchema);
+    if (!checked.ok) return checked.ack;
+    const { campaignId, snapshotId } = checked.message;
+    return this.withStorage(async () =>
+      (await this.snapshots.remove(campaignId, snapshotId))
+        ? TABLE_OK
+        : tableError("SNAPSHOT_NOT_FOUND"),
+    );
+  }
+
   @SubscribeMessage(TABLE_EVENTS.saveHandout)
   saveHandout(@ConnectedSocket() client: TableSocket, @MessageBody() body: unknown): TableAck {
     let id: string | undefined;
@@ -495,6 +577,41 @@ export class TableGateway implements OnGatewayConnection<TableSocket> {
       return appendRoll(state, rolled);
     });
     return ack.ok && rolled !== undefined ? { ok: true, roll: rolled } : ack;
+  }
+
+  /**
+   * The checks of a GM action that does not change the state by itself: valid message, joined
+   * table, GM in the GM room (SEC-07).
+   */
+  private checkGm<Message extends { campaignId: CampaignId }>(
+    client: TableSocket,
+    body: unknown,
+    schema: MessageSchema<Message>,
+  ): { ok: true; message: Message; state: TableState } | { ok: false; ack: TableAck } {
+    const parsed = schema.safeParse(body);
+    if (!parsed.success) return { ok: false, ack: tableError("INVALID_MESSAGE") };
+    const message = parsed.data;
+    const { table, userId } = client.data;
+    if (table === undefined || userId === undefined || table.campaignId !== message.campaignId) {
+      return { ok: false, ack: tableError("NOT_JOINED") };
+    }
+    const role = this.membership.roleOf(userId, message.campaignId);
+    if (role === null) return { ok: false, ack: tableError("NOT_A_MEMBER") };
+    if (table.audience !== "gm" || role !== "gm")
+      return { ok: false, ack: tableError("FORBIDDEN") };
+    const state = this.store.get(message.campaignId);
+    if (state === undefined) return { ok: false, ack: tableError("NOT_JOINED") };
+    return { ok: true, message, state };
+  }
+
+  /** Runs a save point operation; a database failure becomes a clear refusal. */
+  private async withStorage(operation: () => Promise<TableAck>): Promise<TableAck> {
+    try {
+      return await operation();
+    } catch (error) {
+      this.logger.warn(`Save points unavailable: ${String(error)}`);
+      return tableError("STORAGE_UNAVAILABLE");
+    }
   }
 
   private runGmAction<Message extends { campaignId: CampaignId }>(

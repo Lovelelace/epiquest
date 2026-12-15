@@ -39,6 +39,18 @@ saving throw, a change in the token's hit points) are written on the character s
 in its history ("Took 3 damage."). Temporary hit points are handled by the sheet: it spends them
 first.
 
+## Saving the game
+
+The table is saved on its own: every move, roll, message or journal entry is kept in the
+database, and the table is the same after a restart of the server. A new campaign starts with an
+empty map under fog.
+
+**Save points** keep a copy to come back to. In the "Map" tab, open "Save points", name the copy
+("Before the ambush", "End of session 3") and choose "Save the table". "Restore" brings the whole
+table back to that moment for everyone (tokens, fog, combat, chat, journal) after a confirmation;
+save the table first to keep what happened since. Character sheets are not changed by a restore.
+A campaign keeps up to 20 save points.
+
 ## Journal
 
 The "Journal" tab keeps the GM's written material: notes, a letter the party finds, the

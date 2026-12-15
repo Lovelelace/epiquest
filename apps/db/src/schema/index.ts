@@ -10,3 +10,4 @@ export * from "./characters.js";
 export * from "./dice.js";
 export * from "./accounts.js";
 export * from "./table.js";
+export * from "./table-snapshots.js";

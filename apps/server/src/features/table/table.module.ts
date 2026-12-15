@@ -17,6 +17,11 @@ import type { DatabaseConnection } from "@epiquest/db";
 import { DATABASE } from "../../shared/database/database.module.js";
 import { DrizzleTableStateRepository, TABLE_STATE_REPOSITORY } from "./table-state.repository.js";
 import {
+  DrizzleTableSnapshots,
+  InMemoryTableSnapshots,
+  TABLE_SNAPSHOTS,
+} from "./table-snapshots.js";
+import {
   DEFAULT_TABLE_STATES,
   InMemoryTableStateStore,
   PersistentTableStateStore,
@@ -58,6 +63,11 @@ export class TableModule {
         { provide: DEFAULT_TABLE_STATES, useFactory: () => [createDemoTableState()] },
         { provide: TABLE_STATE_STORE, useClass: PersistentTableStateStore },
         {
+          provide: TABLE_SNAPSHOTS,
+          inject: [DATABASE],
+          useFactory: (connection: DatabaseConnection) => new DrizzleTableSnapshots(connection.db),
+        },
+        {
           provide: CHARACTER_SHEETS,
           inject: [CharactersService, CharacterLifeService],
           useFactory: (characters: CharactersService, life: CharacterLifeService) =>
@@ -77,6 +87,7 @@ export class TableModule {
       providers: [
         { provide: CHARACTER_SHEETS, useValue: sheets },
         { provide: TABLE_STATE_STORE, useValue: store },
+        { provide: TABLE_SNAPSHOTS, useValue: new InMemoryTableSnapshots() },
       ],
     };
   }

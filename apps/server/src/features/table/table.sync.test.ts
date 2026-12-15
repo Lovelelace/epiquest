@@ -967,3 +967,74 @@ describe("TableGateway: a campaign without a table yet", () => {
     });
   });
 });
+
+describe("TableGateway: save points", () => {
+  let table: TableTestApp;
+  let gm: Socket;
+  let player: Socket;
+
+  beforeEach(async () => {
+    table = await startTableTestApp();
+    gm = await table.connect(DEMO_USERS.gameMaster);
+    player = await table.connect(DEMO_USERS.firstPlayer);
+    const gmJoined = nextGmState(gm);
+    const playerJoined = nextPlayerView(player);
+    await emitWithAck(gm, TABLE_EVENTS.join, { campaignId, audience: "gm" });
+    await emitWithAck(player, TABLE_EVENTS.join, { campaignId, audience: "players" });
+    await Promise.all([gmJoined, playerJoined]);
+  });
+
+  afterEach(async () => {
+    await table.close();
+  });
+
+  it("saves the table, lets it change, then brings everyone back to the save point", async () => {
+    const saved = await emitWithAck(gm, TABLE_EVENTS.saveSnapshot, {
+      campaignId,
+      name: "Before the ambush",
+    });
+    expect(saved).toMatchObject({ ok: true, snapshotId: expect.any(String) });
+    const snapshotId = (saved as { snapshotId: string }).snapshotId;
+    expect(await emitWithAck(gm, TABLE_EVENTS.listSnapshots, { campaignId })).toMatchObject({
+      ok: true,
+      snapshots: [{ id: snapshotId, name: "Before the ambush" }],
+    });
+
+    await emitWithAck(gm, TABLE_EVENTS.moveToken, {
+      campaignId,
+      tokenId: GOBLIN.id,
+      position: { column: 3, row: 2 },
+    });
+    // Revision 1 moved the goblin; the restore is revision 2, with the goblin back.
+    const restored = playerViewAtRevision(player, 2);
+    expect(await emitWithAck(gm, TABLE_EVENTS.restoreSnapshot, { campaignId, snapshotId })).toEqual(
+      {
+        ok: true,
+      },
+    );
+    const goblin = (await restored).tokens.find((token) => token.id === GOBLIN.id);
+    expect(goblin?.position).toEqual(GOBLIN.position);
+  });
+
+  it("deletes a save point and refuses players and unknown ones", async () => {
+    const { snapshotId } = (await emitWithAck(gm, TABLE_EVENTS.saveSnapshot, {
+      campaignId,
+      name: "Old",
+    })) as {
+      snapshotId: string;
+    };
+    expect(await emitWithAck(player, TABLE_EVENTS.listSnapshots, { campaignId })).toMatchObject({
+      ok: false,
+      error: { code: "FORBIDDEN" },
+    });
+    expect(await emitWithAck(gm, TABLE_EVENTS.deleteSnapshot, { campaignId, snapshotId })).toEqual({
+      ok: true,
+    });
+    expect(
+      await emitWithAck(gm, TABLE_EVENTS.restoreSnapshot, { campaignId, snapshotId }),
+    ).toMatchObject({
+      ok: false,
+      error: { code: "SNAPSHOT_NOT_FOUND" },
+    });
+  });
+});
