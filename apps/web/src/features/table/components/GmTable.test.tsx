@@ -99,6 +99,50 @@ describe("GmTable", () => {
     );
   });
 
+  it("moves a token dragged onto another cell, and says why a move is refused", async () => {
+    const sendSpy = vi.fn<(event: string, payload: unknown) => Promise<TableAck>>(() =>
+      Promise.resolve({ ok: true }),
+    );
+    render(
+      <GmTable
+        state={gmState}
+        status="connected"
+        refusal={null}
+        playersViewHref={PLAYERS_HREF}
+        send={sendSpy}
+      />,
+    );
+    const lyra = gmState.tokens[0]!;
+    const store = new Map<string, string>();
+    const dataTransfer = {
+      setData: (type: string, value: string) => store.set(type, value),
+      getData: (type: string) => store.get(type) ?? "",
+      get types() {
+        return [...store.keys()];
+      },
+      dropEffect: "none",
+      effectAllowed: "all",
+    };
+    fireEvent.dragStart(screen.getByTestId(`token-${lyra.id}`), { dataTransfer });
+    fireEvent.dragOver(screen.getByTestId("cell-2-1"), { dataTransfer });
+    expect(screen.getByTestId("cell-2-1").getAttribute("data-drop-target")).toBe("true");
+    fireEvent.drop(screen.getByTestId("cell-2-1"), { dataTransfer });
+    expect(sendSpy).toHaveBeenCalledWith(TABLE_EVENTS.moveToken, {
+      campaignId: gmState.campaignId,
+      tokenId: lyra.id,
+      position: { column: 2, row: 1 },
+    });
+    expect(await screen.findByText("Lyra moved to column 3, row 2.")).toBeDefined();
+
+    sendSpy.mockResolvedValueOnce({
+      ok: false,
+      error: { code: "BLOCKED_BY_WALL", message: "A wall blocks this move." },
+    });
+    fireEvent.dragStart(screen.getByTestId(`token-${lyra.id}`), { dataTransfer });
+    fireEvent.drop(screen.getByTestId("cell-3-0"), { dataTransfer });
+    expect(await screen.findByText("Lyra cannot go there: A wall blocks this move.")).toBeDefined();
+  });
+
   it("in walls mode, refuses the outer edge of the map without sending anything", () => {
     const sendSpy = vi.fn<(event: string, payload: unknown) => Promise<TableAck>>();
     render(

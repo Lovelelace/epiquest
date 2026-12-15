@@ -48,6 +48,13 @@ and the turn order in their own "Combat" tab, and their screen reader announces 
 They never see a combatant hidden from them: while one acts, their tab says "a hidden creature is
 acting".
 
+## Moving tokens
+
+The GM drags a token with the mouse and drops it on another cell, whatever the map tool. The move
+follows the same rules as from the "Tokens" tab: it is refused if walls close every path to that
+cell, and the header says why ("Goblin Scout cannot go there: A wall blocks this move."). From the
+keyboard, select the token in the "Tokens" tab and use the arrow keys or the move buttons.
+
 ## Measuring a distance
 
 Click a start cell, then an end cell: a line joins them and the distance shows under the map,

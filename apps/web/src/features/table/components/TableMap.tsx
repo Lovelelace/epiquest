@@ -1,6 +1,6 @@
 import { wallKey, type CellSide } from "@epiquest/rules";
 import type { GridPosition, TableMap as TableMapData, TokenKind } from "@epiquest/schemas";
-import type { MouseEvent } from "react";
+import { useState, type DragEvent, type MouseEvent } from "react";
 import { tokenInitials } from "../labels";
 import type { Ruler } from "../ruler";
 
@@ -19,6 +19,9 @@ const TOKEN_STYLES: Record<TokenKind, string> = {
   creature: "rounded-none bg-rose-200 border-rose-900",
   object: "rounded-md bg-amber-100 border-amber-900 border-dashed",
 };
+
+/** Type of the data a dragged token carries. */
+const TOKEN_MIME = "application/x-epiquest-token";
 
 /** What the GM view learns from a click on a cell. */
 export interface CellActivation {
@@ -48,6 +51,7 @@ export function TableMap({
   ruler = null,
   fitsViewport = false,
   onCellActivate,
+  onTokenDrop,
 }: {
   map: TableMapData;
   revealedCells: readonly GridPosition[];
@@ -62,7 +66,22 @@ export function TableMap({
   fitsViewport?: boolean;
   /** Mouse shortcut (GM view). Always backed by a keyboard control (A11Y-05). */
   onCellActivate?: (cell: GridPosition, activation: CellActivation) => void;
+  /**
+   * Mouse shortcut (GM view): tokens can be dragged onto another cell. The keyboard does the same
+   * with the move controls (A11Y-05).
+   */
+  onTokenDrop?: (tokenId: string, cell: GridPosition) => void;
 }) {
+  const [dropTarget, setDropTarget] = useState<string | null>(null);
+  const canDrag = onTokenDrop !== undefined;
+
+  function onDrop(event: DragEvent<HTMLDivElement>, cell: GridPosition): void {
+    const tokenId = event.dataTransfer.getData(TOKEN_MIME);
+    setDropTarget(null);
+    if (tokenId === "" || onTokenDrop === undefined) return;
+    event.preventDefault();
+    onTokenDrop(tokenId, cell);
+  }
   const revealed = new Set(revealedCells.map(cellKey));
   const walls = new Set(map.walls.map(wallKey));
   const tokensByCell = new Map<string, MapToken[]>();
@@ -99,12 +118,25 @@ export function TableMap({
                 key={key}
                 data-testid={`cell-${key}`}
                 data-revealed={isRevealed}
+                data-drop-target={dropTarget === key ? "true" : undefined}
+                onDragOver={
+                  canDrag
+                    ? (event) => {
+                        if (!event.dataTransfer.types.includes(TOKEN_MIME)) return;
+                        event.preventDefault();
+                        event.dataTransfer.dropEffect = "move";
+                        if (dropTarget !== key) setDropTarget(key);
+                      }
+                    : undefined
+                }
+                onDragLeave={canDrag ? () => setDropTarget(null) : undefined}
+                onDrop={canDrag ? (event) => onDrop(event, cell) : undefined}
                 onClick={
                   onCellActivate === undefined
                     ? undefined
                     : (event) => onCellActivate(cell, { isRevealed, side: clickedSide(event) })
                 }
-                className={`relative flex aspect-square items-center justify-center border border-slate-300 ${fogClass(isRevealed, fog)} ${onCellActivate === undefined ? "" : "cursor-pointer"}`}
+                className={`relative flex aspect-square items-center justify-center border border-slate-300 ${fogClass(isRevealed, fog)} ${onCellActivate === undefined ? "" : "cursor-pointer"} ${dropTarget === key ? "outline-4 -outline-offset-4 outline-violet-600" : ""}`}
               >
                 {walls.has(wallKey({ orientation: "vertical", ...cell })) ? (
                   <span
@@ -122,7 +154,18 @@ export function TableMap({
                   <span
                     key={token.id}
                     title={token.name}
-                    className={`flex h-4/5 w-4/5 items-center justify-center border-2 text-xs font-bold text-slate-900 ${TOKEN_STYLES[token.kind]} ${token.isHiddenFromPlayers === true ? "opacity-60 outline-2 outline-dotted outline-slate-900" : ""} ${token.id === selectedTokenId ? "ring-4 ring-violet-700" : ""} ${token.id === actingTokenId ? "ring-4 ring-amber-500 ring-offset-2" : ""}`}
+                    data-testid={`token-${token.id}`}
+                    draggable={canDrag}
+                    onDragStart={
+                      canDrag
+                        ? (event) => {
+                            event.dataTransfer.setData(TOKEN_MIME, token.id);
+                            event.dataTransfer.effectAllowed = "move";
+                          }
+                        : undefined
+                    }
+                    onDragEnd={canDrag ? () => setDropTarget(null) : undefined}
+                    className={`flex h-4/5 w-4/5 items-center justify-center border-2 ${canDrag ? "cursor-grab active:cursor-grabbing" : ""} text-xs font-bold text-slate-900 ${TOKEN_STYLES[token.kind]} ${token.isHiddenFromPlayers === true ? "opacity-60 outline-2 outline-dotted outline-slate-900" : ""} ${token.id === selectedTokenId ? "ring-4 ring-violet-700" : ""} ${token.id === actingTokenId ? "ring-4 ring-amber-500 ring-offset-2" : ""}`}
                     data-acting={token.id === actingTokenId ? "true" : undefined}
                   >
                     {tokenInitials(token.name)}

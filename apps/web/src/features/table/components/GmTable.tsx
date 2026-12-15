@@ -115,6 +115,24 @@ export function GmTable({
     );
   }
 
+  function onTokenDrop(tokenId: string, cell: GridPosition): void {
+    if (state === null) return;
+    const token = state.tokens.find((candidate) => candidate.id === tokenId);
+    if (token === undefined) return;
+    if (token.position.column === cell.column && token.position.row === cell.row) return;
+    void send(TABLE_EVENTS.moveToken, {
+      campaignId: state.campaignId,
+      tokenId,
+      position: cell,
+    }).then((ack) =>
+      setMapFeedback(
+        ack.ok
+          ? `${token.name} moved to ${describePosition(cell)}.`
+          : `${token.name} cannot go there: ${ack.error.message}`,
+      ),
+    );
+  }
+
   const tools = (
     <fieldset className="flex shrink-0 gap-2 border-slate-700 bg-slate-950 p-2 lg:w-24 lg:flex-col lg:border-r">
       <legend className="sr-only">Map tool: what a click on the map does</legend>
@@ -191,6 +209,7 @@ export function GmTable({
               ruler={ruler}
               fitsViewport
               onCellActivate={onCellActivate}
+              onTokenDrop={onTokenDrop}
             />
             <RulerPanel
               ruler={ruler}

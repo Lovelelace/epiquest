@@ -8,6 +8,7 @@ All notable changes are recorded here. The format follows
 
 ### Added
 
+- Drag and drop of tokens on the game table (GM): drop a token on another cell to move it, with the same wall checks as the keyboard moves and the reason shown when a move is refused.
 - Ruler on the game table: click two cells (GM: "Measure" tool; players: any click on the map) to see the distance in cells, feet and metres, drawn on the map and announced; also from the keyboard. Each measure stays on its own screen.
 - Rules tab on the game table, for the GM and the players: search SRD spells, items and conditions and read them without leaving the game; the focus moves to the opened entry and back to its result.
 - Encounters page (`/encounters`): prepare groups of SRD monsters, rated Low, Moderate, High or Above high for the party with the SRD 5.2 XP budgets (CC-BY-4.0); encounters are kept in the browser and placed on the game table in one click from the "Bestiary" tab, straight into the combat.
