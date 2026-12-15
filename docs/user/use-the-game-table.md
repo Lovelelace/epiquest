@@ -10,12 +10,14 @@ players from the link the GM shares ("Player view").
 - **Table header**: the view's name, the connection status ("Connected, syncing live"), and for
   the GM a link that opens the player view in a second window.
 - **Tool rail** (GM only), on the left: what a click on the map does. "Fog" reveals or covers
-  the cell; "Walls" places or removes the wall on the nearest side of the cell.
+  the cell; "Walls" places or removes the wall on the nearest side of the cell; "Place" chooses
+  the cell where the "Bestiary" tab puts monsters.
 - **Map**, in the middle: it grows to fill the screen, with square cells.
 - **Panel**, on the right, in tabs:
   - **Rolls**: roll the dice and read the roll log. The GM chooses whether a roll is public or
     secret.
   - **Combat**: the turn order of the combat running on the table (see below).
+  - **Bestiary** (GM only): find a monster and place tokens of it on the map (see below).
   - **Tokens**: every token with its type, position and hit points. The GM also sees the hidden
     tokens and their notes, and moves tokens or changes their hit points from here.
   - **Map** (GM only): the list of walls, and forms to reveal or cover the fog and to place
@@ -43,6 +45,19 @@ On the map, the token whose turn it is has an amber ring. Players see the round,
 and the turn order in their own "Combat" tab, and their screen reader announces each new turn.
 They never see a combatant hidden from them: while one acts, their tab says "a hidden creature is
 acting".
+
+## Placing monsters from the bestiary
+
+In the "Bestiary" tab, search a monster by name, then "Choose" it. Say how many, and where: type
+the column and row, or pick the "Place" tool and click a cell. "Place on the map" puts the tokens
+on the free cells nearest to that cell, numbered after those already there ("Wolf 1", "Wolf 2"…),
+with the monster's hit points, and its Dexterity modifier as initiative bonus.
+
+The new tokens are hidden from players unless "Visible to players right away" is checked: show
+them from the "Tokens" tab when the party discovers them. With "Add to the combat" checked, they
+join the combat at once. In the "Combat" tab, "Stat block" opens the monster's full stat block.
+
+"Remove from the map", in the "Tokens" tab, takes a token off the table and out of the combat.
 
 ## Rolling dice
 

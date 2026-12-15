@@ -8,10 +8,11 @@ import {
   type TableState,
 } from "@epiquest/schemas";
 import { useMemo, useState } from "react";
-import { describeWall } from "../labels";
+import { describePosition, describeWall } from "../labels";
 import { rollAtTable } from "../table-roll";
 import type { ConnectionStatus } from "../use-table-connection";
 import { ConnectionStatusBadge } from "./ConnectionStatusBadge";
+import { GmBestiaryPanel } from "./GmBestiaryPanel";
 import { GmCombatPanel } from "./GmCombatPanel";
 import { GmMapControls, GmTokenControls, type SendAction } from "./GmControls";
 import { DiceTrayPanel, useDiceTray } from "./DiceTrayPanel";
@@ -23,7 +24,7 @@ import { TableMap, type CellActivation } from "./TableMap";
 import { WallList } from "./WallList";
 
 /** What a click on a map cell does. */
-type ClickMode = "fog" | "walls";
+type ClickMode = "fog" | "walls" | "place";
 
 const CLICK_MODES: { value: ClickMode; label: string; symbol: string; description: string }[] = [
   { value: "fog", label: "Fog", symbol: "▒", description: "A click reveals or covers the cell" },
@@ -32,6 +33,12 @@ const CLICK_MODES: { value: ClickMode; label: string; symbol: string; descriptio
     label: "Walls",
     symbol: "▌",
     description: "A click places or removes the wall on the nearest side",
+  },
+  {
+    value: "place",
+    label: "Place",
+    symbol: "✚",
+    description: "A click chooses where the Bestiary tab places the monsters",
   },
 ];
 
@@ -51,6 +58,7 @@ export function GmTable({
 }) {
   const [clickMode, setClickMode] = useState<ClickMode>("fog");
   const [mapFeedback, setMapFeedback] = useState("");
+  const [placeAt, setPlaceAt] = useState<GridPosition | null>(null);
   const [visibility, setVisibility] = useState<TableRollVisibility>("public");
   const tray = useDiceTray();
   const campaignId = state?.campaignId ?? "";
@@ -61,6 +69,11 @@ export function GmTable({
 
   function onCellActivate(cell: GridPosition, { isRevealed, side }: CellActivation): void {
     if (state === null) return;
+    if (clickMode === "place") {
+      setPlaceAt(cell);
+      setMapFeedback(`Monsters will be placed from ${describePosition(cell)}.`);
+      return;
+    }
     if (clickMode === "fog") {
       void send(TABLE_EVENTS.setFog, {
         campaignId: state.campaignId,
@@ -199,6 +212,23 @@ export function GmTable({
                 id: "combat",
                 label: "Combat",
                 content: <GmCombatPanel state={state} send={send} />,
+              },
+              {
+                id: "bestiary",
+                label: "Bestiary",
+                content: (
+                  <GmBestiaryPanel
+                    state={state}
+                    send={send}
+                    placeAt={
+                      placeAt ?? {
+                        column: Math.floor(state.map.columns / 2),
+                        row: Math.floor(state.map.rows / 2),
+                      }
+                    }
+                    onPlaceAtChange={setPlaceAt}
+                  />
+                ),
               },
               {
                 id: "tokens",

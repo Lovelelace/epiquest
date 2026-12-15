@@ -1,9 +1,12 @@
 import { MAX_ROLL_HISTORY, type TableRoll } from "@epiquest/schemas";
 import { describe, expect, it } from "vitest";
 import { createDemoTableState } from "./demo-table.js";
+import { applyCombatAction } from "./table-combat.js";
 import {
+  addTokens,
   appendRoll,
   moveToken,
+  removeToken,
   setFog,
   setHitPoints,
   setTokenVisibility,
@@ -213,5 +216,53 @@ describe("appendRoll", () => {
     expect(current.rolls).toHaveLength(MAX_ROLL_HISTORY);
     expect(current.rolls[0]?.label).toBe("Roll 1");
     expect(current.rolls.at(-1)?.label).toBe(`Roll ${MAX_ROLL_HISTORY}`);
+  });
+});
+
+describe("placing and removing tokens", () => {
+  const orc = {
+    id: "11111111-1111-4111-8111-111111111111",
+    name: "Orc 1",
+    kind: "creature" as const,
+    position: { column: 5, row: 5 },
+    isVisibleToPlayers: false,
+    hitPoints: { current: 15, maximum: 15 },
+    gmNotes: "",
+    monster: "orc",
+    initiativeBonus: 1,
+  };
+
+  it("places new tokens", () => {
+    const placed = successState(addTokens(state, [orc]));
+    expect(placed.tokens.at(-1)).toEqual(orc);
+    expect(placed.revision).toBe(state.revision + 1);
+  });
+
+  it("refuses a token outside the map", () => {
+    expect(addTokens(state, [{ ...orc, position: { column: 50, row: 0 } }])).toMatchObject({
+      code: "OUT_OF_MAP",
+    });
+  });
+
+  it("removes a token from the map and from the combat, passing the turn on", () => {
+    let fight = successState(
+      applyCombatAction(state, { type: "add", tokenIds: [goblin.id, state.tokens[0]!.id] }),
+    );
+    fight = successState(
+      applyCombatAction(fight, { type: "set-initiative", tokenId: goblin.id, initiative: 20 }),
+    );
+    fight = successState(
+      applyCombatAction(fight, {
+        type: "set-initiative",
+        tokenId: state.tokens[0]!.id,
+        initiative: 5,
+      }),
+    );
+    fight = successState(applyCombatAction(fight, { type: "start" }));
+    const after = successState(removeToken(fight, goblin.id));
+    expect(after.tokens.some((token) => token.id === goblin.id)).toBe(false);
+    expect(after.combat?.combatants).toHaveLength(1);
+    expect(after.combat?.currentTokenId).toBe(state.tokens[0]!.id);
+    expect(removeToken(state, MISSING_ID)).toMatchObject({ code: "TOKEN_NOT_FOUND" });
   });
 });

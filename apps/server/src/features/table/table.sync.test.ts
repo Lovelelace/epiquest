@@ -305,6 +305,44 @@ describe("TableGateway: combat", () => {
     expect(JSON.stringify(view)).not.toContain(CHIEF.id);
   });
 
+  it("places hidden monsters and returns their ids, without telling players", async () => {
+    const received = recordMessages(player);
+    const gmUpdate = nextGmState(gm);
+    const ack = await emitWithAck(gm, TABLE_EVENTS.addTokens, {
+      campaignId,
+      tokens: [
+        {
+          name: "Orc 1",
+          kind: "creature",
+          position: { column: 1, row: 0 },
+          hitPoints: { current: 15, maximum: 15 },
+          monster: "orc",
+          initiativeBonus: 1,
+        },
+      ],
+    });
+    const ids = (ack as { tokenIds: string[] }).tokenIds;
+    expect(ids).toHaveLength(1);
+    const orc = (await gmUpdate).tokens.find((token) => token.id === ids[0]);
+    expect(orc).toMatchObject({ name: "Orc 1", isVisibleToPlayers: false, monster: "orc" });
+    expect(received).toEqual([]);
+
+    const playerUpdate = nextPlayerView(player);
+    await emitWithAck(gm, TABLE_EVENTS.setTokenVisibility, {
+      campaignId,
+      tokenId: ids[0],
+      isVisibleToPlayers: true,
+    });
+    const shown = (await playerUpdate).tokens.find((token) => token.id === ids[0]);
+    expect(shown).toEqual({
+      id: ids[0],
+      name: "Orc 1",
+      kind: "creature",
+      position: { column: 1, row: 0 },
+      health: { type: "approximate", status: "unharmed" },
+    });
+  });
+
   it("refuses combat actions from a player", async () => {
     const ack = await emitWithAck(player, TABLE_EVENTS.combat, {
       campaignId,

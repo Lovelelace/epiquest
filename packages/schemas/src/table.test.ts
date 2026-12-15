@@ -21,6 +21,8 @@ const goblin = {
   isVisibleToPlayers: true,
   hitPoints: { current: 4, maximum: 7 },
   gmNotes: "Flees at 2 HP",
+  monster: "goblin",
+  initiativeBonus: 2,
 };
 
 const state = {
@@ -38,6 +40,13 @@ describe("tableTokenSchema", () => {
     const withoutVisibility: Record<string, unknown> = { ...goblin };
     delete withoutVisibility.isVisibleToPlayers;
     expect(tableTokenSchema.parse(withoutVisibility).isVisibleToPlayers).toBe(false);
+  });
+
+  it("gives no monster and no initiative bonus to a token saved before they existed", () => {
+    const older: Record<string, unknown> = { ...goblin };
+    delete older.monster;
+    delete older.initiativeBonus;
+    expect(tableTokenSchema.parse(older)).toMatchObject({ monster: null, initiativeBonus: 0 });
   });
 
   it("rejects current HP above the maximum", () => {

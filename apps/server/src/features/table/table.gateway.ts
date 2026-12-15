@@ -1,8 +1,10 @@
 import {
+  addTokensMessageSchema,
   combatMessageSchema,
   MAX_INITIATIVE,
   MIN_INITIATIVE,
   joinTableMessageSchema,
+  removeTokenMessageSchema,
   rollInitiativeMessageSchema,
   moveTokenMessageSchema,
   playerRollMessageSchema,
@@ -36,8 +38,10 @@ import { CAMPAIGN_MEMBERSHIP, type CampaignMembership } from "./campaign-members
 import { DICE_ROLLER, type DiceRoller } from "./dice-roller.js";
 import { projectForPlayers } from "./project-for-players.js";
 import {
+  addTokens,
   appendRoll,
   moveToken,
+  removeToken,
   setFog,
   setHitPoints,
   setTokenVisibility,
@@ -152,6 +156,25 @@ export class TableGateway implements OnGatewayConnection<TableSocket> {
   setHitPoints(@ConnectedSocket() client: TableSocket, @MessageBody() body: unknown): TableAck {
     return this.runGmAction(client, body, setHitPointsMessageSchema, (state, message) =>
       setHitPoints(state, message.tokenId, message.current),
+    );
+  }
+
+  /** Places tokens (monsters from the bestiary…); the ids the server gave come back in the ack. */
+  @SubscribeMessage(TABLE_EVENTS.addTokens)
+  addTokens(@ConnectedSocket() client: TableSocket, @MessageBody() body: unknown): TableAck {
+    let tokenIds: string[] = [];
+    const ack = this.runGmAction(client, body, addTokensMessageSchema, (state, message) => {
+      const tokens = message.tokens.map((token) => ({ ...token, id: randomUUID() }));
+      tokenIds = tokens.map((token) => token.id);
+      return addTokens(state, tokens);
+    });
+    return ack.ok ? { ok: true, tokenIds } : ack;
+  }
+
+  @SubscribeMessage(TABLE_EVENTS.removeToken)
+  removeToken(@ConnectedSocket() client: TableSocket, @MessageBody() body: unknown): TableAck {
+    return this.runGmAction(client, body, removeTokenMessageSchema, (state, message) =>
+      removeToken(state, message.tokenId),
     );
   }
 

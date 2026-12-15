@@ -38,7 +38,7 @@ describe("GmTable", () => {
     renderGm();
     expect(screen.getByRole("region", { name: "Map" })).toBeDefined();
     const tabs = screen.getAllByRole("tab").map((tab) => tab.textContent);
-    expect(tabs).toEqual(["Rolls", "Combat", "Tokens", "Map"]);
+    expect(tabs).toEqual(["Rolls", "Combat", "Bestiary", "Tokens", "Map"]);
     expect(screen.getByRole("tab", { name: "Rolls" }).getAttribute("aria-selected")).toBe("true");
   });
 

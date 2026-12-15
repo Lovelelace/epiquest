@@ -72,6 +72,8 @@ export const gmState: TableState = {
       isVisibleToPlayers: true,
       hitPoints: { current: 9, maximum: 12 },
       gmNotes: "",
+      monster: null,
+      initiativeBonus: 0,
     },
     {
       id: "0d1e2f3a-4b5c-4d6e-8f70-81a2b3c4d5e4",
@@ -81,6 +83,8 @@ export const gmState: TableState = {
       isVisibleToPlayers: false,
       hitPoints: { current: 21, maximum: 21 },
       gmNotes: "Lying in ambush behind the ruins.",
+      monster: null,
+      initiativeBonus: 0,
     },
   ],
   revealedCells: playerView.revealedCells,

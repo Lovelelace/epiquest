@@ -118,6 +118,19 @@ export function GmTokenControls({ state, send }: { state: TableState; send: Send
           />
           Visible to players
         </label>
+        <button
+          type="button"
+          className={BUTTON}
+          onClick={() =>
+            void run(
+              TABLE_EVENTS.removeToken,
+              { tokenId: selected.id },
+              `${selected.name} removed from the map.`,
+            )
+          }
+        >
+          Remove from the map
+        </button>
       </div>
 
       <fieldset onKeyDown={onMoveKeyDown} className="space-y-2">

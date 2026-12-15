@@ -85,7 +85,16 @@ export const tableTokenSchema = z.strictObject({
   isVisibleToPlayers: z.boolean().default(false),
   hitPoints: hitPointsSchema.nullable(),
   gmNotes: z.string().max(NOTES_MAX_LENGTH).default(""),
+  /** SRD slug of the monster the token comes from, for its stat block. GM only. */
+  monster: z.string().trim().min(1).max(NAME_MAX_LENGTH).nullable().default(null),
+  /** Added to the d20 when the server rolls this token's initiative. GM only. */
+  initiativeBonus: z.int().min(-10).max(20).default(0),
 });
+
+/** Maximum number of tokens placed in one action. */
+export const MAX_TOKENS_PER_ACTION = 20;
+/** Maximum number of tokens on a table. */
+export const MAX_TOKENS = 200;
 
 /** `public`: visible to everyone; `gm`: secret GM roll, never sent to players. */
 export const tableRollVisibilitySchema = z.enum(["public", "gm"]);
@@ -144,7 +153,7 @@ export const tableStateSchema = z.strictObject({
   campaignId: campaignIdSchema,
   revision: z.int().min(0),
   map: tableMapSchema,
-  tokens: z.array(tableTokenSchema),
+  tokens: z.array(tableTokenSchema).max(MAX_TOKENS),
   revealedCells: z.array(gridPositionSchema),
   rolls: z.array(tableRollSchema).max(MAX_ROLL_HISTORY),
   /** `null` outside combat. Defaults to `null`: a state saved before combats existed stays valid. */
@@ -211,6 +220,8 @@ export const TABLE_EVENTS = {
   roll: "table:roll",
   playerRoll: "table:player-roll",
   combat: "table:combat",
+  addTokens: "table:add-tokens",
+  removeToken: "table:remove-token",
   rollInitiative: "table:roll-initiative",
   gmState: "table:state",
   playerView: "table:player-view",
@@ -276,6 +287,21 @@ export const playerRollMessageSchema = z.strictObject({
   expression: z.string().trim().min(1).max(MAX_EXPRESSION_LENGTH),
 });
 
+/** A token to place: the server gives it its id. */
+export const newTokenSchema = tableTokenSchema.omit({ id: true });
+
+/** Client (GM) → server: place tokens on the map, for example monsters from the bestiary. */
+export const addTokensMessageSchema = z.strictObject({
+  campaignId: campaignIdSchema,
+  tokens: z.array(newTokenSchema).min(1).max(MAX_TOKENS_PER_ACTION),
+});
+
+/** Client (GM) → server: take a token off the map (and out of the combat). */
+export const removeTokenMessageSchema = z.strictObject({
+  campaignId: campaignIdSchema,
+  tokenId: tokenIdSchema,
+});
+
 /** What the GM can do to the combat, besides rolling initiative. */
 export const combatActionSchema = z.discriminatedUnion("type", [
   z.strictObject({
@@ -328,6 +354,7 @@ export const tableErrorCodeSchema = z.enum([
   "NOT_A_COMBATANT",
   "MISSING_INITIATIVE",
   "COMBAT_NOT_STARTED",
+  "TOO_MANY_TOKENS",
 ]);
 
 export const tableErrorSchema = z.strictObject({
@@ -340,7 +367,12 @@ export const tableErrorSchema = z.strictObject({
  * roller receives it directly, without looking for it in the broadcast state.
  */
 export const tableAckSchema = z.discriminatedUnion("ok", [
-  z.strictObject({ ok: z.literal(true), roll: tableRollSchema.optional() }),
+  z.strictObject({
+    ok: z.literal(true),
+    roll: tableRollSchema.optional(),
+    /** Ids given to the tokens just placed, in the order they were sent. */
+    tokenIds: z.array(tokenIdSchema).optional(),
+  }),
   z.strictObject({ ok: z.literal(false), error: tableErrorSchema }),
 ]);
 
@@ -357,6 +389,9 @@ export type TableToken = z.infer<typeof tableTokenSchema>;
 export type TableRollVisibility = z.infer<typeof tableRollVisibilitySchema>;
 export type TableRoll = z.infer<typeof tableRollSchema>;
 export type TableRollAuthor = z.infer<typeof tableRollAuthorSchema>;
+export type NewToken = z.infer<typeof newTokenSchema>;
+export type AddTokensMessage = z.infer<typeof addTokensMessageSchema>;
+export type RemoveTokenMessage = z.infer<typeof removeTokenMessageSchema>;
 export type Combatant = z.infer<typeof combatantSchema>;
 export type TableCombat = z.infer<typeof tableCombatSchema>;
 export type PlayerCombat = z.infer<typeof playerCombatSchema>;

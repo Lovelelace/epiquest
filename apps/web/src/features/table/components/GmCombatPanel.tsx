@@ -11,6 +11,7 @@ import { useState } from "react";
 import { describeCombat, orderedCombatants, type OrderedCombatant } from "../combat-labels";
 import type { SendAction } from "./GmControls";
 import { CombatOrder } from "./CombatOrder";
+import { TokenStatBlock } from "./TokenStatBlock";
 
 const FIELD = "w-16 rounded border border-slate-500 px-2 py-1";
 const BUTTON =
@@ -47,7 +48,8 @@ export function GmCombatPanel({ state, send }: { state: TableState; send: SendAc
   }
 
   async function roll(combatant: OrderedCombatant): Promise<boolean> {
-    const modifier = Number(bonuses[combatant.tokenId] ?? "0");
+    const token = tokens.get(combatant.tokenId);
+    const modifier = Number(bonuses[combatant.tokenId] ?? token?.initiativeBonus ?? 0);
     if (!Number.isInteger(modifier) || modifier < -10 || modifier > 20) {
       setFeedback(
         `The initiative bonus of ${combatant.name} must be a whole number from -10 to 20.`,
@@ -146,7 +148,7 @@ export function GmCombatPanel({ state, send }: { state: TableState; send: SendAc
             max={20}
             inputMode="numeric"
             className={FIELD}
-            value={bonuses[token.id] ?? "0"}
+            value={bonuses[token.id] ?? String(token.initiativeBonus)}
             onChange={(event) =>
               setBonuses((previous) => ({ ...previous, [token.id]: event.target.value }))
             }
@@ -164,6 +166,7 @@ export function GmCombatPanel({ state, send }: { state: TableState; send: SendAc
         >
           Remove <span className="sr-only">{token.name} from the combat</span>
         </button>
+        {token.monster === null ? null : <TokenStatBlock slug={token.monster} name={token.name} />}
       </div>
     );
   }

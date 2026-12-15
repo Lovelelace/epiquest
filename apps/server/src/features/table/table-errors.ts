@@ -18,6 +18,7 @@ const MESSAGES: Record<TableErrorCode, string> = {
   NOT_A_COMBATANT: "This token is not in the combat.",
   MISSING_INITIATIVE: "Every combatant needs an initiative before the combat starts.",
   COMBAT_NOT_STARTED: "Start the combat first.",
+  TOO_MANY_TOKENS: "This table already has as many tokens as it can hold.",
 };
 
 /** Error in the uniform format; `message` refines the code's default message. */

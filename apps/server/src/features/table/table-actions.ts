@@ -1,6 +1,7 @@
 import { isInteriorWall, isMoveBlocked, wallKey } from "@epiquest/rules";
 import {
   MAX_ROLL_HISTORY,
+  MAX_TOKENS,
   type GridPosition,
   type TableErrorCode,
   type TableRoll,
@@ -8,6 +9,7 @@ import {
   type TableToken,
   type Wall,
 } from "@epiquest/schemas";
+import { removeCombatant } from "./table-combat.js";
 
 /** Result of an action: the new state, or a stable error code (CODE-16). */
 /** `message` replaces the code's default message when the action can say something better. */
@@ -81,6 +83,31 @@ export function setWalls(
   const kept = state.map.walls.filter((wall) => !changed.has(wallKey(wall)));
   const next = isPresent ? [...kept, ...uniqueWalls(walls)] : kept;
   return { ok: true, state: nextRevision(state, { map: { ...state.map, walls: next } }) };
+}
+
+/** Places new tokens, already given their ids. Every token must fit on the map. */
+export function addTokens(state: TableState, tokens: readonly TableToken[]): ActionResult {
+  if (state.tokens.length + tokens.length > MAX_TOKENS)
+    return { ok: false, code: "TOO_MANY_TOKENS" };
+  if (!tokens.every((token) => isInsideMap(state, token.position))) {
+    return { ok: false, code: "OUT_OF_MAP" };
+  }
+  return { ok: true, state: nextRevision(state, { tokens: [...state.tokens, ...tokens] }) };
+}
+
+/** Takes a token off the map. It also leaves the combat; if it was acting, the turn passes on. */
+export function removeToken(state: TableState, tokenId: string): ActionResult {
+  if (!state.tokens.some((token) => token.id === tokenId)) {
+    return { ok: false, code: "TOKEN_NOT_FOUND" };
+  }
+  const tokens = state.tokens.filter((token) => token.id !== tokenId);
+  const inCombat = state.combat?.combatants.some((combatant) => combatant.tokenId === tokenId);
+  if (state.combat === null || inCombat !== true) {
+    return { ok: true, state: nextRevision(state, { tokens }) };
+  }
+  const left = removeCombatant(state, tokenId);
+  if (!left.ok) return left;
+  return { ok: true, state: { ...left.state, tokens } };
 }
 
 /** Adds a roll to the history, keeping only the `MAX_ROLL_HISTORY` most recent ones. */
