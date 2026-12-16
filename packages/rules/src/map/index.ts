@@ -1,10 +1,20 @@
 export {
+  blockingWallKeys,
   CELL_SIDES,
   cellsAlongWall,
   isInteriorWall,
   isMoveBlocked,
+  isOpenDoor,
   wallBetween,
   wallKey,
   wallOnSide,
 } from "./walls.js";
-export type { CellSide, GridCell, GridSize, WallEdge, WallOrientation } from "./walls.js";
+export type {
+  CellSide,
+  Door,
+  GridCell,
+  GridSize,
+  Wall,
+  WallEdge,
+  WallOrientation,
+} from "./walls.js";
