@@ -958,12 +958,14 @@ describe("TableGateway: a campaign without a table yet", () => {
   });
 
   it("still refuses someone who is not in the campaign", async () => {
+    // A name sent by the client is no identity unless it is a demo user (real games use the
+    // session cookie, see table.accounts.test.ts).
     const stranger = await table.connect("someone-else");
     expect(
       await emitWithAck(stranger, TABLE_EVENTS.join, { campaignId, audience: "players" }),
     ).toMatchObject({
       ok: false,
-      error: { code: "NOT_A_MEMBER" },
+      error: { code: "UNAUTHENTICATED" },
     });
   });
 });

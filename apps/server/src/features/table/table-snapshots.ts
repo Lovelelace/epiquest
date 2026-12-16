@@ -14,6 +14,8 @@ export interface TableSnapshots {
   stateOf(campaignId: CampaignId, snapshotId: string): Promise<unknown>;
   /** `false` if there was no such save point. */
   remove(campaignId: CampaignId, snapshotId: string): Promise<boolean>;
+  /** Deletes every save point of the campaign (the game was deleted). */
+  removeAll(campaignId: CampaignId): Promise<void>;
 }
 
 export const TABLE_SNAPSHOTS = Symbol("TABLE_SNAPSHOTS");
@@ -68,6 +70,10 @@ export class DrizzleTableSnapshots implements TableSnapshots {
       .returning({ id: tableSnapshots.id });
     return rows.length > 0;
   }
+
+  async removeAll(campaignId: CampaignId): Promise<void> {
+    await this.db.delete(tableSnapshots).where(eq(tableSnapshots.campaignId, campaignId));
+  }
 }
 
 /** Save points in memory, for tests. */
@@ -115,5 +121,11 @@ export class InMemoryTableSnapshots implements TableSnapshots {
     if (index === -1) return Promise.resolve(false);
     this.snapshots.splice(index, 1);
     return Promise.resolve(true);
+  }
+
+  removeAll(campaignId: CampaignId): Promise<void> {
+    for (let i = this.snapshots.length - 1; i >= 0; i -= 1)
+      if (this.snapshots[i]?.campaignId === campaignId) this.snapshots.splice(i, 1);
+    return Promise.resolve();
   }
 }

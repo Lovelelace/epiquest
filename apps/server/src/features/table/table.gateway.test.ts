@@ -69,22 +69,22 @@ describe("TableGateway: joining rooms", () => {
     expect(received).toEqual([]);
   });
 
-  it("rejects a campaign the user is not a member of", async () => {
+  it("does not take a name sent by the client for an identity, unless it is a demo user", async () => {
     const stranger = await table.connect("intruder");
     const ack = await emitWithAck(stranger, TABLE_EVENTS.join, {
       campaignId: DEMO_CAMPAIGN_ID,
       audience: "players",
     });
-    expect(ack).toMatchObject({ ok: false, error: { code: "NOT_A_MEMBER" } });
+    expect(ack).toMatchObject({ ok: false, error: { code: "UNAUTHENTICATED" } });
   });
 
-  it("responds the same way for a nonexistent campaign, without revealing that it does not exist", async () => {
+  it("accepts the demo users at the demo table only: any other game needs a session", async () => {
     const gm = await table.connect(DEMO_USERS.gameMaster);
     const ack = await emitWithAck(gm, TABLE_EVENTS.join, {
       campaignId: OTHER_CAMPAIGN_ID,
       audience: "players",
     });
-    expect(ack).toMatchObject({ ok: false, error: { code: "NOT_A_MEMBER" } });
+    expect(ack).toMatchObject({ ok: false, error: { code: "UNAUTHENTICATED" } });
   });
 
   it("rejects a connection without an identity", async () => {

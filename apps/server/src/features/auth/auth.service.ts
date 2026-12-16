@@ -3,9 +3,11 @@ import type { Account, LoginRequest, RegisterRequest } from "@epiquest/schemas";
 import { Inject, Injectable } from "@nestjs/common";
 import { and, eq, gt, lte } from "drizzle-orm";
 import { AUTH_DATABASE } from "./auth-database.js";
-import { emailTaken, invalidCredentials, rejectIfLimited, unauthenticated } from "./auth-errors.js";
+import { rejectIfLimited } from "../../shared/rate-limit/too-many-attempts.js";
+import { emailTaken, invalidCredentials, unauthenticated } from "./auth-errors.js";
 import { AUTH_LIMITERS, type AuthLimiters } from "./auth-limits.js";
 import { PASSWORD_HASHER, type PasswordHasher } from "./password-hasher.js";
+import { readCookie, SESSION_COOKIE } from "./session-cookie.js";
 import { hashSessionToken, newSessionToken, SESSION_DURATION_MS } from "./session-token.js";
 
 const { sessions, users } = schema;
@@ -88,7 +90,30 @@ export class AuthService {
 
   /** Account of the token's session; rejects a missing, unknown or expired token. */
   async accountFor(token: string | undefined): Promise<Account> {
-    if (token === undefined) throw unauthenticated();
+    const account = await this.findAccount(token);
+    if (!account) throw unauthenticated();
+    return account;
+  }
+
+  /**
+   * Account of the session whose cookie is in a `Cookie` header (HTTP request or Socket.IO
+   * handshake). For the other features: they never read the cookie themselves (ARCH-14).
+   */
+  accountForCookies(cookieHeader: string | undefined): Promise<Account> {
+    return this.accountFor(readCookie(cookieHeader, SESSION_COOKIE));
+  }
+
+  /**
+   * Same as `accountForCookies`, but `null` instead of `401` without a valid session: for routes
+   * that a visitor may also open (an invitation preview).
+   */
+  optionalAccountForCookies(cookieHeader: string | undefined): Promise<Account | null> {
+    return this.findAccount(readCookie(cookieHeader, SESSION_COOKIE));
+  }
+
+  /** Account of the token's session, or `null` for a missing, unknown or expired token. */
+  private async findAccount(token: string | undefined): Promise<Account | null> {
+    if (token === undefined) return null;
     const [row] = await this.db
       .select({ user: users })
       .from(sessions)
@@ -97,8 +122,7 @@ export class AuthService {
         and(eq(sessions.tokenHash, hashSessionToken(token)), gt(sessions.expiresAt, this.clock())),
       )
       .limit(1);
-    if (!row) throw unauthenticated();
-    return toAccount(row.user);
+    return row ? toAccount(row.user) : null;
   }
 
   private async openSession(user: UserRow): Promise<OpenedSession> {

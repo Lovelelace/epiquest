@@ -10,10 +10,17 @@ import { PlayerTable } from "./PlayerTable";
 const MAX_ANNOUNCEMENTS = 5;
 
 /** Player view connected to the server: the campaign's `players` room, and its dice rolls. */
-export function PlayerTableScreen({ campaignId, userId }: { campaignId: string; userId: string }) {
+export function PlayerTableScreen({
+  campaignId,
+  demoUserId,
+}: {
+  campaignId: string;
+  /** The demo user at the demo table; a real game uses the session. */
+  demoUserId: string | undefined;
+}) {
   const { status, refusal, snapshot, pings, send } = useTableConnection({
     campaignId,
-    userId,
+    demoUserId,
     audience: "players",
   });
   const [announcements, setAnnouncements] = useState<string[]>([]);
