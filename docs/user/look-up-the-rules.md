@@ -21,3 +21,6 @@ A click on a result opens its page:
 - **condition**: its effects.
 
 "Back to the …" returns to the list. SRD names and texts stay in English, marked as such for screen readers.
+
+During a game, the same rules are in the "Rules" tab of the game table, for the GM and the
+players (see [Using the game table](use-the-game-table.md)).

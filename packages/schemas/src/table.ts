@@ -1,4 +1,4 @@
-import { MAX_EXPRESSION_LENGTH } from "@epiquest/rules";
+import { ABILITIES, AREA_SHAPES, MAX_EXPRESSION_LENGTH } from "@epiquest/rules";
 import { z } from "zod";
 import { diceGroupRollSchema } from "./dice-rolls.js";
 
@@ -76,6 +76,59 @@ export const hitPointsSchema = z
     path: ["current"],
   });
 
+/** Saving throw bonus per ability ("dex": +2). Bounded well beyond any SRD creature. */
+const saveBonusSchema = z.int().min(-20).max(30);
+export const tokenSavesSchema = z.strictObject({
+  str: saveBonusSchema,
+  dex: saveBonusSchema,
+  con: saveBonusSchema,
+  int: saveBonusSchema,
+  wis: saveBonusSchema,
+  cha: saveBonusSchema,
+});
+
+/** The SRD 5.1 conditions a token can be under. */
+export const TABLE_CONDITIONS = [
+  "blinded",
+  "charmed",
+  "deafened",
+  "exhaustion",
+  "frightened",
+  "grappled",
+  "incapacitated",
+  "invisible",
+  "paralyzed",
+  "petrified",
+  "poisoned",
+  "prone",
+  "restrained",
+  "stunned",
+  "unconscious",
+] as const;
+export const tableConditionSchema = z.enum(TABLE_CONDITIONS);
+
+/** Longest condition duration the table counts: 10 minutes. */
+export const MAX_CONDITION_ROUNDS = 100;
+
+/** A condition with a duration, in rounds left. */
+export const conditionDurationSchema = z.strictObject({
+  condition: tableConditionSchema,
+  rounds: z.int().min(1).max(MAX_CONDITION_ROUNDS),
+});
+
+/** Maximum number of attacks kept on a token. */
+export const MAX_TOKEN_ATTACKS = 20;
+
+/** An attack a token can make: bonus to hit and damage as a dice engine expression. */
+export const tokenAttackSchema = z.strictObject({
+  name: z.string().trim().min(1).max(NAME_MAX_LENGTH),
+  attackBonus: z.int().min(-20).max(30),
+  /** Dice engine expression: `1d8 + 3`. */
+  damage: z.string().trim().min(1).max(MAX_EXPRESSION_LENGTH),
+  /** "slashing", "fire"… Empty when unknown. */
+  damageType: z.string().trim().max(40).default(""),
+});
+
 /** Token as the GM sees it. By default, a token is hidden from players (SEC-10). */
 export const tableTokenSchema = z.strictObject({
   id: tokenIdSchema,
@@ -85,7 +138,31 @@ export const tableTokenSchema = z.strictObject({
   isVisibleToPlayers: z.boolean().default(false),
   hitPoints: hitPointsSchema.nullable(),
   gmNotes: z.string().max(NOTES_MAX_LENGTH).default(""),
+  /** SRD slug of the monster the token comes from, for its stat block. GM only. */
+  monster: z.string().trim().min(1).max(NAME_MAX_LENGTH).nullable().default(null),
+  /** Added to the d20 when the server rolls this token's initiative. GM only. */
+  initiativeBonus: z.int().min(-10).max(20).default(0),
+  /** Character sheet the token stands for, if any. GM only. */
+  characterId: z.uuid().nullable().default(null),
+  /** Armor Class targeted by attacks; `null` when unknown. GM only. */
+  armorClass: z.int().min(0).max(50).nullable().default(null),
+  /** Attacks this token can make. GM only. */
+  attacks: z.array(tokenAttackSchema).max(MAX_TOKEN_ATTACKS).default([]),
+  /** Saving throw bonuses, from the sheet or the stat block. `null`: unknown, the GM decides. */
+  saves: tokenSavesSchema.nullable().default(null),
+  /** Conditions the token is under. Players see those of the tokens they can see. */
+  conditions: z.array(tableConditionSchema).max(TABLE_CONDITIONS.length).default([]),
+  /**
+   * Conditions that end on their own: rounds left, counted down at the end of the token's turns.
+   * GM only. A condition missing here lasts until the GM removes it.
+   */
+  conditionRounds: z.array(conditionDurationSchema).max(TABLE_CONDITIONS.length).default([]),
 });
+
+/** Maximum number of tokens placed in one action. */
+export const MAX_TOKENS_PER_ACTION = 20;
+/** Maximum number of tokens on a table. */
+export const MAX_TOKENS = 200;
 
 /** `public`: visible to everyone; `gm`: secret GM roll, never sent to players. */
 export const tableRollVisibilitySchema = z.enum(["public", "gm"]);
@@ -115,14 +192,96 @@ export const tableRollSchema = z.strictObject({
   rolledAt: z.iso.datetime(),
 });
 
+/** Areas of effect on the map at once. */
+export const MAX_TEMPLATES = 20;
+/** Largest area: a 500-foot line. */
+export const MAX_TEMPLATE_SIZE = 500;
+
+/**
+ * Area of effect drawn on the map (a Fireball's sphere, a Burning Hands cone…). The cells it
+ * covers are computed from it with `areaCells`, never stored.
+ */
+export const tableTemplateSchema = z.strictObject({
+  id: z.uuid(),
+  label: z.string().trim().min(1).max(NAME_MAX_LENGTH),
+  shape: z.enum(AREA_SHAPES),
+  origin: gridPositionSchema,
+  /** Direction of a cone, cube or line: the cell it points at. Equals `origin` for a sphere. */
+  toward: gridPositionSchema,
+  /** Feet: radius of a sphere, length of a cone or a line, side of a cube. */
+  size: z.int().min(5).max(MAX_TEMPLATE_SIZE).multipleOf(5),
+  isVisibleToPlayers: z.boolean(),
+});
+
+/** Journal entries on a table, and the length of one. */
+export const MAX_HANDOUTS = 30;
+export const HANDOUT_MAX_LENGTH = 5000;
+
+/**
+ * A journal entry: the GM's notes, a letter the party finds, a place's description. Players see
+ * it once the GM shares it.
+ */
+export const tableHandoutSchema = z.strictObject({
+  id: z.uuid(),
+  title: z.string().trim().min(1).max(NAME_MAX_LENGTH),
+  body: z.string().max(HANDOUT_MAX_LENGTH),
+  isShared: z.boolean(),
+});
+
+/** Chat messages kept on the table, and the length of one. */
+export const MAX_CHAT_MESSAGES = 100;
+export const CHAT_MESSAGE_MAX_LENGTH = 500;
+
+/** `everyone`: the whole table; `gm`: a whisper to the GM only, never sent to players. */
+export const chatRecipientSchema = z.enum(["everyone", "gm"]);
+
+/** A chat message. `speaker` is the token the GM speaks as ("Goblin Boss"), `null` otherwise. */
+export const tableChatMessageSchema = z.strictObject({
+  id: z.uuid(),
+  author: tableRollAuthorSchema,
+  speaker: z.string().trim().min(1).max(NAME_MAX_LENGTH).nullable(),
+  text: z.string().trim().min(1).max(CHAT_MESSAGE_MAX_LENGTH),
+  to: chatRecipientSchema,
+  sentAt: z.iso.datetime(),
+});
+
+/** Maximum number of combatants in a table combat. */
+export const MAX_COMBATANTS = 100;
+/** Initiative bounds: a d20 plus a modifier stays well inside them. */
+export const MIN_INITIATIVE = -20;
+export const MAX_INITIATIVE = 100;
+
+export const initiativeSchema = z.int().min(MIN_INITIATIVE).max(MAX_INITIATIVE);
+
+/** A token taking part in the combat, with its initiative once rolled or typed. */
+export const combatantSchema = z.strictObject({
+  tokenId: tokenIdSchema,
+  initiative: initiativeSchema.nullable(),
+});
+
+/**
+ * Combat running on the table. `round` is 0 and `currentTokenId` null until the GM starts it.
+ * The turn order is computed from the initiatives (`initiativeOrder`), never stored.
+ */
+export const tableCombatSchema = z.strictObject({
+  round: z.int().min(0),
+  currentTokenId: tokenIdSchema.nullable(),
+  combatants: z.array(combatantSchema).max(MAX_COMBATANTS),
+});
+
 /** Full table state, GM only. `revision` increases with every change. */
 export const tableStateSchema = z.strictObject({
   campaignId: campaignIdSchema,
   revision: z.int().min(0),
   map: tableMapSchema,
-  tokens: z.array(tableTokenSchema),
+  tokens: z.array(tableTokenSchema).max(MAX_TOKENS),
   revealedCells: z.array(gridPositionSchema),
   rolls: z.array(tableRollSchema).max(MAX_ROLL_HISTORY),
+  /** `null` outside combat. Defaults to `null`: a state saved before combats existed stays valid. */
+  combat: tableCombatSchema.nullable().default(null),
+  chat: z.array(tableChatMessageSchema).max(MAX_CHAT_MESSAGES).default([]),
+  templates: z.array(tableTemplateSchema).max(MAX_TEMPLATES).default([]),
+  handouts: z.array(tableHandoutSchema).max(MAX_HANDOUTS).default([]),
 });
 
 /** Approximate health status of a creature, shown to players instead of HP. */
@@ -140,10 +299,30 @@ export const playerTokenSchema = z.strictObject({
   kind: tokenKindSchema,
   position: gridPositionSchema,
   health: playerTokenHealthSchema.nullable(),
+  conditions: z.array(tableConditionSchema).max(TABLE_CONDITIONS.length),
 });
+
+/** Journal entry as players see it: shared ones only, so without the sharing field. */
+export const playerHandoutSchema = tableHandoutSchema.omit({ isShared: true });
+
+/** Area of effect as players see it: only the visible ones, so without the visibility field. */
+export const playerTemplateSchema = tableTemplateSchema.omit({ isVisibleToPlayers: true });
+
+/** Chat message as players see it: messages to everyone only, so without a recipient. */
+export const playerChatMessageSchema = tableChatMessageSchema.omit({ to: true });
 
 /** Roll as players see it: public rolls only, so without a visibility field. */
 export const playerRollSchema = tableRollSchema.omit({ visibility: true });
+
+/**
+ * Combat as players see it: only the combatants whose token they can see. `currentTokenId` is
+ * null while a hidden combatant is acting.
+ */
+export const playerCombatSchema = z.strictObject({
+  round: z.int().min(0),
+  currentTokenId: tokenIdSchema.nullable(),
+  combatants: z.array(combatantSchema).max(MAX_COMBATANTS),
+});
 
 /** Table view sent to the player room. */
 export const playerTableViewSchema = z.strictObject({
@@ -153,6 +332,10 @@ export const playerTableViewSchema = z.strictObject({
   tokens: z.array(playerTokenSchema),
   revealedCells: z.array(gridPositionSchema),
   rolls: z.array(playerRollSchema).max(MAX_ROLL_HISTORY),
+  combat: playerCombatSchema.nullable(),
+  chat: z.array(playerChatMessageSchema).max(MAX_CHAT_MESSAGES),
+  templates: z.array(playerTemplateSchema).max(MAX_TEMPLATES),
+  handouts: z.array(playerHandoutSchema).max(MAX_HANDOUTS),
 });
 
 /**
@@ -173,6 +356,27 @@ export const TABLE_EVENTS = {
   setWalls: "table:set-walls",
   roll: "table:roll",
   playerRoll: "table:player-roll",
+  combat: "table:combat",
+  addTokens: "table:add-tokens",
+  addCharacter: "table:add-character",
+  setCondition: "table:set-condition",
+  chat: "table:chat",
+  placeTemplate: "table:place-template",
+  save: "table:save",
+  saveHandout: "table:save-handout",
+  saveSnapshot: "table:save-snapshot",
+  listSnapshots: "table:list-snapshots",
+  restoreSnapshot: "table:restore-snapshot",
+  deleteSnapshot: "table:delete-snapshot",
+  removeHandout: "table:remove-handout",
+  /** Client → server: point at a cell for the whole table. */
+  ping: "table:ping",
+  /** Server → both rooms: someone points at a cell. Never stored. */
+  pinged: "table:pinged",
+  removeTemplate: "table:remove-template",
+  attack: "table:attack",
+  removeToken: "table:remove-token",
+  rollInitiative: "table:roll-initiative",
   gmState: "table:state",
   playerView: "table:player-view",
 } as const;
@@ -237,6 +441,233 @@ export const playerRollMessageSchema = z.strictObject({
   expression: z.string().trim().min(1).max(MAX_EXPRESSION_LENGTH),
 });
 
+/** A token to place: the server gives it its id. */
+export const newTokenSchema = tableTokenSchema.omit({ id: true });
+
+/** Client (GM) → server: place tokens on the map, for example monsters from the bestiary. */
+export const addTokensMessageSchema = z.strictObject({
+  campaignId: campaignIdSchema,
+  tokens: z.array(newTokenSchema).min(1).max(MAX_TOKENS_PER_ACTION),
+});
+
+/**
+ * Client (GM) → server: put a character on the map. The server reads the sheet itself (name, hit
+ * points, Armor Class, initiative, attacks): the client only names the character (SEC-03).
+ */
+export const addCharacterMessageSchema = z.strictObject({
+  campaignId: campaignIdSchema,
+  characterId: z.uuid(),
+  position: gridPositionSchema,
+});
+
+export const attackModeSchema = z.enum(["normal", "advantage", "disadvantage"]);
+
+/**
+ * Client (GM) → server: one token attacks another with one of its attacks. The server rolls the
+ * attack against the target's Armor Class, then the damage on a hit, and applies it if asked.
+ */
+export const attackMessageSchema = z.strictObject({
+  campaignId: campaignIdSchema,
+  attackerId: tokenIdSchema,
+  attackIndex: z
+    .int()
+    .min(0)
+    .max(MAX_TOKEN_ATTACKS - 1),
+  targetId: tokenIdSchema,
+  mode: attackModeSchema,
+  /** Asked visibility; the roll is secret anyway when the attacker or the target is hidden. */
+  visibility: tableRollVisibilitySchema,
+  applyDamage: z.boolean(),
+});
+
+/** What an attack did, returned to the GM who asked for it. */
+export const attackOutcomeSchema = z.strictObject({
+  /** `null` when the target's Armor Class is unknown: the GM decides. */
+  isHit: z.boolean().nullable(),
+  isCritical: z.boolean(),
+  /** The d20 mode rolled: the GM's choice combined with the conditions. */
+  mode: attackModeSchema,
+  /** Conditions that changed the roll: "target prone, within 5 ft", "attacker poisoned". */
+  reasons: z.array(z.string().max(80)).max(20),
+  attackRoll: tableRollSchema,
+  damageRoll: tableRollSchema.nullable(),
+  /** Hit points taken from the target, when the damage was applied. */
+  damageApplied: z.int().min(0).nullable(),
+  targetArmorClass: z.int().nullable(),
+});
+
+/** Tokens one saving throw can cover: a Fireball on a crowd. */
+export const MAX_SAVE_TARGETS = 50;
+
+/**
+ * Client (GM) → server: the listed tokens make a saving throw against a DC (a Fireball, a trap).
+ * The damage, if any, is rolled once for all of them (5e rules).
+ */
+export const saveMessageSchema = z.strictObject({
+  campaignId: campaignIdSchema,
+  label: z.string().trim().min(1).max(NAME_MAX_LENGTH),
+  tokenIds: z
+    .array(tokenIdSchema)
+    .min(1)
+    .max(MAX_SAVE_TARGETS)
+    .refine((ids) => new Set(ids).size === ids.length, "Each token once"),
+  ability: z.enum(ABILITIES),
+  dc: z.int().min(1).max(40),
+  /** Damage on a failed save (`8d6`), or `null` for a save without damage. */
+  damage: z.string().trim().min(1).max(MAX_EXPRESSION_LENGTH).nullable(),
+  damageType: z.string().trim().max(40).default(""),
+  /** On a success: half the damage (Fireball) or none. */
+  onSuccess: z.enum(["half", "none"]),
+  applyDamage: z.boolean(),
+  visibility: tableRollVisibilitySchema,
+});
+
+/** One token's saving throw, returned to the GM. */
+export const saveResultSchema = z.strictObject({
+  tokenId: tokenIdSchema,
+  total: z.int(),
+  isSuccess: z.boolean(),
+  /** Damage the token takes (after halving), `null` without damage. */
+  damage: z.int().min(0).nullable(),
+  /** Hit points actually taken, when the damage was applied. */
+  damageApplied: z.int().min(0).nullable(),
+  /** `false` when the token's bonus was unknown and counted as +0. */
+  isBonusKnown: z.boolean(),
+  /** Failed without a roll (a stunned creature's Dexterity save): `total` is then 0. */
+  isAutomaticFailure: z.boolean(),
+  /** The d20 mode rolled, from the token's conditions. */
+  mode: attackModeSchema,
+  reasons: z.array(z.string().max(80)).max(20),
+});
+
+export const saveOutcomeSchema = z.strictObject({
+  damageRoll: tableRollSchema.nullable(),
+  results: z.array(saveResultSchema),
+});
+
+/** Client (GM) → server: write a journal entry; with an `id`, replace that entry. */
+export const saveHandoutMessageSchema = z.strictObject({
+  campaignId: campaignIdSchema,
+  handout: tableHandoutSchema.partial({ id: true }),
+});
+
+/** Client (GM) → server: delete a journal entry. */
+export const removeHandoutMessageSchema = z.strictObject({
+  campaignId: campaignIdSchema,
+  handoutId: z.uuid(),
+});
+
+/** Save points kept per campaign. */
+export const MAX_SNAPSHOTS = 20;
+
+/** A save point as listed to the GM (its state stays on the server until restored). */
+export const tableSnapshotSummarySchema = z.strictObject({
+  id: z.uuid(),
+  name: z.string().trim().min(1).max(NAME_MAX_LENGTH),
+  createdAt: z.iso.datetime({ offset: true }),
+});
+
+/** Client (GM) → server: save the table as it is now, under a name. */
+export const saveSnapshotMessageSchema = z.strictObject({
+  campaignId: campaignIdSchema,
+  name: z.string().trim().min(1).max(NAME_MAX_LENGTH),
+});
+
+/** Client (GM) → server: list the save points (ack `snapshots`). */
+export const listSnapshotsMessageSchema = z.strictObject({ campaignId: campaignIdSchema });
+
+/** Client (GM) → server: go back to a save point, or delete one. */
+export const snapshotMessageSchema = z.strictObject({
+  campaignId: campaignIdSchema,
+  snapshotId: z.uuid(),
+});
+
+/** Client (GM or player) → server: point at a cell for the whole table. */
+export const pingMessageSchema = z.strictObject({
+  campaignId: campaignIdSchema,
+  position: gridPositionSchema,
+});
+
+/** Server → GM and players: who points at which cell. Short-lived, never in the state. */
+export const tablePingSchema = z.strictObject({
+  id: z.uuid(),
+  position: gridPositionSchema,
+  author: tableRollAuthorSchema,
+});
+
+/** Client (GM) → server: draw an area of effect on the map. The server gives it its id. */
+export const placeTemplateMessageSchema = z.strictObject({
+  campaignId: campaignIdSchema,
+  template: tableTemplateSchema.omit({ id: true }),
+});
+
+/** Client (GM) → server: erase an area of effect. */
+export const removeTemplateMessageSchema = z.strictObject({
+  campaignId: campaignIdSchema,
+  templateId: z.uuid(),
+});
+
+/**
+ * Client (GM or player) → server: a chat message. Only the GM may speak as a token
+ * (`speakerTokenId`).
+ */
+export const chatMessageSchema = z.strictObject({
+  campaignId: campaignIdSchema,
+  text: z.string().trim().min(1).max(CHAT_MESSAGE_MAX_LENGTH),
+  to: chatRecipientSchema.default("everyone"),
+  speakerTokenId: tokenIdSchema.nullable().default(null),
+});
+
+/** Client (GM) → server: put a token under a condition, or end it. */
+export const setConditionMessageSchema = z.strictObject({
+  campaignId: campaignIdSchema,
+  tokenId: tokenIdSchema,
+  condition: tableConditionSchema,
+  isActive: z.boolean(),
+  /** For an added condition: rounds it lasts, or `null` until removed. */
+  rounds: z.int().min(1).max(MAX_CONDITION_ROUNDS).nullable().default(null),
+});
+
+/** Client (GM) → server: take a token off the map (and out of the combat). */
+export const removeTokenMessageSchema = z.strictObject({
+  campaignId: campaignIdSchema,
+  tokenId: tokenIdSchema,
+});
+
+/** What the GM can do to the combat, besides rolling initiative. */
+export const combatActionSchema = z.discriminatedUnion("type", [
+  z.strictObject({
+    type: z.literal("add"),
+    tokenIds: z.array(tokenIdSchema).min(1).max(MAX_COMBATANTS),
+  }),
+  z.strictObject({ type: z.literal("remove"), tokenId: tokenIdSchema }),
+  z.strictObject({
+    type: z.literal("set-initiative"),
+    tokenId: tokenIdSchema,
+    initiative: initiativeSchema,
+  }),
+  z.strictObject({ type: z.literal("start") }),
+  z.strictObject({ type: z.literal("next") }),
+  z.strictObject({ type: z.literal("previous") }),
+  z.strictObject({ type: z.literal("end") }),
+]);
+
+/** Client (GM) → server: change the combat. */
+export const combatMessageSchema = z.strictObject({
+  campaignId: campaignIdSchema,
+  action: combatActionSchema,
+});
+
+/**
+ * Client (GM) → server: roll a combatant's initiative, `1d20 + modifier`, on the server
+ * (SEC-02). The roll goes to the history, secret when the token is hidden from players.
+ */
+export const rollInitiativeMessageSchema = z.strictObject({
+  campaignId: campaignIdSchema,
+  tokenId: tokenIdSchema,
+  modifier: z.int().min(-10).max(20),
+});
+
 /** Stable error codes returned by table events (CODE-16). */
 export const tableErrorCodeSchema = z.enum([
   "INVALID_MESSAGE",
@@ -251,6 +682,21 @@ export const tableErrorCodeSchema = z.enum([
   "NO_HIT_POINTS",
   "HIT_POINTS_ABOVE_MAXIMUM",
   "INVALID_DICE_NOTATION",
+  "NO_COMBAT",
+  "NOT_A_COMBATANT",
+  "MISSING_INITIATIVE",
+  "COMBAT_NOT_STARTED",
+  "TOO_MANY_TOKENS",
+  "TOO_MANY_TEMPLATES",
+  "TOO_FAST",
+  "TOO_MANY_HANDOUTS",
+  "TOO_MANY_SNAPSHOTS",
+  "SNAPSHOT_NOT_FOUND",
+  "STORAGE_UNAVAILABLE",
+  "HANDOUT_NOT_FOUND",
+  "TEMPLATE_NOT_FOUND",
+  "CHARACTER_NOT_FOUND",
+  "NO_SUCH_ATTACK",
 ]);
 
 export const tableErrorSchema = z.strictObject({
@@ -263,7 +709,24 @@ export const tableErrorSchema = z.strictObject({
  * roller receives it directly, without looking for it in the broadcast state.
  */
 export const tableAckSchema = z.discriminatedUnion("ok", [
-  z.strictObject({ ok: z.literal(true), roll: tableRollSchema.optional() }),
+  z.strictObject({
+    ok: z.literal(true),
+    roll: tableRollSchema.optional(),
+    /** Ids given to the tokens just placed, in the order they were sent. */
+    tokenIds: z.array(tokenIdSchema).optional(),
+    /** The campaign's save points, newest first. */
+    snapshots: z.array(tableSnapshotSummarySchema).optional(),
+    /** Id of the save point just made. */
+    snapshotId: z.uuid().optional(),
+    /** Id of the journal entry just written. */
+    handoutId: z.uuid().optional(),
+    /** Id given to the area of effect just drawn. */
+    templateId: z.uuid().optional(),
+    /** For an attack: what happened. */
+    attack: attackOutcomeSchema.optional(),
+    /** For a saving throw: each token's result. */
+    save: saveOutcomeSchema.optional(),
+  }),
   z.strictObject({ ok: z.literal(false), error: tableErrorSchema }),
 ]);
 
@@ -280,6 +743,38 @@ export type TableToken = z.infer<typeof tableTokenSchema>;
 export type TableRollVisibility = z.infer<typeof tableRollVisibilitySchema>;
 export type TableRoll = z.infer<typeof tableRollSchema>;
 export type TableRollAuthor = z.infer<typeof tableRollAuthorSchema>;
+export type TableSnapshotSummary = z.infer<typeof tableSnapshotSummarySchema>;
+export type TableHandout = z.infer<typeof tableHandoutSchema>;
+export type PlayerHandout = z.infer<typeof playerHandoutSchema>;
+export type TablePing = z.infer<typeof tablePingSchema>;
+export type TokenSaves = z.infer<typeof tokenSavesSchema>;
+export type SaveMessage = z.infer<typeof saveMessageSchema>;
+export type SaveResult = z.infer<typeof saveResultSchema>;
+export type SaveOutcome = z.infer<typeof saveOutcomeSchema>;
+export type TableTemplate = z.infer<typeof tableTemplateSchema>;
+export type PlayerTemplate = z.infer<typeof playerTemplateSchema>;
+export type PlaceTemplateMessage = z.infer<typeof placeTemplateMessageSchema>;
+export type ChatRecipient = z.infer<typeof chatRecipientSchema>;
+export type TableChatMessage = z.infer<typeof tableChatMessageSchema>;
+export type PlayerChatMessage = z.infer<typeof playerChatMessageSchema>;
+export type ChatMessage = z.input<typeof chatMessageSchema>;
+export type TableCondition = z.infer<typeof tableConditionSchema>;
+export type ConditionDuration = z.infer<typeof conditionDurationSchema>;
+export type SetConditionMessage = z.infer<typeof setConditionMessageSchema>;
+export type TokenAttack = z.infer<typeof tokenAttackSchema>;
+export type AddCharacterMessage = z.infer<typeof addCharacterMessageSchema>;
+export type AttackMode = z.infer<typeof attackModeSchema>;
+export type AttackMessage = z.infer<typeof attackMessageSchema>;
+export type AttackOutcome = z.infer<typeof attackOutcomeSchema>;
+export type NewToken = z.infer<typeof newTokenSchema>;
+export type AddTokensMessage = z.infer<typeof addTokensMessageSchema>;
+export type RemoveTokenMessage = z.infer<typeof removeTokenMessageSchema>;
+export type Combatant = z.infer<typeof combatantSchema>;
+export type TableCombat = z.infer<typeof tableCombatSchema>;
+export type PlayerCombat = z.infer<typeof playerCombatSchema>;
+export type CombatAction = z.infer<typeof combatActionSchema>;
+export type CombatMessage = z.infer<typeof combatMessageSchema>;
+export type RollInitiativeMessage = z.infer<typeof rollInitiativeMessageSchema>;
 export type TableState = z.infer<typeof tableStateSchema>;
 export type HealthStatus = z.infer<typeof healthStatusSchema>;
 export type PlayerTokenHealth = z.infer<typeof playerTokenHealthSchema>;

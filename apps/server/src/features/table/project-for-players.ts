@@ -3,10 +3,12 @@ import type {
   GridPosition,
   HealthStatus,
   HitPoints,
+  PlayerCombat,
   PlayerRoll,
   PlayerTableView,
   PlayerToken,
   PlayerTokenHealth,
+  TableCombat,
   TableRoll,
   TableState,
   TableToken,
@@ -24,8 +26,10 @@ const BLOODIED_RATIO = 0.5;
  * - tokens marked as hidden;
  * - creatures and objects placed on an unrevealed cell (player characters stay visible: the
  *   party knows where it is);
- * - GM notes, and creatures' exact HP (replaced by an approximate status);
- * - the GM's secret rolls;
+ * - GM notes, Armor Class, attacks and sheet links, and creatures' exact HP (replaced by an approximate status);
+ * - the GM's secret rolls, the whispers to the GM, the hidden areas of effect and the journal
+ *   entries not shared;
+ * - combatants whose token players cannot see, and whose turn it is while such a combatant acts;
  * - walls with neither of their two cells revealed: the layout of an area in the fog does not
  *   leak (ADR 0004).
  */
@@ -45,6 +49,51 @@ export function projectForPlayers(state: TableState): PlayerTableView {
       .map(projectToken),
     revealedCells: state.revealedCells.map(copyPosition),
     rolls: state.rolls.filter((roll) => roll.visibility === "public").map(projectRoll),
+    handouts: state.handouts
+      .filter((handout) => handout.isShared)
+      .map((handout) => ({ id: handout.id, title: handout.title, body: handout.body })),
+    templates: state.templates
+      .filter((template) => template.isVisibleToPlayers)
+      .map((template) => ({
+        id: template.id,
+        label: template.label,
+        shape: template.shape,
+        origin: { ...template.origin },
+        toward: { ...template.toward },
+        size: template.size,
+      })),
+    chat: state.chat
+      .filter((message) => message.to === "everyone")
+      .map((message) => ({
+        id: message.id,
+        author: { ...message.author },
+        speaker: message.speaker,
+        text: message.text,
+        sentAt: message.sentAt,
+      })),
+    combat: state.combat === null ? null : projectCombat(state, state.combat, revealed),
+  };
+}
+
+function projectCombat(
+  state: TableState,
+  combat: TableCombat,
+  revealed: ReadonlySet<string>,
+): PlayerCombat {
+  const seen = new Set(
+    state.tokens
+      .filter((token) => isTokenVisibleToPlayers(token, revealed))
+      .map((token) => token.id),
+  );
+  return {
+    round: combat.round,
+    currentTokenId:
+      combat.currentTokenId !== null && seen.has(combat.currentTokenId)
+        ? combat.currentTokenId
+        : null,
+    combatants: combat.combatants
+      .filter((combatant) => seen.has(combatant.tokenId))
+      .map((combatant) => ({ tokenId: combatant.tokenId, initiative: combatant.initiative })),
   };
 }
 
@@ -76,6 +125,7 @@ function projectToken(token: TableToken): PlayerToken {
     kind: token.kind,
     position: copyPosition(token.position),
     health: projectHealth(token),
+    conditions: [...token.conditions],
   };
 }
 

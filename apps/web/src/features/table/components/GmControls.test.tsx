@@ -91,9 +91,7 @@ describe("GmTokenControls and GmMapControls", () => {
       error: { code: "OUT_OF_MAP", message: "This cell is outside the map." },
     });
     fireEvent.click(screen.getByRole("button", { name: "Up" }));
-    await waitFor(() =>
-      expect(screen.getByRole("status").textContent).toBe("Refused: This cell is outside the map."),
-    );
+    expect(await screen.findByText("Refused: This cell is outside the map.")).toBeDefined();
   });
 
   it.each([GmTokenControls, GmMapControls])(

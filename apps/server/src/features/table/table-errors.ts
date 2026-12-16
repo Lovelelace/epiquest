@@ -14,6 +14,21 @@ const MESSAGES: Record<TableErrorCode, string> = {
   NO_HIT_POINTS: "This token has no hit points.",
   HIT_POINTS_ABOVE_MAXIMUM: "Hit points cannot exceed the token's maximum.",
   INVALID_DICE_NOTATION: "This dice expression is not valid.",
+  NO_COMBAT: "No combat is running on this table.",
+  NOT_A_COMBATANT: "This token is not in the combat.",
+  MISSING_INITIATIVE: "Every combatant needs an initiative before the combat starts.",
+  COMBAT_NOT_STARTED: "Start the combat first.",
+  TOO_MANY_TOKENS: "This table already has as many tokens as it can hold.",
+  TOO_MANY_SNAPSHOTS: "This campaign already has 20 save points. Delete one first.",
+  SNAPSHOT_NOT_FOUND: "This save point no longer exists.",
+  STORAGE_UNAVAILABLE: "Save points cannot be reached right now. Try again in a moment.",
+  TOO_MANY_HANDOUTS: "The journal is full. Delete an entry first.",
+  HANDOUT_NOT_FOUND: "This journal entry no longer exists.",
+  TOO_FAST: "Wait a moment before pointing again.",
+  TOO_MANY_TEMPLATES: "This map already shows as many areas as it can. Erase one first.",
+  TEMPLATE_NOT_FOUND: "This area is no longer on the map.",
+  CHARACTER_NOT_FOUND: "No character has this id. Check the link to the character sheet.",
+  NO_SUCH_ATTACK: "This token has no such attack.",
 };
 
 /** Error in the uniform format; `message` refines the code's default message. */

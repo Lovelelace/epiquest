@@ -6,23 +6,38 @@ import {
   type GridPosition,
   type TableRollVisibility,
   type TableState,
+  type TablePing,
 } from "@epiquest/schemas";
 import { useMemo, useState } from "react";
-import { describeWall } from "../labels";
+import { describePosition, describeWall, vitalityOf } from "../labels";
+import { nextRuler, type Ruler } from "../ruler";
 import { rollAtTable } from "../table-roll";
 import type { ConnectionStatus } from "../use-table-connection";
 import { ConnectionStatusBadge } from "./ConnectionStatusBadge";
+import { ChatComposer } from "./ChatComposer";
+import { ChatLog } from "./ChatLog";
+import { describeArea } from "../areas";
+import { GmAddCharacter } from "./GmAddCharacter";
+import { aimAreaDraft, GmAreaPanel, initialAreaDraft, type AreaDraft } from "./GmAreaPanel";
+import { GmAttackPanel } from "./GmAttackPanel";
+import { GmBestiaryPanel } from "./GmBestiaryPanel";
+import { GmSavePanel } from "./GmSavePanel";
+import { GmSavePoints } from "./GmSavePoints";
+import { GmJournalPanel } from "./JournalPanels";
+import { GmCombatPanel } from "./GmCombatPanel";
 import { GmMapControls, GmTokenControls, type SendAction } from "./GmControls";
 import { DiceTrayPanel, useDiceTray } from "./DiceTrayPanel";
 import { GmDiceRoller, VISIBILITY_NOTES } from "./GmDiceRoller";
 import { GmTokenTable } from "./GmTokenTable";
-import { RollLog } from "./RollLog";
+import { PingPanel, sendPing } from "./PingPanel";
+import { RulerPanel } from "./RulerPanel";
+import { RulesLookup } from "./RulesLookup";
 import { TableLayout } from "./TableLayout";
 import { TableMap, type CellActivation } from "./TableMap";
 import { WallList } from "./WallList";
 
 /** What a click on a map cell does. */
-type ClickMode = "fog" | "walls";
+type ClickMode = "fog" | "walls" | "place" | "measure" | "area";
 
 const CLICK_MODES: { value: ClickMode; label: string; symbol: string; description: string }[] = [
   { value: "fog", label: "Fog", symbol: "▒", description: "A click reveals or covers the cell" },
@@ -31,6 +46,25 @@ const CLICK_MODES: { value: ClickMode; label: string; symbol: string; descriptio
     label: "Walls",
     symbol: "▌",
     description: "A click places or removes the wall on the nearest side",
+  },
+  {
+    value: "place",
+    label: "Place",
+    symbol: "✚",
+    description: "A click chooses where the Bestiary tab places the monsters",
+  },
+  {
+    value: "measure",
+    label: "Measure",
+    symbol: "📏",
+    description: "Click a start cell, then an end cell, to measure the distance",
+  },
+  {
+    value: "area",
+    label: "Area",
+    symbol: "◎",
+    description:
+      "Click the center of a sphere, or the start of a cone, cube or line and then where it points",
   },
 ];
 
@@ -41,15 +75,22 @@ export function GmTable({
   refusal,
   playersViewHref,
   send,
+  pings = [],
 }: {
   state: TableState | null;
   status: ConnectionStatus;
   refusal: string | null;
   playersViewHref: string;
   send: SendAction;
+  /** Pings of the last few seconds. */
+  pings?: readonly TablePing[];
 }) {
   const [clickMode, setClickMode] = useState<ClickMode>("fog");
   const [mapFeedback, setMapFeedback] = useState("");
+  const [placeAt, setPlaceAt] = useState<GridPosition | null>(null);
+  const [ruler, setRuler] = useState<Ruler>(null);
+  const [areaDraft, setAreaDraft] = useState<AreaDraft | null>(null);
+  const draft = areaDraft ?? (state === null ? null : initialAreaDraft(state.map));
   const [visibility, setVisibility] = useState<TableRollVisibility>("public");
   const tray = useDiceTray();
   const campaignId = state?.campaignId ?? "";
@@ -58,8 +99,31 @@ export function GmTable({
     [send, campaignId, visibility],
   );
 
-  function onCellActivate(cell: GridPosition, { isRevealed, side }: CellActivation): void {
+  function onCellActivate(cell: GridPosition, { isRevealed, side, isShift }: CellActivation): void {
     if (state === null) return;
+    if (isShift) {
+      void sendPing(send, state.campaignId, cell).then(setMapFeedback);
+      return;
+    }
+    if (clickMode === "measure") {
+      setRuler((current) => nextRuler(current, cell));
+      return;
+    }
+    if (clickMode === "area" && draft !== null) {
+      const next = aimAreaDraft(draft, cell);
+      setAreaDraft(next);
+      setMapFeedback(
+        next.step === "toward"
+          ? `Area starts from ${describePosition(cell)}: click the cell it points at.`
+          : `Area ready: ${describeArea(next)}. Draw it from the Combat tab.`,
+      );
+      return;
+    }
+    if (clickMode === "place") {
+      setPlaceAt(cell);
+      setMapFeedback(`Monsters will be placed from ${describePosition(cell)}.`);
+      return;
+    }
     if (clickMode === "fog") {
       void send(TABLE_EVENTS.setFog, {
         campaignId: state.campaignId,
@@ -86,6 +150,29 @@ export function GmTable({
       ),
     );
   }
+
+  function onTokenDrop(tokenId: string, cell: GridPosition): void {
+    if (state === null) return;
+    const token = state.tokens.find((candidate) => candidate.id === tokenId);
+    if (token === undefined) return;
+    if (token.position.column === cell.column && token.position.row === cell.row) return;
+    void send(TABLE_EVENTS.moveToken, {
+      campaignId: state.campaignId,
+      tokenId,
+      position: cell,
+    }).then((ack) =>
+      setMapFeedback(
+        ack.ok
+          ? `${token.name} moved to ${describePosition(cell)}.`
+          : `${token.name} cannot go there: ${ack.error.message}`,
+      ),
+    );
+  }
+
+  const placeAtOrCenter = placeAt ?? {
+    column: Math.floor((state?.map.columns ?? 0) / 2),
+    row: Math.floor((state?.map.rows ?? 0) / 2),
+  };
 
   const tools = (
     <fieldset className="flex shrink-0 gap-2 border-slate-700 bg-slate-950 p-2 lg:w-24 lg:flex-col lg:border-r">
@@ -150,17 +237,40 @@ export function GmTable({
         state === null ? (
           <p>Loading the table…</p>
         ) : (
-          <TableMap
-            map={state.map}
-            revealedCells={state.revealedCells}
-            tokens={state.tokens.map((token) => ({
-              ...token,
-              isHiddenFromPlayers: !token.isVisibleToPlayers,
-            }))}
-            fog="translucent"
-            fitsViewport
-            onCellActivate={onCellActivate}
-          />
+          <div className="flex w-full flex-col gap-3">
+            <TableMap
+              map={state.map}
+              revealedCells={state.revealedCells}
+              tokens={state.tokens.map((token) => ({
+                ...token,
+                isHiddenFromPlayers: !token.isVisibleToPlayers,
+                vitality: vitalityOf(token.hitPoints),
+              }))}
+              fog="translucent"
+              actingTokenId={state.combat?.currentTokenId ?? null}
+              ruler={ruler}
+              areas={[
+                ...state.templates.map((template) => ({
+                  ...template,
+                  isHidden: !template.isVisibleToPlayers,
+                })),
+                ...(clickMode === "area" && draft !== null
+                  ? [{ ...draft, id: "draft", isHidden: true }]
+                  : []),
+              ]}
+              pings={pings}
+              fitsViewport
+              onCellActivate={onCellActivate}
+              onTokenDrop={onTokenDrop}
+            />
+            <PingPanel campaignId={state.campaignId} map={state.map} pings={pings} send={send} />
+            <RulerPanel
+              ruler={ruler}
+              map={state.map}
+              onChange={setRuler}
+              hint='To measure a distance, pick the "Measure" tool and click two cells.'
+            />
+          </div>
         )
       }
       tabs={
@@ -168,10 +278,15 @@ export function GmTable({
           ? []
           : [
               {
-                id: "rolls",
-                label: "Rolls",
+                id: "chat",
+                label: "Chat",
                 content: (
                   <>
+                    <ChatComposer
+                      campaignId={state.campaignId}
+                      send={send}
+                      speakers={state.tokens.filter((token) => token.kind !== "object")}
+                    />
                     <GmDiceRoller
                       visibility={visibility}
                       onVisibilityChange={setVisibility}
@@ -179,11 +294,15 @@ export function GmTable({
                       onToggleTray={tray.toggle}
                       toggleRef={tray.toggleRef}
                     />
-                    <section aria-labelledby="gm-rolls-title" className="space-y-3">
-                      <h2 id="gm-rolls-title" className="text-lg font-semibold">
-                        Roll log
+                    <section aria-labelledby="gm-log-title" className="space-y-3">
+                      <h2 id="gm-log-title" className="text-lg font-semibold">
+                        Messages and rolls
                       </h2>
-                      <RollLog
+                      <ChatLog
+                        messages={state.chat.map((message) => ({
+                          ...message,
+                          isWhisper: message.to === "gm",
+                        }))}
                         rolls={state.rolls.map((roll) => ({
                           ...roll,
                           isSecret: roll.visibility === "gm",
@@ -194,12 +313,56 @@ export function GmTable({
                 ),
               },
               {
+                id: "combat",
+                label: "Combat",
+                content: (
+                  <>
+                    <GmAttackPanel state={state} send={send} />
+                    {draft === null ? null : (
+                      <GmAreaPanel
+                        state={state}
+                        send={send}
+                        draft={draft}
+                        onDraftChange={setAreaDraft}
+                      />
+                    )}
+                    <GmSavePanel state={state} send={send} />
+                    <GmCombatPanel state={state} send={send} />
+                  </>
+                ),
+              },
+              {
+                id: "bestiary",
+                label: "Bestiary",
+                content: (
+                  <GmBestiaryPanel
+                    state={state}
+                    send={send}
+                    placeAt={placeAtOrCenter}
+                    onPlaceAtChange={setPlaceAt}
+                  />
+                ),
+              },
+              { id: "rules", label: "Rules", content: <RulesLookup /> },
+              {
+                id: "journal",
+                label: "Journal",
+                content: (
+                  <GmJournalPanel
+                    campaignId={state.campaignId}
+                    handouts={state.handouts}
+                    send={send}
+                  />
+                ),
+              },
+              {
                 id: "tokens",
                 label: "Tokens",
                 content: (
                   <>
                     <GmTokenTable tokens={state.tokens} />
                     <GmTokenControls state={state} send={send} />
+                    <GmAddCharacter state={state} send={send} placeAt={placeAtOrCenter} />
                   </>
                 ),
               },
@@ -214,6 +377,7 @@ export function GmTable({
                     </p>
                     <WallList walls={state.map.walls} />
                     <GmMapControls state={state} send={send} />
+                    <GmSavePoints campaignId={state.campaignId} send={send} />
                   </>
                 ),
               },
