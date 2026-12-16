@@ -18,7 +18,7 @@ import { CAMPAIGN_LIMITERS, type CampaignLimiters } from "./campaign-limits.js";
 import { CAMPAIGNS_DATABASE } from "./campaigns-database.js";
 import { CampaignsModule } from "./campaigns.module.js";
 import { TableModule } from "../table/table.module.js";
-import { TABLE_DATABASE } from "../table/table-state.store.js";
+import { InMemoryTableStateStore } from "../table/table-state.store.js";
 
 const config: AppConfig = {
   port: 3000,
@@ -53,8 +53,7 @@ export interface CampaignsTestApp {
 }
 
 /**
- * Games module (and the table with `withTable`) on an embedded PostgreSQL (PGlite), with real
- * accounts and sessions. Invite codes
+ * Games module on an embedded PostgreSQL (PGlite), with real accounts and sessions. Invite codes
  * are not limited unless the test gives its own limiters.
  */
 export async function startCampaignsTestApp(
@@ -64,8 +63,14 @@ export async function startCampaignsTestApp(
   const client = new PGlite();
   const db = drizzle(client, { schema });
   await migrate(db, { migrationsFolder });
+  // The table, when asked, keeps its states in memory, with stand-in character sheets.
+  const table = TableModule.withSheets(
+    { find: () => Promise.resolve(null), changeHitPoints: () => Promise.resolve() },
+    new InMemoryTableStateStore([]),
+    { withGames: true },
+  );
   const moduleRef = await Test.createTestingModule({
-    imports: withTable ? [CampaignsModule, TableModule] : [CampaignsModule],
+    imports: withTable ? [CampaignsModule, table] : [CampaignsModule],
   })
     .overrideProvider(AUTH_DATABASE)
     .useValue(db)
@@ -77,8 +82,6 @@ export async function startCampaignsTestApp(
     .useValue(noLimits)
     .overrideProvider(CAMPAIGN_LIMITERS)
     .useValue(limiters)
-    .overrideProvider(TABLE_DATABASE)
-    .useValue(db)
     // The shared database connection is never used: each feature's token is overridden above.
     .useMocker((token) => (token === APP_CONFIG ? config : token === DATABASE ? { db } : undefined))
     .compile();

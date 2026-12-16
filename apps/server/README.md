@@ -217,16 +217,14 @@ public and broadcast to everyone; it is refused to a connection that has not joi
 campaign's table or whose user is no longer a member. Each roll carries its author
 (`author: { id, name }`), whose name is the member's display name.
 
-Who belongs to which game comes from the games feature (`CampaignDirectory` over
-`CampaignsService.memberOf`). When a game's members change, the gateway checks the connections
-of its rooms again: a removed player, or a former GM in the GM room, leaves the room and receives
-`table:access-lost { error }`; nothing more is sent to them.
+Who belongs to which game comes from the games feature: `CampaignDirectory` reads a game's members
+(`CampaignsService.tableMembersOf`) when a connection joins its table and whenever they change,
+so that every action still checks roles synchronously. When a game's members change, the gateway
+checks the connections of its rooms again: a removed player, or a former GM in the GM room, leaves
+the room and receives `table:access-lost { error }`; nothing more is sent to them. A `table:join`
+sent together with the handshake waits for the session to be read.
 
-Each game's table is saved in PostgreSQL (`campaign_tables`, one JSON document per game,
-ADR 0006) after every action, the actions of a table running one after the other. A game nobody
-has played yet starts from a blank map (20 × 15 cells, fog lifted, no token).
-
-The demo game stays as before, without an account: the demo directory knows the campaign
-`5e0c4a3b-2d1f-4e6a-9b8c-7d6e5f4a3b2c`, its GM `demo-gm` ("GM") and two players `demo-player-1`
-and `demo-player-2`, sent by the client in `auth: { userId }`. These names are accepted at the
-demo table only, and its state stays in memory (back to the demo map on every restart).
+The demo game stays open without an account: the demo directory (`DemoCampaignMembership`) knows
+the campaign `5e0c4a3b-2d1f-4e6a-9b8c-7d6e5f4a3b2c`, its GM `demo-gm` ("GM") and two players
+`demo-player-1` and `demo-player-2` ("Player 1", "Player 2"), sent by the client in
+`auth: { userId }`. These names are accepted at the demo table only.

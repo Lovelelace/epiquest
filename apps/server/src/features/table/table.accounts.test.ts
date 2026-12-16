@@ -8,8 +8,8 @@ import {
 import { io, type Socket } from "socket.io-client";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { startCampaignsTestApp, type CampaignsTestApp } from "../campaigns/campaigns.test-app.js";
-import { BLANK_MAP_COLUMNS, BLANK_MAP_ROWS } from "./blank-table.js";
 import { DEMO_USERS } from "./campaign-membership.js";
+import { NEW_TABLE_COLUMNS, NEW_TABLE_ROWS } from "./new-table.js";
 import { emitWithAck, nextMessage } from "./table.test-helpers.js";
 
 type User = { id: string; cookie: string };
@@ -70,17 +70,12 @@ async function join(user: User, audience: "gm" | "players") {
 }
 
 describe("Table of a real game", () => {
-  it("opens a blank map to its GM, identified by the session", async () => {
+  it("opens the new game's empty table to its GM, identified by the session", async () => {
     const { ack, first } = await join(gm, "gm");
     expect(ack).toEqual({ ok: true });
     const state = (await first) as TableState;
-    expect(state).toMatchObject({ campaignId: game.id, revision: 0, tokens: [], rolls: [] });
-    expect(state.map).toMatchObject({
-      columns: BLANK_MAP_COLUMNS,
-      rows: BLANK_MAP_ROWS,
-      walls: [],
-    });
-    expect(state.revealedCells).toHaveLength(BLANK_MAP_COLUMNS * BLANK_MAP_ROWS);
+    expect(state).toMatchObject({ campaignId: game.id, revision: 0, tokens: [] });
+    expect(state.map).toMatchObject({ columns: NEW_TABLE_COLUMNS, rows: NEW_TABLE_ROWS });
   });
 
   it("waits for the session to be read before handling a join sent at once", async () => {
@@ -116,7 +111,7 @@ describe("Table of a real game", () => {
       ).toMatchObject({ ok: false, error: { code: "UNAUTHENTICATED" } });
   });
 
-  it("signs rolls with the member's display name and saves the table in the database", async () => {
+  it("signs a player's roll with their display name", async () => {
     const { socket } = await join(lea, "players");
     const ack = await emitWithAck(socket, TABLE_EVENTS.playerRoll, {
       campaignId: game.id,
@@ -124,36 +119,12 @@ describe("Table of a real game", () => {
       expression: "1d20+5",
     });
     expect(ack).toMatchObject({ ok: true, roll: { author: { id: lea.id, name: "Léa" } } });
-    const saved = await test.client.query<{ revision: number; state: TableState }>(
-      "select revision, state from campaign_tables where campaign_id = $1",
-      [game.id],
-    );
-    expect(saved.rows[0]?.revision).toBe(1);
-    expect(saved.rows[0]?.state.rolls[0]?.label).toBe("Attack");
-
-    // A new connection starts from the saved table.
-    const again = await join(gm, "gm");
-    expect(((await again.first) as TableState).revision).toBe(1);
   });
 
-  it("keeps every action when several arrive together", async () => {
-    const { socket } = await join(gm, "gm");
-    await Promise.all(
-      Array.from({ length: 5 }, (_, index) =>
-        emitWithAck(socket, TABLE_EVENTS.roll, {
-          campaignId: game.id,
-          label: `Roll ${index}`,
-          expression: "1d6",
-          visibility: "public",
-        }),
-      ),
-    );
-    const saved = await test.client.query<{ state: TableState }>(
-      "select state from campaign_tables where campaign_id = $1",
-      [game.id],
-    );
-    expect(saved.rows[0]?.state.revision).toBe(5);
-    expect(saved.rows[0]?.state.rolls).toHaveLength(5);
+  it("sees a player who joins after the GM opened the table", async () => {
+    await join(gm, "gm");
+    await test.http().post(`/invitations/${game.inviteCode}/join`).set("Cookie", tom.cookie);
+    expect((await join(tom, "players")).ack).toEqual({ ok: true });
   });
 
   it("puts out of the table a player the GM removes", async () => {

@@ -23,7 +23,7 @@ import { RealtimeModule } from "./shared/realtime/realtime.module.js";
     CampaignsModule,
     SrdModule,
     CharactersModule,
-    TableModule,
+    TableModule.withCharacters(),
     DiceModule,
   ],
 })

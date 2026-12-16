@@ -5,8 +5,10 @@ import {
   TABLE_EVENTS,
   tableAccessLostSchema,
   tableAckSchema,
+  tablePingSchema,
   tableStateSchema,
   type PlayerTableView,
+  type TablePing,
   type TableAck,
   type TableAudience,
   type TableState,
@@ -14,6 +16,9 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 import { io, type Socket } from "socket.io-client";
 import { API_URL } from "@/shared/lib/api";
+
+/** How long a ping stays on the map. */
+export const PING_DURATION_MS = 3000;
 
 /** How long to wait for an acknowledgement from the server. */
 const ACK_TIMEOUT_MS = 5000;
@@ -35,6 +40,8 @@ export interface TableConnection<A extends TableAudience> {
   /** Readable message when the server denies access. */
   refusal: string | null;
   snapshot: AudienceSnapshot[A] | null;
+  /** Pings of the last few seconds, oldest first. */
+  pings: readonly TablePing[];
   /** Sends an action to the server and waits for its acknowledgement. */
   send(event: string, payload: unknown): Promise<TableAck>;
 }
@@ -59,6 +66,7 @@ export function useTableConnection<A extends TableAudience>(options: {
   const [status, setStatus] = useState<ConnectionStatus>("connecting");
   const [refusal, setRefusal] = useState<string | null>(null);
   const [snapshot, setSnapshot] = useState<AudienceSnapshot[A] | null>(null);
+  const [pings, setPings] = useState<TablePing[]>([]);
   const socketRef = useRef<Socket | null>(null);
 
   useEffect(() => {
@@ -78,6 +86,19 @@ export function useTableConnection<A extends TableAudience>(options: {
       setSnapshot((current) =>
         current !== null && current.revision > next.revision ? current : next,
       );
+    });
+
+    const timers = new Set<ReturnType<typeof setTimeout>>();
+    socket.on(TABLE_EVENTS.pinged, (payload: unknown) => {
+      const parsed = tablePingSchema.safeParse(payload);
+      if (!parsed.success) return;
+      const ping = parsed.data;
+      setPings((current) => [...current.slice(-9), ping]);
+      const timer = setTimeout(() => {
+        timers.delete(timer);
+        setPings((current) => current.filter((item) => item.id !== ping.id));
+      }, PING_DURATION_MS);
+      timers.add(timer);
     });
 
     socket.on("connect", () => {
@@ -110,6 +131,7 @@ export function useTableConnection<A extends TableAudience>(options: {
     socket.io.on("reconnect_attempt", () => setStatus("reconnecting"));
 
     return () => {
+      for (const timer of timers) clearTimeout(timer);
       socket.disconnect();
       socketRef.current = null;
     };
@@ -126,5 +148,5 @@ export function useTableConnection<A extends TableAudience>(options: {
     }
   }, []);
 
-  return { status, refusal, snapshot, send };
+  return { status, refusal, snapshot, pings, send };
 }

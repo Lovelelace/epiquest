@@ -34,25 +34,25 @@ describe("GmTable", () => {
     expect(link.getAttribute("target")).toBe("epiquest-player-view");
   });
 
-  it("puts the map in the middle and the rolls, tokens and map tools in sidebar tabs", () => {
+  it("puts the map in the middle and the chat, tokens and map tools in sidebar tabs", () => {
     renderGm();
     expect(screen.getByRole("region", { name: "Map" })).toBeDefined();
     const tabs = screen.getAllByRole("tab").map((tab) => tab.textContent);
-    expect(tabs).toEqual(["Rolls", "Tokens", "Map"]);
-    expect(screen.getByRole("tab", { name: "Rolls" }).getAttribute("aria-selected")).toBe("true");
+    expect(tabs).toEqual(["Chat", "Combat", "Bestiary", "Rules", "Journal", "Tokens", "Map"]);
+    expect(screen.getByRole("tab", { name: "Chat" }).getAttribute("aria-selected")).toBe("true");
   });
 
   it("moves between tabs with the arrow keys", () => {
     renderGm();
-    const rolls = screen.getByRole("tab", { name: "Rolls" });
-    fireEvent.keyDown(rolls, { key: "ArrowRight" });
-    const tokens = screen.getByRole("tab", { name: "Tokens" });
-    expect(tokens.getAttribute("aria-selected")).toBe("true");
-    expect(document.activeElement).toBe(tokens);
-    fireEvent.keyDown(tokens, { key: "End" });
+    const chat = screen.getByRole("tab", { name: "Chat" });
+    fireEvent.keyDown(chat, { key: "ArrowRight" });
+    const combat = screen.getByRole("tab", { name: "Combat" });
+    expect(combat.getAttribute("aria-selected")).toBe("true");
+    expect(document.activeElement).toBe(combat);
+    fireEvent.keyDown(combat, { key: "End" });
     expect(screen.getByRole("tab", { name: "Map" }).getAttribute("aria-selected")).toBe("true");
     fireEvent.keyDown(screen.getByRole("tab", { name: "Map" }), { key: "ArrowRight" });
-    expect(rolls.getAttribute("aria-selected")).toBe("true");
+    expect(chat.getAttribute("aria-selected")).toBe("true");
   });
 
   it("hides and shows the sidebar", () => {
@@ -97,6 +97,50 @@ describe("GmTable", () => {
     await waitFor(() =>
       expect(screen.getByText("Wall placed between rows 1 and 2, column 2.")).toBeDefined(),
     );
+  });
+
+  it("moves a token dragged onto another cell, and says why a move is refused", async () => {
+    const sendSpy = vi.fn<(event: string, payload: unknown) => Promise<TableAck>>(() =>
+      Promise.resolve({ ok: true }),
+    );
+    render(
+      <GmTable
+        state={gmState}
+        status="connected"
+        refusal={null}
+        playersViewHref={PLAYERS_HREF}
+        send={sendSpy}
+      />,
+    );
+    const lyra = gmState.tokens[0]!;
+    const store = new Map<string, string>();
+    const dataTransfer = {
+      setData: (type: string, value: string) => store.set(type, value),
+      getData: (type: string) => store.get(type) ?? "",
+      get types() {
+        return [...store.keys()];
+      },
+      dropEffect: "none",
+      effectAllowed: "all",
+    };
+    fireEvent.dragStart(screen.getByTestId(`token-${lyra.id}`), { dataTransfer });
+    fireEvent.dragOver(screen.getByTestId("cell-2-1"), { dataTransfer });
+    expect(screen.getByTestId("cell-2-1").getAttribute("data-drop-target")).toBe("true");
+    fireEvent.drop(screen.getByTestId("cell-2-1"), { dataTransfer });
+    expect(sendSpy).toHaveBeenCalledWith(TABLE_EVENTS.moveToken, {
+      campaignId: gmState.campaignId,
+      tokenId: lyra.id,
+      position: { column: 2, row: 1 },
+    });
+    expect(await screen.findByText("Lyra moved to column 3, row 2.")).toBeDefined();
+
+    sendSpy.mockResolvedValueOnce({
+      ok: false,
+      error: { code: "BLOCKED_BY_WALL", message: "A wall blocks this move." },
+    });
+    fireEvent.dragStart(screen.getByTestId(`token-${lyra.id}`), { dataTransfer });
+    fireEvent.drop(screen.getByTestId("cell-3-0"), { dataTransfer });
+    expect(await screen.findByText("Lyra cannot go there: A wall blocks this move.")).toBeDefined();
   });
 
   it("in walls mode, refuses the outer edge of the map without sending anything", () => {

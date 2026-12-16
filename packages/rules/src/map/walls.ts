@@ -23,6 +23,27 @@ export interface WallEdge {
   row: number;
 }
 
+export interface Door {
+  isOpen: boolean;
+}
+
+export interface Wall extends WallEdge {
+  door?: Door | undefined;
+}
+
+/** An open door stops neither movement nor sight. */
+export function isOpenDoor(wall: Wall): boolean {
+  return wall.door?.isOpen === true;
+}
+
+export function blockingWallKeys(walls: readonly Wall[]): Set<string> {
+  const keys = new Set<string>();
+  for (const wall of walls) {
+    if (!isOpenDoor(wall)) keys.add(wallKey(wall));
+  }
+  return keys;
+}
+
 /** Side of a cell. */
 export type CellSide = "north" | "south" | "east" | "west";
 
@@ -90,13 +111,13 @@ export function wallBetween(first: GridCell, second: GridCell): WallEdge | null 
  * Cells are assumed to be inside the map: bounds checking is the caller's job.
  */
 export function isMoveBlocked(
-  walls: readonly WallEdge[],
+  walls: readonly Wall[],
   size: GridSize,
   from: GridCell,
   to: GridCell,
 ): boolean {
   if (from.column === to.column && from.row === to.row) return false;
-  const blocked = new Set(walls.map(wallKey));
+  const blocked = blockingWallKeys(walls);
   const step = wallBetween(from, to);
   if (step !== null) return blocked.has(wallKey(step));
   return !isReachable(blocked, size, from, to);
@@ -140,7 +161,7 @@ function neighbourOf(cell: GridCell, side: CellSide): GridCell {
   }
 }
 
-function isInside(cell: GridCell, size: GridSize): boolean {
+export function isInside(cell: GridCell, size: GridSize): boolean {
   return cell.column >= 0 && cell.column < size.columns && cell.row >= 0 && cell.row < size.rows;
 }
 

@@ -39,7 +39,6 @@ function isUniqueViolation(error: unknown): boolean {
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const isUuid = (value: string) => UUID.test(value);
 
 /** Roles read back from the database are checked against the contract (DATA-05). */
 const toRole = (role: string): CampaignRole => campaignRoleSchema.parse(role);
@@ -234,21 +233,23 @@ export class CampaignsService {
   }
 
   /**
-   * The user's role and display name in the game, or `null` if they are not a member (or the
-   * identifier is not a game's). For the table (ARCH-14).
+   * Every member of the game with their role and display name, for the table's directory
+   * (ARCH-14). Empty for an unknown game or an identifier that is not a game's.
    */
-  async memberOf(
-    userId: string,
+  async tableMembersOf(
     campaignId: string,
-  ): Promise<{ role: CampaignRole; displayName: string } | null> {
-    if (!isUuid(userId) || !isUuid(campaignId)) return null;
-    const [row] = await this.db
-      .select({ role: campaignMembers.role, displayName: users.displayName })
+  ): Promise<{ userId: string; role: CampaignRole; displayName: string }[]> {
+    if (!UUID.test(campaignId)) return [];
+    const rows = await this.db
+      .select({
+        userId: campaignMembers.userId,
+        role: campaignMembers.role,
+        displayName: users.displayName,
+      })
       .from(campaignMembers)
       .innerJoin(users, eq(users.id, campaignMembers.userId))
-      .where(and(eq(campaignMembers.campaignId, campaignId), eq(campaignMembers.userId, userId)))
-      .limit(1);
-    return row ? { role: toRole(row.role), displayName: row.displayName } : null;
+      .where(eq(campaignMembers.campaignId, campaignId));
+    return rows.map((row) => ({ ...row, role: toRole(row.role) }));
   }
 
   /** The user's role in the game, or `null` if they are not a member. For the table (ARCH-14). */

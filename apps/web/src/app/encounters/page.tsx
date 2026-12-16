@@ -1,10 +1,17 @@
 import type { Metadata } from "next";
-import { ComingSoon, menuEntry } from "@/features/navigation";
+import { EncounterBuilder } from "@/features/encounters";
 
-const entry = menuEntry("/encounters");
-
-export const metadata: Metadata = { title: `${entry.label} · EpiQuest` };
+export const metadata: Metadata = { title: "Encounters · EpiQuest" };
 
 export default function EncountersPage() {
-  return <ComingSoon entry={entry} />;
+  return (
+    <main className="mx-auto grid max-w-5xl gap-6 px-6 py-12">
+      <h1 className="text-3xl font-bold">Encounters</h1>
+      <p>
+        Prepare the fights of your next session: choose SRD monsters, see how difficult the
+        encounter is for your party, then place it on the game table in one click.
+      </p>
+      <EncounterBuilder />
+    </main>
+  );
 }

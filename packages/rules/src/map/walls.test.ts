@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
+  blockingWallKeys,
   cellsAlongWall,
   isInteriorWall,
   isMoveBlocked,
+  isOpenDoor,
   wallBetween,
   wallKey,
   wallOnSide,
+  type Wall,
   type WallEdge,
 } from "./walls.js";
 
@@ -20,6 +23,10 @@ const horizontal = (column: number, row: number): WallEdge => ({
   orientation: "horizontal",
   column,
   row,
+});
+const door = (column: number, row: number, isOpen: boolean): Wall => ({
+  ...vertical(column, row),
+  door: { isOpen },
 });
 
 describe("wallOnSide", () => {
@@ -130,5 +137,34 @@ describe("isMoveBlocked", () => {
     // Impossible path: the whole map is explored before concluding.
     const fence = Array.from({ length: 100 }, (_, row) => vertical(99, row));
     expect(isMoveBlocked(fence, large, cell(0, 0), cell(99, 99))).toBe(true);
+  });
+
+  it("blocks a step through a closed door and allows it through an open door", () => {
+    expect(isMoveBlocked([door(2, 1, false)], SIZE, cell(1, 1), cell(2, 1))).toBe(true);
+    expect(isMoveBlocked([door(2, 1, true)], SIZE, cell(1, 1), cell(2, 1))).toBe(false);
+  });
+
+  it("enters a closed room only once its door is open", () => {
+    const room = (isOpen: boolean) => [
+      door(3, 1, isOpen),
+      vertical(4, 1),
+      horizontal(3, 1),
+      horizontal(3, 2),
+    ];
+    expect(isMoveBlocked(room(false), SIZE, cell(0, 0), cell(3, 1))).toBe(true);
+    expect(isMoveBlocked(room(true), SIZE, cell(0, 0), cell(3, 1))).toBe(false);
+  });
+});
+
+describe("blockingWallKeys", () => {
+  it("keeps walls and closed doors, and leaves out open doors", () => {
+    const walls = [vertical(1, 0), door(2, 0, false), door(3, 0, true)];
+    expect(blockingWallKeys(walls)).toEqual(new Set(["v:1:0", "v:2:0"]));
+  });
+
+  it("treats a wall without a door as closed", () => {
+    expect(isOpenDoor(vertical(1, 0))).toBe(false);
+    expect(isOpenDoor(door(1, 0, false))).toBe(false);
+    expect(isOpenDoor(door(1, 0, true))).toBe(true);
   });
 });
