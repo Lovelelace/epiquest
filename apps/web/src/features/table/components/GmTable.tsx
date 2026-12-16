@@ -37,6 +37,7 @@ import { TableMap, type CellActivation } from "./TableMap";
 import { WallList } from "./WallList";
 import { TokenCreateDialog } from "./TokenCreateDialog";
 import type { TablePlayer } from "../players";
+import { buttonClasses } from "@/shared/components";
 
 /** What a click on a map cell does. */
 type ClickMode = "fog" | "walls" | "token" | "place" | "measure" | "area";
@@ -192,13 +193,13 @@ export function GmTable({
   };
 
   const tools = (
-    <fieldset className="flex shrink-0 gap-2 border-slate-700 bg-slate-950 p-2 lg:w-24 lg:flex-col lg:border-r">
+    <fieldset className="flex shrink-0 gap-2 border-tavern-700 bg-tavern-night p-2 lg:w-24 lg:flex-col lg:border-r">
       <legend className="sr-only">Map tool: what a click on the map does</legend>
       {CLICK_MODES.map((mode) => (
         <label
           key={mode.value}
           title={mode.description}
-          className="flex min-h-14 min-w-16 cursor-pointer flex-col items-center justify-center rounded border-2 border-slate-600 px-2 py-1 text-sm font-semibold has-checked:border-amber-400 has-checked:bg-slate-800 has-checked:text-amber-300 has-focus-visible:outline-3 has-focus-visible:outline-amber-300"
+          className="flex min-h-14 min-w-16 cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-tavern-600 bg-tavern-900 px-2 py-1 text-sm font-semibold text-parchment-200 hover:border-tavern-500 has-checked:border-gold-400 has-checked:bg-tavern-750 has-checked:text-gold-300 has-focus-visible:outline-3 has-focus-visible:outline-gold-300"
         >
           <input
             type="radio"
@@ -233,12 +234,12 @@ export function GmTable({
             href={playersViewHref}
             target="epiquest-player-view"
             rel="noopener"
-            className="text-sm font-medium text-slate-100 underline"
+            className="text-sm font-medium text-gold-300 underline hover:text-gold-400"
           >
             Open the player view (new window)
           </a>
           {state === null ? null : (
-            <p role="status" className="text-sm font-medium text-amber-200">
+            <p role="status" className="text-sm font-medium text-gold-300">
               {mapFeedback}
             </p>
           )}
@@ -329,7 +330,10 @@ export function GmTable({
                       toggleRef={tray.toggleRef}
                     />
                     <section aria-labelledby="gm-log-title" className="space-y-3">
-                      <h2 id="gm-log-title" className="text-lg font-semibold">
+                      <h2
+                        id="gm-log-title"
+                        className="font-display text-lg font-bold text-parchment-50"
+                      >
                         Messages and rolls
                       </h2>
                       <ChatLog
@@ -397,7 +401,7 @@ export function GmTable({
                     <button
                       type="button"
                       onClick={() => setNewTokenAt(placeAtOrCenter)}
-                      className="min-h-6 rounded border-2 border-slate-900 bg-white px-3 py-1 font-medium hover:bg-slate-100"
+                      className={buttonClasses("quiet", "sm")}
                     >
                       Add a token…
                     </button>
@@ -412,7 +416,7 @@ export function GmTable({
                 label: "Map",
                 content: (
                   <>
-                    <p className="text-sm text-slate-700">
+                    <p className="text-sm text-parchment-300">
                       Hatched cells are in fog for the players; dotted tokens are hidden from them;
                       thick lines are walls.
                     </p>

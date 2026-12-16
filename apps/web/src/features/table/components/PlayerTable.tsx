@@ -208,7 +208,10 @@ export function PlayerTable({
                       toggleRef={tray.toggleRef}
                     />
                     <section aria-labelledby="player-log-title" className="space-y-3">
-                      <h2 id="player-log-title" className="text-lg font-semibold">
+                      <h2
+                        id="player-log-title"
+                        className="font-display text-lg font-bold text-parchment-50"
+                      >
                         Messages and rolls
                       </h2>
                       <ChatLog messages={[...view.chat, ...whispers]} rolls={view.rolls} />

@@ -7,6 +7,7 @@ import { CELL_SIDE_LABELS, describePosition } from "../labels";
 import { describeDistance, feetToMetres, metresToFeet } from "../movement";
 import type { TablePlayer } from "../players";
 import { ConditionToggles } from "./ConditionToggles";
+import { buttonClasses, controlClasses } from "@/shared/components";
 
 export type SendAction = (event: string, payload: unknown) => Promise<TableAck>;
 
@@ -18,9 +19,8 @@ const ARROW_MOVES: Record<string, { label: string; column: number; row: number }
   ArrowDown: { label: "Down", column: 0, row: 1 },
 };
 
-const FIELD = "rounded border border-slate-500 px-2 py-1";
-const BUTTON =
-  "min-h-6 rounded border-2 border-slate-900 bg-white px-3 py-1 font-medium hover:bg-slate-100";
+const FIELD = controlClasses;
+const BUTTON = buttonClasses("quiet", "sm");
 
 /** Sends an intent and keeps the outcome as a sentence, announced in a status region. */
 function useGmAction(send: SendAction, campaignId: string) {
@@ -111,7 +111,7 @@ export function GmTokenControls({
 
   return (
     <section aria-labelledby={`${ids}-title`} className="space-y-4">
-      <h2 id={`${ids}-title`} className="text-lg font-semibold">
+      <h2 id={`${ids}-title`} className="font-display text-lg font-bold text-parchment-50">
         Token controls
       </h2>
       <Feedback text={feedback} />
@@ -147,7 +147,7 @@ export function GmTokenControls({
         <label className="flex items-center gap-2">
           <input
             type="checkbox"
-            className="h-6 w-6"
+            className="h-6 w-6 accent-gold-400"
             checked={selected.isVisibleToPlayers}
             onChange={(event) =>
               void run(
@@ -352,7 +352,7 @@ export function GmMapControls({ state, send }: { state: TableState; send: SendAc
 
   return (
     <section aria-labelledby={`${ids}-title`} className="space-y-4">
-      <h2 id={`${ids}-title`} className="text-lg font-semibold">
+      <h2 id={`${ids}-title`} className="font-display text-lg font-bold text-parchment-50">
         Map controls
       </h2>
       <Feedback text={feedback} />
@@ -364,7 +364,7 @@ export function GmMapControls({ state, send }: { state: TableState; send: SendAc
         className="space-y-2"
         aria-labelledby={`${ids}-fog`}
       >
-        <h3 id={`${ids}-fog`} className="font-medium">
+        <h3 id={`${ids}-fog`} className="font-display font-semibold text-gold-300">
           Fog (rectangular area, counted from 1)
         </h3>
         <div className="flex flex-wrap items-end gap-2">
@@ -410,7 +410,7 @@ export function GmMapControls({ state, send }: { state: TableState; send: SendAc
         className="space-y-2"
         aria-labelledby={`${ids}-walls`}
       >
-        <h3 id={`${ids}-walls`} className="font-medium">
+        <h3 id={`${ids}-walls`} className="font-display font-semibold text-gold-300">
           Walls (on one side of each cell in an area, counted from 1)
         </h3>
         <div className="flex flex-wrap items-end gap-2">

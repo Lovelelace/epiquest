@@ -2,6 +2,7 @@
 
 import { useId, useState, type ReactNode } from "react";
 import { SidebarTabs, type SidebarTab } from "./SidebarTabs";
+import { buttonClasses } from "@/shared/components";
 
 /**
  * Layout of a game table, shared by the GM and player views: a header strip, an optional tool
@@ -31,9 +32,9 @@ export function TableLayout({
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
 
   return (
-    <main className="flex flex-col bg-slate-900 text-slate-100 lg:h-[calc(100dvh-var(--table-menu-height))]">
-      <header className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-slate-700 bg-slate-950 px-4 py-2">
-        <h1 className="font-serif text-lg font-bold text-amber-300">{title}</h1>
+    <main className="flex flex-col bg-tavern-950 font-body text-parchment-100 lg:h-[calc(100dvh-var(--table-menu-height))]">
+      <header className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-tavern-700 bg-tavern-night px-4 py-2">
+        <h1 className="font-display text-lg font-bold text-gold-400">{title}</h1>
         {header}
         {tabs.length === 0 ? null : (
           <button
@@ -41,7 +42,7 @@ export function TableLayout({
             aria-expanded={isSidebarOpen}
             aria-controls={sidebarId}
             onClick={() => setIsSidebarOpen((wasOpen) => !wasOpen)}
-            className="ml-auto min-h-9 rounded border border-slate-500 px-3 text-sm font-medium hover:bg-slate-800"
+            className={`ml-auto ${buttonClasses("quiet", "sm")}`}
           >
             {isSidebarOpen ? "Hide the panel" : "Show the panel"}
           </button>
@@ -63,7 +64,7 @@ export function TableLayout({
             id={sidebarId}
             aria-label="Table panel"
             hidden={!isSidebarOpen}
-            className="flex min-h-0 flex-col border-slate-700 bg-white text-slate-900 lg:w-[28rem] lg:shrink-0 lg:border-l"
+            className="flex min-h-0 flex-col border-tavern-700 bg-tavern-850 text-parchment-100 lg:w-[28rem] lg:shrink-0 lg:border-l"
           >
             <SidebarTabs tabs={tabs} label="Table panel" />
           </aside>

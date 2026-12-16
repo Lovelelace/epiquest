@@ -90,14 +90,14 @@ export function TokenCreateDialog({
         {error ? <Alert tone="error" title={error} /> : null}
         <TextField label="Name" name="name" required maxLength={120} autoComplete="off" />
         <div className="grid grid-cols-2 gap-3">
-          <SelectField label="Kind" name="kind" defaultValue="character">
+          <SelectField label="Kind" name="kind" defaultValue="character" className="max-w-full">
             {(Object.keys(TOKEN_KIND_LABELS) as TokenKind[]).map((kind) => (
               <option key={kind} value={kind}>
                 {TOKEN_KIND_LABELS[kind]}
               </option>
             ))}
           </SelectField>
-          <SelectField label="Player" name="ownerId" defaultValue={NOBODY}>
+          <SelectField label="Player" name="ownerId" defaultValue={NOBODY} className="max-w-full">
             <option value={NOBODY}>Nobody (GM only)</option>
             {players.map((player) => (
               <option key={player.id} value={player.id}>

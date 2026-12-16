@@ -10,10 +10,10 @@ import {
 } from "@epiquest/schemas";
 import { useId, useState } from "react";
 import type { SendAction } from "./GmControls";
+import { buttonClasses, controlClasses } from "@/shared/components";
 
-const FIELD = "rounded border border-slate-500 px-2 py-1";
-const PRIMARY =
-  "min-h-6 rounded border-2 border-slate-900 bg-slate-900 px-3 py-1 font-semibold text-white hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50";
+const FIELD = controlClasses;
+const PRIMARY = buttonClasses("primary", "sm");
 
 const MODES: { value: AttackMode; label: string }[] = [
   { value: "normal", label: "Normal" },
@@ -92,7 +92,7 @@ export function GmAttackPanel({ state, send }: { state: TableState; send: SendAc
   if (attacker === null) {
     return (
       <section aria-labelledby={`${ids}-title`} className="space-y-2">
-        <h2 id={`${ids}-title`} className="text-lg font-semibold">
+        <h2 id={`${ids}-title`} className="font-display text-lg font-bold text-parchment-50">
           Attack
         </h2>
         <p>
@@ -125,9 +125,9 @@ export function GmAttackPanel({ state, send }: { state: TableState; send: SendAc
   return (
     <section
       aria-labelledby={`${ids}-title`}
-      className="space-y-3 rounded border-2 border-slate-300 p-3"
+      className="space-y-3 rounded border-2 border-tavern-700 p-3"
     >
-      <h2 id={`${ids}-title`} className="text-lg font-semibold">
+      <h2 id={`${ids}-title`} className="font-display text-lg font-bold text-parchment-50">
         Attack
       </h2>
       <div className="flex flex-wrap items-end gap-3">
@@ -178,7 +178,7 @@ export function GmAttackPanel({ state, send }: { state: TableState; send: SendAc
           </select>
         </label>
       </div>
-      <p className="text-sm text-slate-700">
+      <p className="text-sm text-parchment-300">
         {attack.name}: {describeAttack(attack)}.
       </p>
       <fieldset className="flex flex-wrap gap-3">
@@ -188,7 +188,7 @@ export function GmAttackPanel({ state, send }: { state: TableState; send: SendAc
             <input
               type="radio"
               name={`${ids}-mode`}
-              className="h-5 w-5"
+              className="h-5 w-5 accent-gold-400"
               checked={mode === item.value}
               onChange={() => setMode(item.value)}
             />
@@ -199,7 +199,7 @@ export function GmAttackPanel({ state, send }: { state: TableState; send: SendAc
       <label className="flex items-center gap-2">
         <input
           type="checkbox"
-          className="h-5 w-5"
+          className="h-5 w-5 accent-gold-400"
           checked={applyDamage}
           onChange={(event) => setApplyDamage(event.target.checked)}
         />
@@ -208,7 +208,7 @@ export function GmAttackPanel({ state, send }: { state: TableState; send: SendAc
       <label className="flex items-center gap-2">
         <input
           type="checkbox"
-          className="h-5 w-5"
+          className="h-5 w-5 accent-gold-400"
           checked={visibility === "gm" || isHidden}
           disabled={isHidden}
           aria-describedby={isHidden ? `${ids}-secret` : undefined}
@@ -217,7 +217,7 @@ export function GmAttackPanel({ state, send }: { state: TableState; send: SendAc
         Secret roll (GM only)
       </label>
       {isHidden ? (
-        <p id={`${ids}-secret`} className="text-sm text-slate-700">
+        <p id={`${ids}-secret`} className="text-sm text-parchment-300">
           A hidden token takes part: the rolls stay secret.
         </p>
       ) : null}

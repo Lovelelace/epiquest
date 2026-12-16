@@ -20,7 +20,7 @@ export function CombatOrder({
         <li
           key={combatant.tokenId}
           aria-current={combatant.isActing ? "true" : undefined}
-          className={`rounded border-2 p-2 ${combatant.isActing ? "border-amber-600 bg-amber-50" : "border-slate-300"}`}
+          className={`rounded border-2 p-2 ${combatant.isActing ? "border-gold-400 bg-tavern-750" : "border-tavern-700"}`}
         >
           <p className="flex flex-wrap items-baseline gap-x-3">
             <span className="font-semibold">
@@ -28,7 +28,9 @@ export function CombatOrder({
               {combatant.name}
             </span>
             <span>Initiative {combatant.initiative ?? "not rolled"}</span>
-            {combatant.isActing ? <span className="font-medium text-amber-900">Acting</span> : null}
+            {combatant.isActing ? (
+              <span className="font-semibold text-gold-300">Acting</span>
+            ) : null}
           </p>
           {details?.(combatant)}
         </li>

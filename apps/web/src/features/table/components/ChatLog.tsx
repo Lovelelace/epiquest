@@ -47,7 +47,7 @@ export function ChatLog({
 
 function Time({ at }: { at: string }) {
   return (
-    <time dateTime={at} className="mr-2 text-sm text-slate-600">
+    <time dateTime={at} className="mr-2 text-sm text-parchment-300">
       {TIME.format(new Date(at))}
     </time>
   );
@@ -58,8 +58,8 @@ function MessageEntry({ message }: { message: ChatLogMessage }) {
     <li
       className={`rounded border px-3 py-1 ${
         message.isWhisper === true
-          ? "border-dashed border-violet-700 bg-violet-50"
-          : "border-slate-300 bg-white"
+          ? "border-dashed border-ember-400 bg-tavern-750"
+          : "border-tavern-700 bg-tavern-800"
       }`}
     >
       <Time at={message.sentAt} />
@@ -67,7 +67,7 @@ function MessageEntry({ message }: { message: ChatLogMessage }) {
       <span className="font-semibold">
         {message.speaker === null ? message.author.name : message.speaker}
       </span>
-      {message.speaker === null ? null : <span className="text-sm text-slate-700"> (GM)</span>}:{" "}
+      {message.speaker === null ? null : <span className="text-sm text-parchment-300"> (GM)</span>}:{" "}
       <span className="whitespace-pre-wrap">{message.text}</span>
     </li>
   );
@@ -75,14 +75,14 @@ function MessageEntry({ message }: { message: ChatLogMessage }) {
 
 function RollEntry({ roll }: { roll: ChatLogRoll }) {
   return (
-    <li className="rounded border border-slate-300 bg-slate-50 px-3 py-1">
+    <li className="rounded border border-tavern-700 bg-tavern-900 px-3 py-1">
       <Time at={roll.rolledAt} />
       {roll.isSecret === true ? <span className="mr-2 font-semibold">[Secret]</span> : null}
       <span className="font-semibold">{roll.author.name}</span> ·{" "}
       <span className="font-medium">{roll.label}</span> ({roll.expression}):{" "}
       <strong>{roll.total}</strong>{" "}
       {/* Engine detail: kept and dropped dice, rerolls (`2d20kh1 [15, (9)] + 5 = 20`). */}
-      <span className="font-mono text-sm text-slate-700">{roll.detail}</span>
+      <span className="font-mono text-sm text-parchment-300">{roll.detail}</span>
     </li>
   );
 }
