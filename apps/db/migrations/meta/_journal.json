@@ -75,22 +75,8 @@
     {
       "idx": 10,
       "version": "7",
-      "when": 1797416620657,
+      "when": 1797423337529,
       "tag": "0010_campaigns",
-      "breakpoints": true
-    },
-    {
-      "idx": 11,
-      "version": "7",
-      "when": 1797417548736,
-      "tag": "0011_campaign_invitations",
-      "breakpoints": true
-    },
-    {
-      "idx": 12,
-      "version": "7",
-      "when": 1797421206125,
-      "tag": "0012_campaign_tables",
       "breakpoints": true
     }
   ]
