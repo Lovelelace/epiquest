@@ -21,6 +21,9 @@ const goblin = {
   isVisibleToPlayers: true,
   hitPoints: { current: 4, maximum: 7 },
   gmNotes: "Flees at 2 HP",
+  ownerId: null,
+  speed: 30,
+  movementUsed: 0,
 };
 
 const state = {
@@ -48,6 +51,21 @@ describe("tableTokenSchema", () => {
 describe("tableStateSchema", () => {
   it("accepts a valid full state", () => {
     expect(tableStateSchema.parse(state)).toEqual(state);
+  });
+
+  it("reads a token saved before owners and speeds existed", () => {
+    const { ownerId, speed, movementUsed, ...old } = goblin;
+    expect([ownerId, speed, movementUsed]).toEqual([null, 30, 0]);
+    expect(tableTokenSchema.parse(old)).toMatchObject({
+      ownerId: null,
+      speed: 30,
+      movementUsed: 0,
+    });
+  });
+
+  it("only accepts speeds in steps of 5 ft", () => {
+    expect(tableTokenSchema.safeParse({ ...goblin, speed: 25 }).success).toBe(true);
+    expect(tableTokenSchema.safeParse({ ...goblin, speed: 32 }).success).toBe(false);
   });
 
   it("gives an empty wall list to a state saved before walls existed", () => {
@@ -84,6 +102,8 @@ describe("playerTableViewSchema", () => {
         kind: "creature",
         position: { column: 2, row: 3 },
         health: { type: "approximate", status: "wounded" },
+        isMine: false,
+        movement: null,
       },
     ],
     revealedCells: state.revealedCells,

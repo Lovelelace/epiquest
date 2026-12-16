@@ -19,6 +19,8 @@ export const playerView: PlayerTableView = {
       kind: "character",
       position: { column: 0, row: 0 },
       health: { type: "exact", current: 9, maximum: 12 },
+      isMine: true,
+      movement: { speed: 30, used: 0 },
     },
     {
       id: "0d1e2f3a-4b5c-4d6e-8f70-81a2b3c4d5e3",
@@ -26,6 +28,8 @@ export const playerView: PlayerTableView = {
       kind: "creature",
       position: { column: 1, row: 1 },
       health: { type: "approximate", status: "bloodied" },
+      isMine: false,
+      movement: null,
     },
   ],
   revealedCells: [
@@ -71,6 +75,9 @@ export const gmState: TableState = {
       isVisibleToPlayers: true,
       hitPoints: { current: 9, maximum: 12 },
       gmNotes: "",
+      ownerId: "demo-player-1",
+      speed: 30,
+      movementUsed: 0,
     },
     {
       id: "0d1e2f3a-4b5c-4d6e-8f70-81a2b3c4d5e4",
@@ -80,6 +87,9 @@ export const gmState: TableState = {
       isVisibleToPlayers: false,
       hitPoints: { current: 21, maximum: 21 },
       gmNotes: "Lying in ambush behind the ruins.",
+      ownerId: null,
+      speed: 30,
+      movementUsed: 0,
     },
   ],
   revealedCells: playerView.revealedCells,

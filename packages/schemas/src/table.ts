@@ -21,6 +21,13 @@ export const MAX_FOG_CELLS_PER_ACTION = MAX_GRID_SIZE * MAX_GRID_SIZE;
 /** Maximum number of walls on a map: about two edges per cell. */
 export const MAX_WALLS = 2 * MAX_GRID_SIZE * MAX_GRID_SIZE;
 
+/** Fastest speed a token may have, in feet (5e: 5 ft per cell). */
+export const MAX_TOKEN_SPEED_FEET = 300;
+/** Speed of a new token, in feet (30 ft, 9 m: most characters). */
+export const DEFAULT_TOKEN_SPEED_FEET = 30;
+/** Most tokens on one table. */
+export const MAX_TOKENS = 500;
+
 const NAME_MAX_LENGTH = 120;
 const NOTES_MAX_LENGTH = 2000;
 
@@ -76,7 +83,16 @@ export const hitPointsSchema = z
     path: ["current"],
   });
 
-/** Token as the GM sees it. By default, a token is hidden from players (SEC-10). */
+/** A player's identifier at the table: an account, or a demo user at the demo table. */
+export const tableUserIdSchema = z.string().trim().min(1).max(64);
+
+/** A speed in feet, by steps of 5 ft (one cell). */
+export const tokenSpeedSchema = z.int().min(0).max(MAX_TOKEN_SPEED_FEET).multipleOf(5);
+
+/**
+ * Token as the GM sees it. By default, a token is hidden from players (SEC-10). The fields added
+ * later have defaults, so that a table saved before them stays valid (ADR 0006).
+ */
 export const tableTokenSchema = z.strictObject({
   id: tokenIdSchema,
   name: z.string().trim().min(1).max(NAME_MAX_LENGTH),
@@ -85,6 +101,12 @@ export const tableTokenSchema = z.strictObject({
   isVisibleToPlayers: z.boolean().default(false),
   hitPoints: hitPointsSchema.nullable(),
   gmNotes: z.string().max(NOTES_MAX_LENGTH).default(""),
+  /** The player who controls the token, given by the GM; `null`: the GM's alone. */
+  ownerId: tableUserIdSchema.nullable().default(null),
+  /** Walking speed in feet. */
+  speed: tokenSpeedSchema.default(DEFAULT_TOKEN_SPEED_FEET),
+  /** Feet its owner has moved it since the GM's last "New round". */
+  movementUsed: z.int().min(0).default(0),
 });
 
 /** `public`: visible to everyone; `gm`: secret GM roll, never sent to players. */
@@ -120,7 +142,7 @@ export const tableStateSchema = z.strictObject({
   campaignId: campaignIdSchema,
   revision: z.int().min(0),
   map: tableMapSchema,
-  tokens: z.array(tableTokenSchema),
+  tokens: z.array(tableTokenSchema).max(MAX_TOKENS),
   revealedCells: z.array(gridPositionSchema),
   rolls: z.array(tableRollSchema).max(MAX_ROLL_HISTORY),
 });
@@ -134,12 +156,22 @@ export const playerTokenHealthSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("approximate"), status: healthStatusSchema }),
 ]);
 
+/** A player's own token: how far it may still go this round, in feet. */
+export const playerTokenMovementSchema = z.strictObject({
+  speed: tokenSpeedSchema,
+  used: z.int().min(0),
+});
+
 export const playerTokenSchema = z.strictObject({
   id: tokenIdSchema,
   name: z.string().trim().min(1).max(NAME_MAX_LENGTH),
   kind: tokenKindSchema,
   position: gridPositionSchema,
   health: playerTokenHealthSchema.nullable(),
+  /** The viewer controls this token (exact HP, always shown to them). */
+  isMine: z.boolean(),
+  /** Only for the viewer's own tokens; `null` for every other one. */
+  movement: playerTokenMovementSchema.nullable(),
 });
 
 /** Roll as players see it: public rolls only, so without a visibility field. */
@@ -167,6 +199,11 @@ export const tableHandshakeSchema = z.strictObject({
 export const TABLE_EVENTS = {
   join: "table:join",
   moveToken: "table:move-token",
+  moveOwnToken: "table:move-own-token",
+  createToken: "table:create-token",
+  setTokenOwner: "table:set-token-owner",
+  setTokenSpeed: "table:set-token-speed",
+  newRound: "table:new-round",
   setFog: "table:set-fog",
   setTokenVisibility: "table:set-token-visibility",
   setHitPoints: "table:set-hit-points",
@@ -189,6 +226,45 @@ export const moveTokenMessageSchema = z.strictObject({
   campaignId: campaignIdSchema,
   tokenId: tokenIdSchema,
   position: gridPositionSchema,
+});
+
+/**
+ * Client (player) → server: move one's own token. Allowed when the game lets players move their
+ * token; walls block, and the move costs its length from the token's speed this round.
+ */
+export const moveOwnTokenMessageSchema = moveTokenMessageSchema;
+
+/** Client (GM) → server: put a new token on the map. The server gives it its identifier. */
+export const createTokenMessageSchema = z.strictObject({
+  campaignId: campaignIdSchema,
+  name: z.string().trim().min(1).max(NAME_MAX_LENGTH),
+  kind: tokenKindSchema,
+  position: gridPositionSchema,
+  /** Maximum HP, the token starting unharmed; `null`: no HP (an object). */
+  hitPointsMaximum: z.int().min(1).max(10_000).nullable(),
+  speed: tokenSpeedSchema,
+  isVisibleToPlayers: z.boolean(),
+  ownerId: tableUserIdSchema.nullable(),
+});
+
+/** Client (GM) → server: give a token to a player of the game, or take it back (`null`). */
+export const setTokenOwnerMessageSchema = z.strictObject({
+  campaignId: campaignIdSchema,
+  tokenId: tokenIdSchema,
+  ownerId: tableUserIdSchema.nullable(),
+});
+
+/** Client (GM) → server: change a token's speed, in feet. */
+export const setTokenSpeedMessageSchema = z.strictObject({
+  campaignId: campaignIdSchema,
+  tokenId: tokenIdSchema,
+  speed: tokenSpeedSchema,
+});
+
+/** Client (GM) → server: a new round, every token's movement back to full (or one token's). */
+export const newRoundMessageSchema = z.strictObject({
+  campaignId: campaignIdSchema,
+  tokenId: tokenIdSchema.optional(),
 });
 
 /** Client (GM) → server: reveal or cover cells. */
@@ -252,6 +328,11 @@ export const tableErrorCodeSchema = z.enum([
   "NO_HIT_POINTS",
   "HIT_POINTS_ABOVE_MAXIMUM",
   "INVALID_DICE_NOTATION",
+  "NOT_YOUR_TOKEN",
+  "PLAYERS_CANNOT_MOVE",
+  "NOT_ENOUGH_MOVEMENT",
+  "OWNER_NOT_A_PLAYER",
+  "TOO_MANY_TOKENS",
 ]);
 
 export const tableErrorSchema = z.strictObject({
@@ -304,5 +385,10 @@ export type RollMessage = z.infer<typeof rollMessageSchema>;
 export type PlayerRollMessage = z.infer<typeof playerRollMessageSchema>;
 export type TableErrorCode = z.infer<typeof tableErrorCodeSchema>;
 export type TableAccessLost = z.infer<typeof tableAccessLostSchema>;
+export type PlayerTokenMovement = z.infer<typeof playerTokenMovementSchema>;
+export type CreateTokenMessage = z.infer<typeof createTokenMessageSchema>;
+export type SetTokenOwnerMessage = z.infer<typeof setTokenOwnerMessageSchema>;
+export type SetTokenSpeedMessage = z.infer<typeof setTokenSpeedMessageSchema>;
+export type NewRoundMessage = z.infer<typeof newRoundMessageSchema>;
 export type TableError = z.infer<typeof tableErrorSchema>;
 export type TableAck = z.infer<typeof tableAckSchema>;

@@ -14,6 +14,11 @@ const MESSAGES: Record<TableErrorCode, string> = {
   NO_HIT_POINTS: "This token has no hit points.",
   HIT_POINTS_ABOVE_MAXIMUM: "Hit points cannot exceed the token's maximum.",
   INVALID_DICE_NOTATION: "This dice expression is not valid.",
+  NOT_YOUR_TOKEN: "You can only move your own tokens.",
+  PLAYERS_CANNOT_MOVE: "In this game, only the GM moves the tokens.",
+  NOT_ENOUGH_MOVEMENT: "This token cannot go that far this round.",
+  OWNER_NOT_A_PLAYER: "A token can only be given to a player of this game.",
+  TOO_MANY_TOKENS: "This table has too many tokens already.",
 };
 
 /** Error in the uniform format; `message` refines the code's default message. */

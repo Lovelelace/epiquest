@@ -8,3 +8,4 @@ export {
   wallOnSide,
 } from "./walls.js";
 export type { CellSide, GridCell, GridSize, WallEdge, WallOrientation } from "./walls.js";
+export { cellKey, FEET_PER_CELL, movementCost, reachableCells } from "./movement.js";

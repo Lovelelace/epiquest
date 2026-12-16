@@ -1,6 +1,13 @@
-import { isInteriorWall, isMoveBlocked, wallKey } from "@epiquest/rules";
+import {
+  FEET_PER_CELL,
+  isInteriorWall,
+  isMoveBlocked,
+  movementCost,
+  wallKey,
+} from "@epiquest/rules";
 import {
   MAX_ROLL_HISTORY,
+  MAX_TOKENS,
   type GridPosition,
   type TableErrorCode,
   type TableRoll,
@@ -31,6 +38,91 @@ export function moveToken(
     }
     return { ok: true, token: { ...token, position } };
   });
+}
+
+/**
+ * Its owner moves a token: walls block, and the shortest way there (5e: every cell 5 ft, diagonals
+ * included) must fit in what is left of its speed this round. The GM's own moves (`moveToken`)
+ * are free.
+ */
+export function moveOwnToken(
+  state: TableState,
+  tokenId: string,
+  position: GridPosition,
+  userId: string,
+): ActionResult {
+  if (!isInsideMap(state, position)) return { ok: false, code: "OUT_OF_MAP" };
+  return updateToken(state, tokenId, (token) => {
+    if (token.ownerId !== userId) return { ok: false, code: "NOT_YOUR_TOKEN" };
+    const leftCells = Math.floor((token.speed - token.movementUsed) / FEET_PER_CELL);
+    const cells = movementCost(state.map.walls, state.map, token.position, position, leftCells);
+    if (cells === null) {
+      const anyDistance = movementCost(
+        state.map.walls,
+        state.map,
+        token.position,
+        position,
+        state.map.columns * state.map.rows,
+      );
+      return { ok: false, code: anyDistance === null ? "BLOCKED_BY_WALL" : "NOT_ENOUGH_MOVEMENT" };
+    }
+    return {
+      ok: true,
+      token: { ...token, position, movementUsed: token.movementUsed + cells * FEET_PER_CELL },
+    };
+  });
+}
+
+/** Puts a new token on the map (GM); it starts unharmed and with its full movement. */
+export function createToken(
+  state: TableState,
+  token: Omit<TableToken, "movementUsed" | "gmNotes" | "hitPoints"> & {
+    hitPointsMaximum: number | null;
+  },
+): ActionResult {
+  if (!isInsideMap(state, token.position)) return { ok: false, code: "OUT_OF_MAP" };
+  if (state.tokens.length >= MAX_TOKENS) return { ok: false, code: "TOO_MANY_TOKENS" };
+  const created: TableToken = {
+    id: token.id,
+    name: token.name,
+    kind: token.kind,
+    position: { ...token.position },
+    isVisibleToPlayers: token.isVisibleToPlayers,
+    hitPoints:
+      token.hitPointsMaximum === null
+        ? null
+        : { current: token.hitPointsMaximum, maximum: token.hitPointsMaximum },
+    gmNotes: "",
+    ownerId: token.ownerId,
+    speed: token.speed,
+    movementUsed: 0,
+  };
+  return { ok: true, state: nextRevision(state, { tokens: [...state.tokens, created] }) };
+}
+
+/** Gives a token to a player, or takes it back (`null`). The caller checks the player. */
+export function setTokenOwner(
+  state: TableState,
+  tokenId: string,
+  ownerId: string | null,
+): ActionResult {
+  return updateToken(state, tokenId, (token) => ({ ok: true, token: { ...token, ownerId } }));
+}
+
+export function setTokenSpeed(state: TableState, tokenId: string, speed: number): ActionResult {
+  return updateToken(state, tokenId, (token) => ({ ok: true, token: { ...token, speed } }));
+}
+
+/** A new round: every token (or only `tokenId`) gets its full movement back. */
+export function newRound(state: TableState, tokenId?: string): ActionResult {
+  if (tokenId !== undefined) {
+    return updateToken(state, tokenId, (token) => ({
+      ok: true,
+      token: { ...token, movementUsed: 0 },
+    }));
+  }
+  const tokens = state.tokens.map((token) => ({ ...token, movementUsed: 0 }));
+  return { ok: true, state: nextRevision(state, { tokens }) };
 }
 
 export function setTokenVisibility(

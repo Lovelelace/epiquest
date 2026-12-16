@@ -200,10 +200,27 @@ the view projected by `projectForPlayers` (`table:player-view`), the only functi
 what players see (SEC-09). The contracts are in `@epiquest/schemas` (`src/table.ts`).
 
 GM actions (`table:move-token`, `table:set-fog`, `table:set-token-visibility`,
-`table:set-hit-points`, `table:roll`) are validated, refused to any connection that is not in the
-GM room, applied by pure functions (`table-actions.ts`), then broadcast: full state to the GM,
-projected view to the players, only if what they see has changed (a secret roll or a hidden token
-being moved sends them nothing). Rolls are made by the server.
+`table:set-hit-points`, `table:roll`, `table:create-token`, `table:set-token-owner`,
+`table:set-token-speed`, `table:new-round`) are validated, refused to any connection that is not in
+the GM room, applied by pure functions (`table-actions.ts`), then broadcast: full state to the GM,
+and to each player their own projection, only if what they see has changed (a secret roll or a
+hidden token being moved sends them nothing). Rolls are made by the server.
+
+Tokens and their players:
+
+- The GM creates a token (`table:create-token`: name, kind, cell, maximum HP or none, speed in
+  feet, visibility, owner) and gives it to a player of the game or takes it back
+  (`table:set-token-owner`); anyone else is refused (`OWNER_NOT_A_PLAYER`).
+- Its owner moves it with `table:move-own-token { campaignId, tokenId, position }` when the game
+  allows it (the lobby's "Players move their own token", `PLAYERS_CANNOT_MOVE` otherwise). The
+  shortest way there must not cross a wall nor cut a corner touched by one, and costs 5 ft a cell,
+  diagonals included (5e base rules, `movementCost` in `@epiquest/rules`), from what is left of
+  the token's speed this round (`NOT_ENOUGH_MOVEMENT`). `table:new-round` gives every token (or
+  one, with `tokenId`) its full movement back. The GM's own moves are free.
+- `projectForPlayers(state, viewerId)` always shows a player their own tokens, hidden or in the
+  fog, with exact HP and their movement (`isMine: true`, `movement: { speed, used }`); it never
+  says whose another token is. In the demo, Lyra is Player 1's and Brann Player 2's.
+- A table saved before owners existed reads with no owner, 30 ft and full movement.
 
 `table:roll` receives `{ campaignId, label, expression, visibility }` and rolls the expression
 with the dice engine (`EngineDiceRoller`, `DiceRoller` interface), like `POST /dice/rolls`: the

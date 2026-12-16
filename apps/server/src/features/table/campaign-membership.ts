@@ -16,6 +16,8 @@ export interface TableMember {
 export interface CampaignMembership {
   /** The user's role and name in the campaign, or `null` if they are not a member. */
   memberOf(userId: string, campaignId: CampaignId): Promise<TableMember | null>;
+  /** Whether the game lets players move their own tokens (a lobby setting). */
+  playersMoveTokens(campaignId: CampaignId): Promise<boolean>;
 }
 
 export const CAMPAIGN_MEMBERSHIP = Symbol("CAMPAIGN_MEMBERSHIP");
@@ -49,6 +51,11 @@ export class DemoCampaignMembership implements CampaignMembership {
   memberOf(userId: string, campaignId: CampaignId): Promise<TableMember | null> {
     return Promise.resolve(this.members.get(membershipKey(userId, campaignId)) ?? null);
   }
+
+  /** The demo lets its players move Lyra and Brann. */
+  playersMoveTokens(campaignId: CampaignId): Promise<boolean> {
+    return Promise.resolve(campaignId === DEMO_CAMPAIGN_ID);
+  }
 }
 
 function membershipKey(userId: string, campaignId: CampaignId): string {
@@ -61,6 +68,7 @@ export interface CampaignMembersSource {
     userId: string,
     campaignId: string,
   ): Promise<{ role: CampaignRole; displayName: string } | null>;
+  tableSettingsOf(campaignId: string): Promise<{ playersMoveTokens: boolean } | null>;
 }
 
 /**
@@ -77,5 +85,10 @@ export class CampaignDirectory implements CampaignMembership {
     if (campaignId === DEMO_CAMPAIGN_ID) return this.demo.memberOf(userId, campaignId);
     const member = await this.games.memberOf(userId, campaignId);
     return member ? { role: member.role, name: member.displayName } : null;
+  }
+
+  async playersMoveTokens(campaignId: CampaignId): Promise<boolean> {
+    if (campaignId === DEMO_CAMPAIGN_ID) return this.demo.playersMoveTokens(campaignId);
+    return (await this.games.tableSettingsOf(campaignId))?.playersMoveTokens ?? false;
   }
 }

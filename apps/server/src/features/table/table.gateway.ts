@@ -1,10 +1,15 @@
 import {
+  createTokenMessageSchema,
   joinTableMessageSchema,
+  moveOwnTokenMessageSchema,
   moveTokenMessageSchema,
+  newRoundMessageSchema,
   playerRollMessageSchema,
   rollMessageSchema,
   setFogMessageSchema,
   setHitPointsMessageSchema,
+  setTokenOwnerMessageSchema,
+  setTokenSpeedMessageSchema,
   setTokenVisibilityMessageSchema,
   setWallsMessageSchema,
   TABLE_EVENTS,
@@ -42,9 +47,14 @@ import { DICE_ROLLER, type DiceRoller } from "./dice-roller.js";
 import { projectForPlayers } from "./project-for-players.js";
 import {
   appendRoll,
+  createToken,
+  moveOwnToken,
   moveToken,
+  newRound,
   setFog,
   setHitPoints,
+  setTokenOwner,
+  setTokenSpeed,
   setTokenVisibility,
   setWalls,
   type ActionResult,
@@ -162,7 +172,7 @@ export class TableGateway
     this.logger.debug(`Connection ${client.id}: room ${tableRoom(campaignId, audience)}`);
 
     if (audience === "gm") client.emit(TABLE_EVENTS.gmState, state);
-    else client.emit(TABLE_EVENTS.playerView, projectForPlayers(state));
+    else client.emit(TABLE_EVENTS.playerView, projectForPlayers(state, userId));
     return TABLE_OK;
   }
 
@@ -173,6 +183,93 @@ export class TableGateway
   ): Promise<TableAck> {
     return this.runGmAction(client, body, moveTokenMessageSchema, (state, message) =>
       moveToken(state, message.tokenId, message.position),
+    );
+  }
+
+  /**
+   * A player moves their own token, if the game allows it (lobby setting); walls and the
+   * token's movement left this round apply.
+   */
+  @SubscribeMessage(TABLE_EVENTS.moveOwnToken)
+  async moveOwnToken(
+    @ConnectedSocket() client: TableSocket,
+    @MessageBody() body: unknown,
+  ): Promise<TableAck> {
+    const message = moveOwnTokenMessageSchema.safeParse(body);
+    if (
+      message.success &&
+      isAt(client, message.data.campaignId) &&
+      !(await this.membership.playersMoveTokens(message.data.campaignId))
+    )
+      return tableError("PLAYERS_CANNOT_MOVE");
+    return this.runAction(client, body, moveOwnTokenMessageSchema, "member", (state, msg, member) =>
+      moveOwnToken(state, msg.tokenId, msg.position, member.userId),
+    );
+  }
+
+  /** The GM puts a new token on the map, possibly already given to a player. */
+  @SubscribeMessage(TABLE_EVENTS.createToken)
+  async createToken(
+    @ConnectedSocket() client: TableSocket,
+    @MessageBody() body: unknown,
+  ): Promise<TableAck> {
+    const message = createTokenMessageSchema.safeParse(body);
+    if (
+      message.success &&
+      isAt(client, message.data.campaignId, "gm") &&
+      !(await this.isPlayerOf(message.data.ownerId, message.data.campaignId))
+    )
+      return tableError("OWNER_NOT_A_PLAYER");
+    return this.runGmAction(client, body, createTokenMessageSchema, (state, msg) =>
+      createToken(state, {
+        id: randomUUID(),
+        name: msg.name,
+        kind: msg.kind,
+        position: msg.position,
+        hitPointsMaximum: msg.hitPointsMaximum,
+        speed: msg.speed,
+        isVisibleToPlayers: msg.isVisibleToPlayers,
+        ownerId: msg.ownerId,
+      }),
+    );
+  }
+
+  /** The GM gives a token to a player of the game, or takes it back. */
+  @SubscribeMessage(TABLE_EVENTS.setTokenOwner)
+  async setTokenOwner(
+    @ConnectedSocket() client: TableSocket,
+    @MessageBody() body: unknown,
+  ): Promise<TableAck> {
+    const message = setTokenOwnerMessageSchema.safeParse(body);
+    if (
+      message.success &&
+      isAt(client, message.data.campaignId, "gm") &&
+      !(await this.isPlayerOf(message.data.ownerId, message.data.campaignId))
+    )
+      return tableError("OWNER_NOT_A_PLAYER");
+    return this.runGmAction(client, body, setTokenOwnerMessageSchema, (state, msg) =>
+      setTokenOwner(state, msg.tokenId, msg.ownerId),
+    );
+  }
+
+  @SubscribeMessage(TABLE_EVENTS.setTokenSpeed)
+  setTokenSpeed(
+    @ConnectedSocket() client: TableSocket,
+    @MessageBody() body: unknown,
+  ): Promise<TableAck> {
+    return this.runGmAction(client, body, setTokenSpeedMessageSchema, (state, msg) =>
+      setTokenSpeed(state, msg.tokenId, msg.speed),
+    );
+  }
+
+  /** The GM starts a new round: movement back to full, for every token or one. */
+  @SubscribeMessage(TABLE_EVENTS.newRound)
+  newRound(
+    @ConnectedSocket() client: TableSocket,
+    @MessageBody() body: unknown,
+  ): Promise<TableAck> {
+    return this.runGmAction(client, body, newRoundMessageSchema, (state, msg) =>
+      newRound(state, msg.tokenId),
     );
   }
 
@@ -306,21 +403,36 @@ export class TableGateway
       const result = apply(state, message, { userId, name: member.name });
       if (!result.ok) return tableError(result.code, result.message);
       await this.store.save(result.state);
-      this.broadcast(state, result.state);
+      await this.broadcast(state, result.state);
       return TABLE_OK;
     });
   }
 
   /**
-   * A single projection per change, shared by the whole players' room. If the action changes
-   * nothing of what players see (hidden token moved, secret roll), nothing is sent to them: even
-   * the timing of a hidden action must not leak (SEC-08).
+   * The full state to the GM's room; to the players' room, each player's own projection (their
+   * tokens are theirs alone). A player whose view did not change gets nothing: even the timing of
+   * a hidden action must not leak (SEC-08).
    */
-  private broadcast(previous: TableState, state: TableState): void {
+  private async broadcast(previous: TableState, state: TableState): Promise<void> {
     this.server.to(tableRoom(state.campaignId, "gm")).emit(TABLE_EVENTS.gmState, state);
-    const view = projectForPlayers(state);
-    if (visibleContent(projectForPlayers(previous)) === visibleContent(view)) return;
-    this.server.to(tableRoom(state.campaignId, "players")).emit(TABLE_EVENTS.playerView, view);
+    const sockets = await this.server.in(tableRoom(state.campaignId, "players")).fetchSockets();
+    const views = new Map<string | undefined, PlayerTableView | null>();
+    for (const socket of sockets) {
+      const viewer = (socket.data as TableSocketData).userId;
+      if (!views.has(viewer)) {
+        const view = projectForPlayers(state, viewer);
+        const before = projectForPlayers(previous, viewer);
+        views.set(viewer, visibleContent(before) === visibleContent(view) ? null : view);
+      }
+      const view = views.get(viewer);
+      if (view) socket.emit(TABLE_EVENTS.playerView, view);
+    }
+  }
+
+  /** Whether `userId` (if any) is a player of the game: the only ones a token is given to. */
+  private async isPlayerOf(userId: string | null, campaignId: CampaignId): Promise<boolean> {
+    if (userId === null) return true;
+    return (await this.membership.memberOf(userId, campaignId))?.role === "player";
   }
 
   /**
@@ -373,4 +485,18 @@ function accessError(code: "NOT_A_MEMBER" | "FORBIDDEN"): TableAccessLost["error
   const refusal = tableError(code);
   if (refusal.ok) throw new Error("A refusal cannot be a success");
   return refusal.error;
+}
+
+/**
+ * Whether the connection has joined this campaign's table (in this audience): checks that need
+ * the database, and could tell an outsider something, only run past this point. The action's
+ * own checks (`runAction`) still decide.
+ */
+function isAt(client: TableSocket, campaignId: CampaignId, audience?: TableAudience): boolean {
+  const table = client.data.table;
+  return (
+    table !== undefined &&
+    table.campaignId === campaignId &&
+    (audience === undefined || table.audience === audience)
+  );
 }

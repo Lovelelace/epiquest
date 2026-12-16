@@ -251,6 +251,17 @@ export class CampaignsService {
     return row ? { role: toRole(row.role), displayName: row.displayName } : null;
   }
 
+  /** The settings the table applies, or `null` for an unknown game. For the table (ARCH-14). */
+  async tableSettingsOf(campaignId: string): Promise<{ playersMoveTokens: boolean } | null> {
+    if (!isUuid(campaignId)) return null;
+    const [row] = await this.db
+      .select({ playersMoveTokens: campaigns.playersMoveTokens })
+      .from(campaigns)
+      .where(eq(campaigns.id, campaignId))
+      .limit(1);
+    return row ?? null;
+  }
+
   /** The user's role in the game, or `null` if they are not a member. For the table (ARCH-14). */
   async roleOf(userId: string, campaignId: string): Promise<CampaignRole | null> {
     const member = await this.findMember(campaignId, userId);

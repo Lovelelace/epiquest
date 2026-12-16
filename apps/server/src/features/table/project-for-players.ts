@@ -28,8 +28,12 @@ const BLOODIED_RATIO = 0.5;
  * - the GM's secret rolls;
  * - walls with neither of their two cells revealed: the layout of an area in the fog does not
  *   leak (ADR 0004).
+ *
+ * `viewerId` is the player who will see it: their own tokens (given by the GM) are always shown
+ * to them, hidden or in the fog, with their exact HP and their movement left. Nobody else's
+ * ownership is ever sent: other tokens only say `isMine: false`.
  */
-export function projectForPlayers(state: TableState): PlayerTableView {
+export function projectForPlayers(state: TableState, viewerId?: string): PlayerTableView {
   const revealed = new Set(state.revealedCells.map(cellKey));
   return {
     campaignId: state.campaignId,
@@ -41,8 +45,8 @@ export function projectForPlayers(state: TableState): PlayerTableView {
       walls: state.map.walls.filter((wall) => isWallSeen(wall, revealed)).map(copyWall),
     },
     tokens: state.tokens
-      .filter((token) => isTokenVisibleToPlayers(token, revealed))
-      .map(projectToken),
+      .filter((token) => isOwnedBy(token, viewerId) || isTokenVisibleToPlayers(token, revealed))
+      .map((token) => projectToken(token, isOwnedBy(token, viewerId))),
     revealedCells: state.revealedCells.map(copyPosition),
     rolls: state.rolls.filter((roll) => roll.visibility === "public").map(projectRoll),
   };
@@ -69,19 +73,25 @@ function copyWall(wall: Wall): Wall {
   return { orientation: wall.orientation, column: wall.column, row: wall.row };
 }
 
-function projectToken(token: TableToken): PlayerToken {
+function isOwnedBy(token: TableToken, viewerId: string | undefined): boolean {
+  return viewerId !== undefined && token.ownerId === viewerId;
+}
+
+function projectToken(token: TableToken, isMine: boolean): PlayerToken {
   return {
     id: token.id,
     name: token.name,
     kind: token.kind,
     position: copyPosition(token.position),
-    health: projectHealth(token),
+    health: projectHealth(token, isMine),
+    isMine,
+    movement: isMine ? { speed: token.speed, used: token.movementUsed } : null,
   };
 }
 
-function projectHealth(token: TableToken): PlayerTokenHealth | null {
+function projectHealth(token: TableToken, isMine: boolean): PlayerTokenHealth | null {
   if (token.hitPoints === null) return null;
-  if (token.kind === "character") {
+  if (isMine || token.kind === "character") {
     return { type: "exact", current: token.hitPoints.current, maximum: token.hitPoints.maximum };
   }
   return { type: "approximate", status: healthStatusOf(token.hitPoints) };

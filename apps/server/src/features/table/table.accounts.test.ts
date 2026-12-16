@@ -180,4 +180,58 @@ describe("Table of a real game", () => {
     expect((await lost).error.code).toBe("FORBIDDEN");
     expect((await join(lea, "gm")).ack).toEqual({ ok: true });
   });
+
+  it("lets a player move the token the GM gave them only if the game allows it", async () => {
+    const { socket: gmSocket } = await join(gm, "gm");
+    const created = nextMessage<TableState>(gmSocket, TABLE_EVENTS.gmState);
+    expect(
+      await emitWithAck(gmSocket, TABLE_EVENTS.createToken, {
+        campaignId: game.id,
+        name: "Lyra",
+        kind: "character",
+        position: { column: 0, row: 0 },
+        hitPointsMaximum: 12,
+        speed: 30,
+        isVisibleToPlayers: true,
+        ownerId: lea.id,
+      }),
+    ).toEqual({ ok: true });
+    const tokenId = (await created).tokens[0]!.id;
+    const { socket } = await join(lea, "players");
+    const move = () =>
+      emitWithAck(socket, TABLE_EVENTS.moveOwnToken, {
+        campaignId: game.id,
+        tokenId,
+        position: { column: 1, row: 1 },
+      });
+    expect(await move()).toMatchObject({ ok: false, error: { code: "PLAYERS_CANNOT_MOVE" } });
+    await test
+      .http()
+      .patch(`/campaigns/${game.id}`)
+      .set("Cookie", gm.cookie)
+      .send({ playersMoveTokens: true });
+    expect(await move()).toEqual({ ok: true });
+  });
+
+  it("gives tokens to the game's players only", async () => {
+    const { socket } = await join(gm, "gm");
+    const token = (ownerId: string) => ({
+      campaignId: game.id,
+      name: "Pet",
+      kind: "creature",
+      position: { column: 0, row: 0 },
+      hitPointsMaximum: 3,
+      speed: 30,
+      isVisibleToPlayers: true,
+      ownerId,
+    });
+    for (const ownerId of [tom.id, gm.id])
+      expect(await emitWithAck(socket, TABLE_EVENTS.createToken, token(ownerId))).toMatchObject({
+        ok: false,
+        error: { code: "OWNER_NOT_A_PLAYER" },
+      });
+    expect(await emitWithAck(socket, TABLE_EVENTS.createToken, token(lea.id))).toEqual({
+      ok: true,
+    });
+  });
 });
