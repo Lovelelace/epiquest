@@ -18,7 +18,7 @@ export function PlayerTableScreen({
   /** The demo user at the demo table; a real game uses the session. */
   demoUserId: string | undefined;
 }) {
-  const { status, refusal, snapshot, send } = useTableConnection({
+  const { status, refusal, snapshot, pings, send } = useTableConnection({
     campaignId,
     demoUserId,
     audience: "players",
@@ -41,6 +41,7 @@ export function PlayerTableScreen({
       refusal={refusal}
       announcements={announcements}
       send={send}
+      pings={pings}
     />
   );
 }

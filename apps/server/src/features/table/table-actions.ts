@@ -7,7 +7,15 @@ import {
 } from "@epiquest/rules";
 import {
   MAX_ROLL_HISTORY,
+  MAX_CHAT_MESSAGES,
+  MAX_HANDOUTS,
+  MAX_TEMPLATES,
+  type TableHandout,
+  type TableTemplate,
   MAX_TOKENS,
+  TABLE_CONDITIONS,
+  type TableChatMessage,
+  type TableCondition,
   type GridPosition,
   type TableErrorCode,
   type TableRoll,
@@ -15,6 +23,7 @@ import {
   type TableToken,
   type Wall,
 } from "@epiquest/schemas";
+import { removeCombatant } from "./table-combat.js";
 
 /** Result of an action: the new state, or a stable error code (CODE-16). */
 /** `message` replaces the code's default message when the action can say something better. */
@@ -41,9 +50,9 @@ export function moveToken(
 }
 
 /**
- * Its owner moves a token: walls block, and the shortest way there (5e: every cell 5 ft, diagonals
- * included) must fit in what is left of its speed this round. The GM's own moves (`moveToken`)
- * are free.
+ * Its owner walks a token (the caller checked that the game allows it and whose turn it is):
+ * walls and closed doors block, and the shortest way there (every cell 5 ft, diagonals included)
+ * must fit in the movement left. The GM's own moves (`moveToken`) are free.
  */
 export function moveOwnToken(
   state: TableState,
@@ -54,50 +63,22 @@ export function moveOwnToken(
   if (!isInsideMap(state, position)) return { ok: false, code: "OUT_OF_MAP" };
   return updateToken(state, tokenId, (token) => {
     if (token.ownerId !== userId) return { ok: false, code: "NOT_YOUR_TOKEN" };
-    const leftCells = Math.floor((token.speed - token.movementUsed) / FEET_PER_CELL);
-    const cells = movementCost(state.map.walls, state.map, token.position, position, leftCells);
+    const leftCells = Math.floor(movementLeft(token) / FEET_PER_CELL);
+    const { walls } = state.map;
+    const cells = movementCost(walls, state.map, token.position, position, leftCells);
     if (cells === null) {
-      const anyDistance = movementCost(
-        state.map.walls,
-        state.map,
-        token.position,
-        position,
-        state.map.columns * state.map.rows,
-      );
-      return { ok: false, code: anyDistance === null ? "BLOCKED_BY_WALL" : "NOT_ENOUGH_MOVEMENT" };
+      const anyLength = state.map.columns * state.map.rows;
+      const reachable = movementCost(walls, state.map, token.position, position, anyLength);
+      return { ok: false, code: reachable === null ? "BLOCKED_BY_WALL" : "NOT_ENOUGH_MOVEMENT" };
     }
-    return {
-      ok: true,
-      token: { ...token, position, movementUsed: token.movementUsed + cells * FEET_PER_CELL },
-    };
+    const movementUsed = token.movementUsed + cells * FEET_PER_CELL;
+    return { ok: true, token: { ...token, position, movementUsed } };
   });
 }
 
-/** Puts a new token on the map (GM); it starts unharmed and with its full movement. */
-export function createToken(
-  state: TableState,
-  token: Omit<TableToken, "movementUsed" | "gmNotes" | "hitPoints"> & {
-    hitPointsMaximum: number | null;
-  },
-): ActionResult {
-  if (!isInsideMap(state, token.position)) return { ok: false, code: "OUT_OF_MAP" };
-  if (state.tokens.length >= MAX_TOKENS) return { ok: false, code: "TOO_MANY_TOKENS" };
-  const created: TableToken = {
-    id: token.id,
-    name: token.name,
-    kind: token.kind,
-    position: { ...token.position },
-    isVisibleToPlayers: token.isVisibleToPlayers,
-    hitPoints:
-      token.hitPointsMaximum === null
-        ? null
-        : { current: token.hitPointsMaximum, maximum: token.hitPointsMaximum },
-    gmNotes: "",
-    ownerId: token.ownerId,
-    speed: token.speed,
-    movementUsed: 0,
-  };
-  return { ok: true, state: nextRevision(state, { tokens: [...state.tokens, created] }) };
+/** Feet a token may still walk: its speed, plus its Dashes, minus what it walked. */
+export function movementLeft(token: TableToken): number {
+  return Math.max(0, token.speed + token.extraMovement - token.movementUsed);
 }
 
 /** Gives a token to a player, or takes it back (`null`). The caller checks the player. */
@@ -113,16 +94,27 @@ export function setTokenSpeed(state: TableState, tokenId: string, speed: number)
   return updateToken(state, tokenId, (token) => ({ ok: true, token: { ...token, speed } }));
 }
 
-/** A new round: every token (or only `tokenId`) gets its full movement back. */
+/** Movement back to full: for every token, or only `tokenId`. Dashes end with it. */
 export function newRound(state: TableState, tokenId?: string): ActionResult {
   if (tokenId !== undefined) {
-    return updateToken(state, tokenId, (token) => ({
-      ok: true,
-      token: { ...token, movementUsed: 0 },
-    }));
+    return updateToken(state, tokenId, (token) => ({ ok: true, token: freshMovement(token) }));
   }
-  const tokens = state.tokens.map((token) => ({ ...token, movementUsed: 0 }));
-  return { ok: true, state: nextRevision(state, { tokens }) };
+  return { ok: true, state: nextRevision(state, { tokens: state.tokens.map(freshMovement) }) };
+}
+
+/** The token Dashes (SRD: an action, or a bonus action for some): its speed again until the next reset. */
+export function dash(state: TableState, tokenId: string): ActionResult {
+  return updateToken(state, tokenId, (token) => ({
+    ok: true,
+    token: { ...token, extraMovement: token.extraMovement + token.speed },
+  }));
+}
+
+/** A token at the start of its turn, or after a "New round": nothing walked, no Dash. */
+export function freshMovement(token: TableToken): TableToken {
+  return token.movementUsed === 0 && token.extraMovement === 0
+    ? token
+    : { ...token, movementUsed: 0, extraMovement: 0 };
 }
 
 export function setTokenVisibility(
@@ -142,6 +134,101 @@ export function setHitPoints(state: TableState, tokenId: string, current: number
     if (current > token.hitPoints.maximum) return { ok: false, code: "HIT_POINTS_ABOVE_MAXIMUM" };
     return { ok: true, token: { ...token, hitPoints: { ...token.hitPoints, current } } };
   });
+}
+
+/** Adds a journal entry, or replaces the one with the same id. */
+export function saveHandout(state: TableState, handout: TableHandout): ActionResult {
+  const index = state.handouts.findIndex((existing) => existing.id === handout.id);
+  if (index === -1) {
+    if (state.handouts.length >= MAX_HANDOUTS) return { ok: false, code: "TOO_MANY_HANDOUTS" };
+    return { ok: true, state: nextRevision(state, { handouts: [...state.handouts, handout] }) };
+  }
+  const handouts = state.handouts.map((existing, position) =>
+    position === index ? handout : existing,
+  );
+  return { ok: true, state: nextRevision(state, { handouts }) };
+}
+
+/** Deletes a journal entry. */
+export function removeHandout(state: TableState, handoutId: string): ActionResult {
+  if (!state.handouts.some((handout) => handout.id === handoutId)) {
+    return { ok: false, code: "HANDOUT_NOT_FOUND" };
+  }
+  const handouts = state.handouts.filter((handout) => handout.id !== handoutId);
+  return { ok: true, state: nextRevision(state, { handouts }) };
+}
+
+/** Draws an area of effect. Its origin and direction must be on the map. */
+export function placeTemplate(state: TableState, template: TableTemplate): ActionResult {
+  if (state.templates.length >= MAX_TEMPLATES) return { ok: false, code: "TOO_MANY_TEMPLATES" };
+  if (!isInsideMap(state, template.origin) || !isInsideMap(state, template.toward)) {
+    return { ok: false, code: "OUT_OF_MAP" };
+  }
+  return { ok: true, state: nextRevision(state, { templates: [...state.templates, template] }) };
+}
+
+/** Erases an area of effect. */
+export function removeTemplate(state: TableState, templateId: string): ActionResult {
+  if (!state.templates.some((template) => template.id === templateId)) {
+    return { ok: false, code: "TEMPLATE_NOT_FOUND" };
+  }
+  const templates = state.templates.filter((template) => template.id !== templateId);
+  return { ok: true, state: nextRevision(state, { templates }) };
+}
+
+/** Adds a chat message, keeping the latest `MAX_CHAT_MESSAGES`. */
+export function appendChat(state: TableState, message: TableChatMessage): ActionResult {
+  const chat = [...state.chat, message].slice(-MAX_CHAT_MESSAGES);
+  return { ok: true, state: nextRevision(state, { chat }) };
+}
+
+/** Puts a token under a condition (`isActive`) or ends it. Conditions stay in SRD order. */
+export function setCondition(
+  state: TableState,
+  tokenId: string,
+  condition: TableCondition,
+  isActive: boolean,
+  rounds: number | null = null,
+): ActionResult {
+  return updateToken(state, tokenId, (token) => {
+    const others = token.conditions.filter((existing) => existing !== condition);
+    const conditions = isActive
+      ? TABLE_CONDITIONS.filter((item) => item === condition || others.includes(item))
+      : others;
+    // Setting a condition again replaces its duration; removing it drops the duration.
+    const otherRounds = token.conditionRounds.filter((item) => item.condition !== condition);
+    const conditionRounds =
+      isActive && rounds !== null ? [...otherRounds, { condition, rounds }] : otherRounds;
+    return { ok: true, token: { ...token, conditions, conditionRounds } };
+  });
+}
+
+/**
+ * End of a token's turn: its timed conditions lose a round, and those at zero end. Returns the
+ * conditions that ended, for the announcement.
+ */
+export function countDownConditions(
+  state: TableState,
+  tokenId: string,
+): { state: TableState; ended: TableCondition[] } {
+  const token = state.tokens.find((candidate) => candidate.id === tokenId);
+  if (token === undefined || token.conditionRounds.length === 0) return { state, ended: [] };
+  const ended = token.conditionRounds
+    .filter((item) => item.rounds <= 1)
+    .map((item) => item.condition);
+  const conditionRounds = token.conditionRounds
+    .filter((item) => item.rounds > 1)
+    .map((item) => ({ ...item, rounds: item.rounds - 1 }));
+  const conditions = token.conditions.filter((condition) => !ended.includes(condition));
+  return {
+    state: {
+      ...state,
+      tokens: state.tokens.map((candidate) =>
+        candidate.id === tokenId ? { ...candidate, conditions, conditionRounds } : candidate,
+      ),
+    },
+    ended,
+  };
 }
 
 /** Reveals (`isRevealed`) or covers cells. Duplicates are ignored. */
@@ -173,6 +260,31 @@ export function setWalls(
   const kept = state.map.walls.filter((wall) => !changed.has(wallKey(wall)));
   const next = isPresent ? [...kept, ...uniqueWalls(walls)] : kept;
   return { ok: true, state: nextRevision(state, { map: { ...state.map, walls: next } }) };
+}
+
+/** Places new tokens, already given their ids. Every token must fit on the map. */
+export function addTokens(state: TableState, tokens: readonly TableToken[]): ActionResult {
+  if (state.tokens.length + tokens.length > MAX_TOKENS)
+    return { ok: false, code: "TOO_MANY_TOKENS" };
+  if (!tokens.every((token) => isInsideMap(state, token.position))) {
+    return { ok: false, code: "OUT_OF_MAP" };
+  }
+  return { ok: true, state: nextRevision(state, { tokens: [...state.tokens, ...tokens] }) };
+}
+
+/** Takes a token off the map. It also leaves the combat; if it was acting, the turn passes on. */
+export function removeToken(state: TableState, tokenId: string): ActionResult {
+  if (!state.tokens.some((token) => token.id === tokenId)) {
+    return { ok: false, code: "TOKEN_NOT_FOUND" };
+  }
+  const tokens = state.tokens.filter((token) => token.id !== tokenId);
+  const inCombat = state.combat?.combatants.some((combatant) => combatant.tokenId === tokenId);
+  if (state.combat === null || inCombat !== true) {
+    return { ok: true, state: nextRevision(state, { tokens }) };
+  }
+  const left = removeCombatant(state, tokenId);
+  if (!left.ok) return left;
+  return { ok: true, state: { ...left.state, tokens } };
 }
 
 /** Adds a roll to the history, keeping only the `MAX_ROLL_HISTORY` most recent ones. */

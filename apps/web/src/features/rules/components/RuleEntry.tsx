@@ -5,7 +5,8 @@ import { useEffect, useState } from "react";
 import { getSrdEntry, names, paragraphs, type SrdEntry, text } from "@/shared/lib/srd";
 import { humanize, RULE_TYPE_NAMES, type RuleType, spellLevel } from "../search-params";
 
-type Entry = SrdEntry<"spells" | "items" | "conditions">;
+export type RuleEntryData = SrdEntry<"spells" | "items" | "conditions">;
+type Entry = RuleEntryData;
 
 function Facts({ facts }: { facts: [string, string | null][] }) {
   const shown = facts.filter((fact): fact is [string, string] => fact[1] !== null);
@@ -113,17 +114,46 @@ export function RuleEntry({ type, slug }: { type: RuleType; slug: string }) {
   }
   if (!entry) return <p>Loading…</p>;
 
+  return (
+    <div className="grid gap-6">
+      <p>{back}</p>
+      <RuleDetails type={type} entry={entry} headingLevel={1} />
+    </div>
+  );
+}
+
+type HeadingLevel = 1 | 2 | 3;
+
+/**
+ * An SRD entry's title, key facts and rules text. Used by the rules page and by the game table's
+ * "Rules" tab, where it sits under other headings (`headingLevel`).
+ */
+export function RuleDetails({
+  type,
+  entry,
+  headingLevel = 1,
+}: {
+  type: RuleType;
+  entry: Entry;
+  headingLevel?: HeadingLevel;
+}) {
+  const Title = `h${headingLevel}` as "h1";
+  const Section = `h${headingLevel + 1}` as "h2";
+  const higherId = `${entry.slug}-higher-levels`;
   const body = paragraphs(entry.data.desc);
   const higher = paragraphs(entry.data.higher_level);
   const description = body.length > 0 ? body : paragraphs(entry.description);
   const facts = type === "spells" ? spellFacts(entry) : type === "items" ? itemFacts(entry) : [];
   return (
     <article className="grid gap-6">
-      <p>{back}</p>
       <header>
-        <h1 lang="en" className="text-3xl font-bold">
+        <Title
+          lang="en"
+          tabIndex={-1}
+          className={headingLevel === 1 ? "text-3xl font-bold" : "text-xl font-bold"}
+        >
           {entry.name}
-        </h1>
+        </Title>
         <p className="text-slate-700">{subtitle(type, entry)}</p>
       </header>
       <Facts facts={facts} />
@@ -137,10 +167,10 @@ export function RuleEntry({ type, slug }: { type: RuleType; slug: string }) {
         </div>
       )}
       {higher.length > 0 && (
-        <section aria-labelledby="higher-levels">
-          <h2 id="higher-levels" className="text-xl font-semibold">
+        <section aria-labelledby={higherId}>
+          <Section id={higherId} className="text-lg font-semibold">
             At higher levels
-          </h2>
+          </Section>
           {higher.map((paragraph, index) => (
             <p key={index} lang="en">
               {paragraph}

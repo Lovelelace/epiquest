@@ -1,7 +1,12 @@
-import { wallBetween, wallKey, type GridCell, type GridSize, type WallEdge } from "./walls.js";
-
-/** Feet per grid cell (5e). */
-export const FEET_PER_CELL = 5;
+import {
+  blockingWallKeys,
+  isInside,
+  wallBetween,
+  wallKey,
+  type GridCell,
+  type GridSize,
+  type Wall,
+} from "./walls.js";
 
 /** The eight neighbors of a cell: four sides, then four corners. */
 const STEPS: ReadonlyArray<readonly [number, number]> = [
@@ -16,18 +21,19 @@ const STEPS: ReadonlyArray<readonly [number, number]> = [
 ];
 
 /**
- * Cells reachable from `from` within `maxCells` steps, with the number of steps to each (the cell
- * itself at 0). 5e base rules: every step costs one cell (5 ft), diagonals included. A step
- * never crosses a wall (ADR 0004); a diagonal step does not cut a corner either: it needs both
- * of its side steps free, so a wall touching the corner blocks it.
+ * Cells a token can walk to from `from` within `maxCells` steps, with the number of steps to each
+ * (the cell itself at 0), keyed by `cellKey`. SRD grid movement: every step costs one cell (5 ft,
+ * 1.5 m), diagonals included. A step never crosses a wall or a closed door (ADR 0004); a diagonal
+ * step does not cut a corner either: both of its side steps must be free, so a wall touching the
+ * corner blocks it.
  */
 export function reachableCells(
-  walls: readonly WallEdge[],
+  walls: readonly Wall[],
   size: GridSize,
   from: GridCell,
   maxCells: number,
 ): Map<string, number> {
-  const blocked = new Set(walls.map(wallKey));
+  const blocked = blockingWallKeys(walls);
   const costs = new Map<string, number>([[cellKey(from), 0]]);
   let frontier: GridCell[] = [from];
   for (let cost = 1; cost <= maxCells && frontier.length > 0; cost++) {
@@ -47,11 +53,11 @@ export function reachableCells(
 }
 
 /**
- * Number of cells of the shortest move from `from` to `to` (see `reachableCells`), or `null` if
- * it takes more than `maxCells` or walls make it impossible.
+ * Number of cells of the shortest walk from `from` to `to` (see `reachableCells`), or `null` if it
+ * takes more than `maxCells` or walls make it impossible.
  */
 export function movementCost(
-  walls: readonly WallEdge[],
+  walls: readonly Wall[],
   size: GridSize,
   from: GridCell,
   to: GridCell,
@@ -82,8 +88,4 @@ function canStep(blocked: ReadonlySet<string>, from: GridCell, to: GridCell): bo
 function isWalled(blocked: ReadonlySet<string>, first: GridCell, second: GridCell): boolean {
   const wall = wallBetween(first, second);
   return wall !== null && blocked.has(wallKey(wall));
-}
-
-function isInside(cell: GridCell, size: GridSize): boolean {
-  return cell.column >= 0 && cell.row >= 0 && cell.column < size.columns && cell.row < size.rows;
 }

@@ -39,7 +39,6 @@ function isUniqueViolation(error: unknown): boolean {
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const isUuid = (value: string) => UUID.test(value);
 
 /** Roles read back from the database are checked against the contract (DATA-05). */
 const toRole = (role: string): CampaignRole => campaignRoleSchema.parse(role);
@@ -121,25 +120,38 @@ export class CampaignsService {
     patch: UpdateCampaignRequest,
   ): Promise<Campaign> {
     await this.requireGm(userId, campaignId);
-    if (patch.maxPlayers !== undefined) {
-      const playerCount = (await this.members(campaignId)).filter(
-        (m) => m.role === "player",
-      ).length;
-      if (patch.maxPlayers < playerCount) throw maxPlayersTooLow(playerCount);
-    }
-    await this.db
-      .update(campaigns)
-      .set({ ...patch, updatedAt: new Date() })
-      .where(eq(campaigns.id, campaignId));
+    await this.db.transaction(async (tx) => {
+      // The game's row stays locked, as in a join, so a player cannot join past the new limit.
+      await tx
+        .select({ id: campaigns.id })
+        .from(campaigns)
+        .where(eq(campaigns.id, campaignId))
+        .for("update");
+      if (patch.maxPlayers !== undefined) {
+        const [row] = await tx
+          .select({ count: count() })
+          .from(campaignMembers)
+          .where(
+            and(eq(campaignMembers.campaignId, campaignId), eq(campaignMembers.role, "player")),
+          );
+        const playerCount = row?.count ?? 0;
+        if (patch.maxPlayers < playerCount) throw maxPlayersTooLow(playerCount);
+      }
+      await tx
+        .update(campaigns)
+        .set({ ...patch, updatedAt: new Date() })
+        .where(eq(campaigns.id, campaignId));
+    });
     this.events.changed(campaignId);
     return this.get(userId, campaignId);
   }
 
-  /** Deletes the game and its memberships (GM only). */
+  /** Deletes the game and its memberships (GM only); the table feature deletes its table. */
   async delete(userId: string, campaignId: string): Promise<void> {
     await this.requireGm(userId, campaignId);
     await this.db.delete(campaigns).where(eq(campaigns.id, campaignId));
     this.events.changed(campaignId);
+    this.events.deleted(campaignId);
   }
 
   /**
@@ -167,17 +179,33 @@ export class CampaignsService {
     const target = await this.findMember(campaignId, newGmId);
     if (!target || target.role !== "player") throw memberNotFound();
     await this.db.transaction(async (tx) => {
-      // In this order: the unique index allows only one GM at a time.
-      await tx
+      // In this order: the unique index allows only one GM at a time. Each update must change
+      // exactly one row, or the transaction rolls back: a target who left in the meantime, or a
+      // second transfer at the same time, must never leave the game without a GM.
+      const demoted = await tx
         .update(campaignMembers)
         .set({ role: "player" })
-        .where(and(eq(campaignMembers.campaignId, campaignId), eq(campaignMembers.userId, userId)));
-      await tx
+        .where(
+          and(
+            eq(campaignMembers.campaignId, campaignId),
+            eq(campaignMembers.userId, userId),
+            eq(campaignMembers.role, "gm"),
+          ),
+        )
+        .returning({ userId: campaignMembers.userId });
+      if (demoted.length === 0) throw gmOnly();
+      const promoted = await tx
         .update(campaignMembers)
         .set({ role: "gm" })
         .where(
-          and(eq(campaignMembers.campaignId, campaignId), eq(campaignMembers.userId, newGmId)),
-        );
+          and(
+            eq(campaignMembers.campaignId, campaignId),
+            eq(campaignMembers.userId, newGmId),
+            eq(campaignMembers.role, "player"),
+          ),
+        )
+        .returning({ userId: campaignMembers.userId });
+      if (promoted.length === 0) throw memberNotFound();
     });
     this.events.changed(campaignId);
     return this.get(userId, campaignId);
@@ -234,26 +262,28 @@ export class CampaignsService {
   }
 
   /**
-   * The user's role and display name in the game, or `null` if they are not a member (or the
-   * identifier is not a game's). For the table (ARCH-14).
+   * Every member of the game with their role and display name, for the table's directory
+   * (ARCH-14). Empty for an unknown game or an identifier that is not a game's.
    */
-  async memberOf(
-    userId: string,
+  async tableMembersOf(
     campaignId: string,
-  ): Promise<{ role: CampaignRole; displayName: string } | null> {
-    if (!isUuid(userId) || !isUuid(campaignId)) return null;
-    const [row] = await this.db
-      .select({ role: campaignMembers.role, displayName: users.displayName })
+  ): Promise<{ userId: string; role: CampaignRole; displayName: string }[]> {
+    if (!UUID.test(campaignId)) return [];
+    const rows = await this.db
+      .select({
+        userId: campaignMembers.userId,
+        role: campaignMembers.role,
+        displayName: users.displayName,
+      })
       .from(campaignMembers)
       .innerJoin(users, eq(users.id, campaignMembers.userId))
-      .where(and(eq(campaignMembers.campaignId, campaignId), eq(campaignMembers.userId, userId)))
-      .limit(1);
-    return row ? { role: toRole(row.role), displayName: row.displayName } : null;
+      .where(eq(campaignMembers.campaignId, campaignId));
+    return rows.map((row) => ({ ...row, role: toRole(row.role) }));
   }
 
   /** The settings the table applies, or `null` for an unknown game. For the table (ARCH-14). */
   async tableSettingsOf(campaignId: string): Promise<{ playersMoveTokens: boolean } | null> {
-    if (!isUuid(campaignId)) return null;
+    if (!UUID.test(campaignId)) return null;
     const [row] = await this.db
       .select({ playersMoveTokens: campaigns.playersMoveTokens })
       .from(campaigns)

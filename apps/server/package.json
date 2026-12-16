@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest watch",
-    "measure:sync": "vitest run --config vitest.measure.config.ts"
+    "measure:sync": "vitest run --config vitest.measure.config.ts sync-latency",
+    "measure:line-of-sight": "vitest run --config vitest.measure.config.ts line-of-sight"
   },
   "dependencies": {
     "@epiquest/db": "workspace:*",

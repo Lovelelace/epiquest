@@ -1,18 +1,18 @@
 import { integer, jsonb, pgTable, timestamp, uuid } from "drizzle-orm/pg-core";
-import { campaigns } from "./campaigns.js";
 
 /**
- * A game's table: map, tokens, fog and roll log, saved after every action (ADR 0006). The whole
- * state is one JSON document checked against `tableStateSchema` when it is read back (DATA-05);
- * `revision` repeats the document's own so that it can be read without parsing it.
+ * The game table of each campaign: map, tokens, combat, chat, journal… as one JSON document,
+ * validated by `tableStateSchema` (@epiquest/schemas) when it is read back.
+ *
+ * One row per campaign. Not linked to a campaigns table: campaigns do not exist in the database
+ * yet. TODO(#50): add the foreign key once the campaigns feature stores them.
  */
-export const campaignTables = pgTable("campaign_tables", {
-  campaignId: uuid("campaign_id")
-    .primaryKey()
-    .references(() => campaigns.id, { onDelete: "cascade" }),
-  state: jsonb("state").notNull(),
+export const tableStates = pgTable("table_states", {
+  campaignId: uuid("campaign_id").primaryKey(),
+  /** The state's revision: a write never replaces a newer revision. */
   revision: integer("revision").notNull(),
+  state: jsonb("state").notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
-export type CampaignTableRow = typeof campaignTables.$inferSelect;
+export type TableStateRow = typeof tableStates.$inferSelect;

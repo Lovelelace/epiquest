@@ -1,5 +1,5 @@
 import type { PlayerToken } from "@epiquest/schemas";
-import { describeHealth, describePosition, TOKEN_KIND_LABELS } from "../labels";
+import { describeConditions, describeHealth, describePosition, TOKEN_KIND_LABELS } from "../labels";
 
 /** Text alternative to the map for players: a real, navigable table (A11Y-11). */
 export function PlayerTokenTable({ tokens }: { tokens: readonly PlayerToken[] }) {
@@ -18,8 +18,11 @@ export function PlayerTokenTable({ tokens }: { tokens: readonly PlayerToken[] })
           <th scope="col" className="py-1 pr-4">
             Position
           </th>
-          <th scope="col" className="py-1">
+          <th scope="col" className="py-1 pr-4">
             Health
+          </th>
+          <th scope="col" className="py-1">
+            Conditions
           </th>
         </tr>
       </thead>
@@ -31,7 +34,8 @@ export function PlayerTokenTable({ tokens }: { tokens: readonly PlayerToken[] })
             </th>
             <td className="py-1 pr-4">{TOKEN_KIND_LABELS[token.kind]}</td>
             <td className="py-1 pr-4">{describePosition(token.position)}</td>
-            <td className="py-1">{describeHealth(token.health)}</td>
+            <td className="py-1 pr-4">{describeHealth(token.health)}</td>
+            <td className="py-1">{describeConditions(token.conditions)}</td>
           </tr>
         ))}
       </tbody>

@@ -200,27 +200,10 @@ the view projected by `projectForPlayers` (`table:player-view`), the only functi
 what players see (SEC-09). The contracts are in `@epiquest/schemas` (`src/table.ts`).
 
 GM actions (`table:move-token`, `table:set-fog`, `table:set-token-visibility`,
-`table:set-hit-points`, `table:roll`, `table:create-token`, `table:set-token-owner`,
-`table:set-token-speed`, `table:new-round`) are validated, refused to any connection that is not in
-the GM room, applied by pure functions (`table-actions.ts`), then broadcast: full state to the GM,
-and to each player their own projection, only if what they see has changed (a secret roll or a
-hidden token being moved sends them nothing). Rolls are made by the server.
-
-Tokens and their players:
-
-- The GM creates a token (`table:create-token`: name, kind, cell, maximum HP or none, speed in
-  feet, visibility, owner) and gives it to a player of the game or takes it back
-  (`table:set-token-owner`); anyone else is refused (`OWNER_NOT_A_PLAYER`).
-- Its owner moves it with `table:move-own-token { campaignId, tokenId, position }` when the game
-  allows it (the lobby's "Players move their own token", `PLAYERS_CANNOT_MOVE` otherwise). The
-  shortest way there must not cross a wall nor cut a corner touched by one, and costs 5 ft a cell,
-  diagonals included (5e base rules, `movementCost` in `@epiquest/rules`), from what is left of
-  the token's speed this round (`NOT_ENOUGH_MOVEMENT`). `table:new-round` gives every token (or
-  one, with `tokenId`) its full movement back. The GM's own moves are free.
-- `projectForPlayers(state, viewerId)` always shows a player their own tokens, hidden or in the
-  fog, with exact HP and their movement (`isMine: true`, `movement: { speed, used }`); it never
-  says whose another token is. In the demo, Lyra is Player 1's and Brann Player 2's.
-- A table saved before owners existed reads with no owner, 30 ft and full movement.
+`table:set-hit-points`, `table:roll`) are validated, refused to any connection that is not in the
+GM room, applied by pure functions (`table-actions.ts`), then broadcast: full state to the GM,
+projected view to the players, only if what they see has changed (a secret roll or a hidden token
+being moved sends them nothing). Rolls are made by the server.
 
 `table:roll` receives `{ campaignId, label, expression, visibility }` and rolls the expression
 with the dice engine (`EngineDiceRoller`, `DiceRoller` interface), like `POST /dice/rolls`: the
@@ -234,16 +217,36 @@ public and broadcast to everyone; it is refused to a connection that has not joi
 campaign's table or whose user is no longer a member. Each roll carries its author
 (`author: { id, name }`), whose name is the member's display name.
 
-Who belongs to which game comes from the games feature (`CampaignDirectory` over
-`CampaignsService.memberOf`). When a game's members change, the gateway checks the connections
-of its rooms again: a removed player, or a former GM in the GM room, leaves the room and receives
-`table:access-lost { error }`; nothing more is sent to them.
+Players walk the tokens the GM gives them. A token has an owner (`ownerId`, a player of the game
+or `null`), a walking speed in feet (`speed`, 30 by default; a character's from its sheet, a
+monster's from its stat block) and the movement used since it was last given back
+(`movementUsed`, `extraMovement`). The GM gives a token with `table:set-token-owner` (refused with
+`OWNER_NOT_A_PLAYER` for anyone but a player of the game, or with `table:add-tokens`), sets its
+speed with `table:set-token-speed`, grants a Dash with `table:dash` (the token's speed added until
+the next reset) and gives movement back outside combat with `table:new-round` (every token, or one
+with `tokenId`). In combat, a token gets its movement back at the start of its turn.
 
-Each game's table is saved in PostgreSQL (`campaign_tables`, one JSON document per game,
-ADR 0006) after every action, the actions of a table running one after the other. A game nobody
-has played yet starts from a blank map (20 × 15 cells, fog lifted, no token).
+A player walks their token with `table:move-own-token { campaignId, tokenId, position }`, checked
+in this order: the game allows it (lobby setting "players move their own tokens", read with the
+members; always on in the demo) or `PLAYERS_CANNOT_MOVE`; the token is theirs or `NOT_YOUR_TOKEN`;
+in a started combat, a combatant walks on its own turn only (`NOT_YOUR_TURN`); then the shortest
+walk (`movementCost` in `@epiquest/rules`: 5 ft a cell, diagonals included, no wall, closed door or
+cut corner crossed) must fit in the movement left (`NOT_ENOUGH_MOVEMENT`, or `BLOCKED_BY_WALL` when
+no walk gets there). The GM's own moves (`table:move-token`) stay free.
 
-The demo game stays as before, without an account: the demo directory knows the campaign
-`5e0c4a3b-2d1f-4e6a-9b8c-7d6e5f4a3b2c`, its GM `demo-gm` ("GM") and two players `demo-player-1`
-and `demo-player-2`, sent by the client in `auth: { userId }`. These names are accepted at the
-demo table only, and its state stays in memory (back to the demo map on every restart).
+Each player gets their own projection (`projectForPlayers(state, viewerId)`): the tokens the GM gave
+them are always shown to them, hidden or in the fog, with exact hit points and
+`movement: { speed, left }`; every other token says `isMine: false` and `movement: null`, so nobody
+learns whose another token is. A player who owns no token gets the view shared by the room.
+
+Who belongs to which game comes from the games feature: `CampaignDirectory` reads a game's members
+(`CampaignsService.tableMembersOf`) when a connection joins its table and whenever they change,
+so that every action still checks roles synchronously. When a game's members change, the gateway
+checks the connections of its rooms again: a removed player, or a former GM in the GM room, leaves
+the room and receives `table:access-lost { error }`; nothing more is sent to them. A `table:join`
+sent together with the handshake waits for the session to be read.
+
+The demo game stays open without an account: the demo directory (`DemoCampaignMembership`) knows
+the campaign `5e0c4a3b-2d1f-4e6a-9b8c-7d6e5f4a3b2c`, its GM `demo-gm` ("GM") and two players
+`demo-player-1` and `demo-player-2` ("Player 1", "Player 2"), sent by the client in
+`auth: { userId }`. These names are accepted at the demo table only.

@@ -3,21 +3,21 @@ import type { CampaignId } from "@epiquest/schemas";
 /** A user's role in a campaign. */
 export type CampaignRole = "gm" | "player";
 
-/** A member of a campaign as the table needs them: role, and name for the roll log. */
-export interface TableMember {
-  role: CampaignRole;
-  name: string;
-}
-
 /**
- * Who belongs to a campaign, asked by the table (ARCH-14). The table never reads the games
- * feature's tables: it asks this interface, answered by `CampaignDirectory`.
+ * Who belongs to a campaign, asked by the table (ARCH-14): it never reads the games feature's
+ * tables. `roleOf` and `nameOf` answer at once, so that every table action stays synchronous;
+ * `load` reads a campaign's members first, when a connection joins its table and whenever its
+ * members change.
  */
 export interface CampaignMembership {
-  /** The user's role and name in the campaign, or `null` if they are not a member. */
-  memberOf(userId: string, campaignId: CampaignId): Promise<TableMember | null>;
-  /** Whether the game lets players move their own tokens (a lobby setting). */
-  playersMoveTokens(campaignId: CampaignId): Promise<boolean>;
+  /** Reads (again) the campaign's members. */
+  load(campaignId: CampaignId): Promise<void>;
+  /** The user's role in the campaign, or `null` if they are not a member. */
+  roleOf(userId: string, campaignId: CampaignId): CampaignRole | null;
+  /** The user's display name in the campaign (roll log), or `null`. */
+  nameOf(userId: string, campaignId: CampaignId): string | null;
+  /** Whether the game lets players move the tokens the GM gives them (a lobby setting). */
+  playersMoveTokens(campaignId: CampaignId): boolean;
 }
 
 export const CAMPAIGN_MEMBERSHIP = Symbol("CAMPAIGN_MEMBERSHIP");
@@ -48,13 +48,21 @@ export class DemoCampaignMembership implements CampaignMembership {
     ],
   ]);
 
-  memberOf(userId: string, campaignId: CampaignId): Promise<TableMember | null> {
-    return Promise.resolve(this.members.get(membershipKey(userId, campaignId)) ?? null);
+  load(): Promise<void> {
+    return Promise.resolve();
+  }
+
+  roleOf(userId: string, campaignId: CampaignId): CampaignRole | null {
+    return this.members.get(membershipKey(userId, campaignId))?.role ?? null;
+  }
+
+  nameOf(userId: string, campaignId: CampaignId): string | null {
+    return this.members.get(membershipKey(userId, campaignId))?.name ?? null;
   }
 
   /** The demo lets its players move Lyra and Brann. */
-  playersMoveTokens(campaignId: CampaignId): Promise<boolean> {
-    return Promise.resolve(campaignId === DEMO_CAMPAIGN_ID);
+  playersMoveTokens(campaignId: CampaignId): boolean {
+    return campaignId === DEMO_CAMPAIGN_ID;
   }
 }
 
@@ -64,31 +72,60 @@ function membershipKey(userId: string, campaignId: CampaignId): string {
 
 /** How the games feature answers (its exported `CampaignsService`, ARCH-14). */
 export interface CampaignMembersSource {
-  memberOf(
-    userId: string,
+  tableMembersOf(
     campaignId: string,
-  ): Promise<{ role: CampaignRole; displayName: string } | null>;
+  ): Promise<{ userId: string; role: CampaignRole; displayName: string }[]>;
   tableSettingsOf(campaignId: string): Promise<{ playersMoveTokens: boolean } | null>;
 }
 
 /**
  * The table's directory: the demo campaign from memory, every other campaign from the games
- * feature, with the members' display names.
+ * feature, kept per campaign until it is loaded again.
  */
 export class CampaignDirectory implements CampaignMembership {
+  private readonly campaigns = new Map<
+    CampaignId,
+    Map<string, { role: CampaignRole; name: string }>
+  >();
+  private readonly settings = new Map<CampaignId, { playersMoveTokens: boolean }>();
+  /** Number of the last read started, and of the last read kept, for each campaign. */
+  private readSequence = 0;
+  private readonly keptRead = new Map<CampaignId, number>();
+
   constructor(
     private readonly games: CampaignMembersSource,
     private readonly demo: CampaignMembership = new DemoCampaignMembership(),
   ) {}
 
-  async memberOf(userId: string, campaignId: CampaignId): Promise<TableMember | null> {
-    if (campaignId === DEMO_CAMPAIGN_ID) return this.demo.memberOf(userId, campaignId);
-    const member = await this.games.memberOf(userId, campaignId);
-    return member ? { role: member.role, name: member.displayName } : null;
+  async load(campaignId: CampaignId): Promise<void> {
+    if (campaignId === DEMO_CAMPAIGN_ID) return;
+    const read = ++this.readSequence;
+    const [members, settings] = await Promise.all([
+      this.games.tableMembersOf(campaignId),
+      this.games.tableSettingsOf(campaignId),
+    ]);
+    // A slower read started earlier must never put back a member removed since.
+    if (read < (this.keptRead.get(campaignId) ?? 0)) return;
+    this.keptRead.set(campaignId, read);
+    this.campaigns.set(
+      campaignId,
+      new Map(members.map((m) => [m.userId, { role: m.role, name: m.displayName }])),
+    );
+    this.settings.set(campaignId, { playersMoveTokens: settings?.playersMoveTokens ?? false });
   }
 
-  async playersMoveTokens(campaignId: CampaignId): Promise<boolean> {
+  roleOf(userId: string, campaignId: CampaignId): CampaignRole | null {
+    if (campaignId === DEMO_CAMPAIGN_ID) return this.demo.roleOf(userId, campaignId);
+    return this.campaigns.get(campaignId)?.get(userId)?.role ?? null;
+  }
+
+  nameOf(userId: string, campaignId: CampaignId): string | null {
+    if (campaignId === DEMO_CAMPAIGN_ID) return this.demo.nameOf(userId, campaignId);
+    return this.campaigns.get(campaignId)?.get(userId)?.name ?? null;
+  }
+
+  playersMoveTokens(campaignId: CampaignId): boolean {
     if (campaignId === DEMO_CAMPAIGN_ID) return this.demo.playersMoveTokens(campaignId);
-    return (await this.games.tableSettingsOf(campaignId))?.playersMoveTokens ?? false;
+    return this.settings.get(campaignId)?.playersMoveTokens ?? false;
   }
 }

@@ -1,18 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { movementCost, reachableCells } from "./movement.js";
-import { wallOnSide } from "./walls.js";
+import { wallOnSide, type Wall } from "./walls.js";
 
 const size = { columns: 10, rows: 10 };
 const at = (column: number, row: number) => ({ column, row });
 
 describe("movementCost", () => {
-  it("counts every step as one cell, diagonals included (5e)", () => {
+  it("counts every step as one cell, diagonals included (SRD grid)", () => {
     expect(movementCost([], size, at(0, 0), at(3, 3), 6)).toBe(3);
     expect(movementCost([], size, at(0, 0), at(4, 1), 6)).toBe(4);
     expect(movementCost([], size, at(2, 2), at(2, 2), 0)).toBe(0);
   });
 
-  it("refuses a move longer than the allowance", () => {
+  it("refuses a walk longer than the allowance", () => {
     expect(movementCost([], size, at(0, 0), at(7, 0), 6)).toBeNull();
     expect(movementCost([], size, at(0, 0), at(6, 0), 6)).toBe(6);
   });
@@ -31,13 +31,16 @@ describe("movementCost", () => {
     expect(movementCost(walls, size, at(0, 0), at(1, 1), 6)).toBe(2);
   });
 
+  it("walks through an open door, not a closed one", () => {
+    const door = (isOpen: boolean): Wall => ({ ...wallOnSide(at(0, 0), "east"), door: { isOpen } });
+    expect(movementCost([door(true)], size, at(0, 0), at(1, 0), 1)).toBe(1);
+    expect(movementCost([door(false)], size, at(0, 0), at(1, 0), 1)).toBeNull();
+  });
+
   it("finds nothing behind a closed room", () => {
-    const room = [
-      wallOnSide(at(5, 5), "north"),
-      wallOnSide(at(5, 5), "south"),
-      wallOnSide(at(5, 5), "east"),
-      wallOnSide(at(5, 5), "west"),
-    ];
+    const room = (["north", "south", "east", "west"] as const).map((side) =>
+      wallOnSide(at(5, 5), side),
+    );
     expect(movementCost(room, size, at(0, 0), at(5, 5), 20)).toBeNull();
   });
 });

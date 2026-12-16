@@ -1,12 +1,15 @@
 import { cellsAlongWall } from "@epiquest/rules";
+import { movementLeft } from "./table-actions.js";
 import type {
   GridPosition,
   HealthStatus,
   HitPoints,
+  PlayerCombat,
   PlayerRoll,
   PlayerTableView,
   PlayerToken,
   PlayerTokenHealth,
+  TableCombat,
   TableRoll,
   TableState,
   TableToken,
@@ -24,17 +27,21 @@ const BLOODIED_RATIO = 0.5;
  * - tokens marked as hidden;
  * - creatures and objects placed on an unrevealed cell (player characters stay visible: the
  *   party knows where it is);
- * - GM notes, and creatures' exact HP (replaced by an approximate status);
- * - the GM's secret rolls;
+ * - GM notes, Armor Class, attacks and sheet links, and creatures' exact HP (replaced by an approximate status);
+ * - the GM's secret rolls, the whispers to the GM, the hidden areas of effect and the journal
+ *   entries not shared;
+ * - combatants whose token players cannot see, and whose turn it is while such a combatant acts;
  * - walls with neither of their two cells revealed: the layout of an area in the fog does not
  *   leak (ADR 0004).
  *
- * `viewerId` is the player who will see it: their own tokens (given by the GM) are always shown
- * to them, hidden or in the fog, with their exact HP and their movement left. Nobody else's
- * ownership is ever sent: other tokens only say `isMine: false`.
+ * `viewerId` is the player who will see it: the tokens the GM gave them are always shown to them,
+ * hidden or in the fog, with their exact HP and their movement left. Nobody learns whose another
+ * token is: every other token only says `isMine: false`.
  */
 export function projectForPlayers(state: TableState, viewerId?: string): PlayerTableView {
   const revealed = new Set(state.revealedCells.map(cellKey));
+  const isSeen = (token: TableToken) =>
+    isOwnedBy(token, viewerId) || isTokenVisibleToPlayers(token, revealed);
   return {
     campaignId: state.campaignId,
     revision: state.revision,
@@ -45,10 +52,51 @@ export function projectForPlayers(state: TableState, viewerId?: string): PlayerT
       walls: state.map.walls.filter((wall) => isWallSeen(wall, revealed)).map(copyWall),
     },
     tokens: state.tokens
-      .filter((token) => isOwnedBy(token, viewerId) || isTokenVisibleToPlayers(token, revealed))
+      .filter(isSeen)
       .map((token) => projectToken(token, isOwnedBy(token, viewerId))),
     revealedCells: state.revealedCells.map(copyPosition),
     rolls: state.rolls.filter((roll) => roll.visibility === "public").map(projectRoll),
+    handouts: state.handouts
+      .filter((handout) => handout.isShared)
+      .map((handout) => ({ id: handout.id, title: handout.title, body: handout.body })),
+    templates: state.templates
+      .filter((template) => template.isVisibleToPlayers)
+      .map((template) => ({
+        id: template.id,
+        label: template.label,
+        shape: template.shape,
+        origin: { ...template.origin },
+        toward: { ...template.toward },
+        size: template.size,
+      })),
+    chat: state.chat
+      .filter((message) => message.to === "everyone")
+      .map((message) => ({
+        id: message.id,
+        author: { ...message.author },
+        speaker: message.speaker,
+        text: message.text,
+        sentAt: message.sentAt,
+      })),
+    combat: state.combat === null ? null : projectCombat(state, state.combat, isSeen),
+  };
+}
+
+function projectCombat(
+  state: TableState,
+  combat: TableCombat,
+  isSeen: (token: TableToken) => boolean,
+): PlayerCombat {
+  const seen = new Set(state.tokens.filter(isSeen).map((token) => token.id));
+  return {
+    round: combat.round,
+    currentTokenId:
+      combat.currentTokenId !== null && seen.has(combat.currentTokenId)
+        ? combat.currentTokenId
+        : null,
+    combatants: combat.combatants
+      .filter((combatant) => seen.has(combatant.tokenId))
+      .map((combatant) => ({ tokenId: combatant.tokenId, initiative: combatant.initiative })),
   };
 }
 
@@ -73,6 +121,7 @@ function copyWall(wall: Wall): Wall {
   return { orientation: wall.orientation, column: wall.column, row: wall.row };
 }
 
+/** Whether the GM gave the token to the viewer. */
 function isOwnedBy(token: TableToken, viewerId: string | undefined): boolean {
   return viewerId !== undefined && token.ownerId === viewerId;
 }
@@ -84,8 +133,9 @@ function projectToken(token: TableToken, isMine: boolean): PlayerToken {
     kind: token.kind,
     position: copyPosition(token.position),
     health: projectHealth(token, isMine),
+    conditions: [...token.conditions],
     isMine,
-    movement: isMine ? { speed: token.speed, used: token.movementUsed } : null,
+    movement: isMine ? { speed: token.speed, left: movementLeft(token) } : null,
   };
 }
 

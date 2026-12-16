@@ -21,9 +21,18 @@ const goblin = {
   isVisibleToPlayers: true,
   hitPoints: { current: 4, maximum: 7 },
   gmNotes: "Flees at 2 HP",
+  monster: "goblin",
+  initiativeBonus: 2,
+  characterId: null,
+  armorClass: 15,
+  attacks: [{ name: "Scimitar", attackBonus: 4, damage: "1d6 + 2", damageType: "slashing" }],
+  saves: { str: -1, dex: 2, con: 0, int: 0, wis: -1, cha: -1 },
+  conditions: ["prone"],
+  conditionRounds: [],
   ownerId: null,
   speed: 30,
   movementUsed: 0,
+  extraMovement: 0,
 };
 
 const state = {
@@ -33,6 +42,10 @@ const state = {
   tokens: [goblin],
   revealedCells: [{ column: 2, row: 3 }],
   rolls: [],
+  combat: null,
+  chat: [],
+  templates: [],
+  handouts: [],
 };
 
 describe("tableTokenSchema", () => {
@@ -40,6 +53,40 @@ describe("tableTokenSchema", () => {
     const withoutVisibility: Record<string, unknown> = { ...goblin };
     delete withoutVisibility.isVisibleToPlayers;
     expect(tableTokenSchema.parse(withoutVisibility).isVisibleToPlayers).toBe(false);
+  });
+
+  it("gives no monster and no initiative bonus to a token saved before they existed", () => {
+    const older: Record<string, unknown> = { ...goblin };
+    delete older.monster;
+    delete older.initiativeBonus;
+    delete older.characterId;
+    delete older.armorClass;
+    delete older.attacks;
+    delete older.saves;
+    expect(tableTokenSchema.parse(older)).toMatchObject({
+      monster: null,
+      initiativeBonus: 0,
+      characterId: null,
+      armorClass: null,
+      attacks: [],
+      saves: null,
+    });
+  });
+
+  it("reads a token saved before owners and speeds existed: the GM's, 30 ft, full movement", () => {
+    const older: Record<string, unknown> = { ...goblin };
+    for (const field of ["ownerId", "speed", "movementUsed", "extraMovement"]) delete older[field];
+    expect(tableTokenSchema.parse(older)).toMatchObject({
+      ownerId: null,
+      speed: 30,
+      movementUsed: 0,
+      extraMovement: 0,
+    });
+  });
+
+  it("only accepts speeds in steps of 5 ft", () => {
+    expect(tableTokenSchema.safeParse({ ...goblin, speed: 25 }).success).toBe(true);
+    expect(tableTokenSchema.safeParse({ ...goblin, speed: 32 }).success).toBe(false);
   });
 
   it("rejects current HP above the maximum", () => {
@@ -53,24 +100,26 @@ describe("tableStateSchema", () => {
     expect(tableStateSchema.parse(state)).toEqual(state);
   });
 
-  it("reads a token saved before owners and speeds existed", () => {
-    const { ownerId, speed, movementUsed, ...old } = goblin;
-    expect([ownerId, speed, movementUsed]).toEqual([null, 30, 0]);
-    expect(tableTokenSchema.parse(old)).toMatchObject({
-      ownerId: null,
-      speed: 30,
-      movementUsed: 0,
-    });
-  });
-
-  it("only accepts speeds in steps of 5 ft", () => {
-    expect(tableTokenSchema.safeParse({ ...goblin, speed: 25 }).success).toBe(true);
-    expect(tableTokenSchema.safeParse({ ...goblin, speed: 32 }).success).toBe(false);
-  });
-
   it("gives an empty wall list to a state saved before walls existed", () => {
     const withoutWalls = { ...state, map: { name: "Clearing", columns: 10, rows: 8 } };
     expect(tableStateSchema.parse(withoutWalls).map.walls).toEqual([]);
+  });
+
+  it("gives no combat to a state saved before combats existed", () => {
+    const withoutCombat: Record<string, unknown> = { ...state };
+    delete withoutCombat.combat;
+    expect(tableStateSchema.parse(withoutCombat).combat).toBeNull();
+  });
+
+  it("accepts a combat and rejects an initiative out of bounds", () => {
+    const combat = {
+      round: 1,
+      currentTokenId: GOBLIN_ID,
+      combatants: [{ tokenId: GOBLIN_ID, initiative: 14 }],
+    };
+    expect(tableStateSchema.parse({ ...state, combat }).combat).toEqual(combat);
+    const tooHigh = { ...combat, combatants: [{ tokenId: GOBLIN_ID, initiative: 101 }] };
+    expect(tableStateSchema.safeParse({ ...state, combat: tooHigh }).success).toBe(false);
   });
 
   it("rejects a wall with an unknown field", () => {
@@ -102,16 +151,38 @@ describe("playerTableViewSchema", () => {
         kind: "creature",
         position: { column: 2, row: 3 },
         health: { type: "approximate", status: "wounded" },
+        conditions: [],
         isMine: false,
         movement: null,
       },
     ],
     revealedCells: state.revealedCells,
     rolls: [],
+    combat: null,
+    chat: [],
+    templates: [],
+    handouts: [],
   };
 
   it("accepts a valid player view", () => {
     expect(playerTableViewSchema.parse(view)).toEqual(view);
+  });
+
+  it("rejects a chat message carrying its recipient", () => {
+    const leaked = {
+      ...view,
+      chat: [
+        {
+          id: "0d1e2f3a-4b5c-4d6e-8f70-81a2b3c4d5ee",
+          author: { id: "p1", name: "Player 1" },
+          speaker: null,
+          text: "Psst",
+          to: "gm",
+          sentAt: "2026-12-15T10:00:00.000Z",
+        },
+      ],
+    };
+    expect(playerTableViewSchema.safeParse(leaked).success).toBe(false);
   });
 
   it("rejects a token carrying GM notes", () => {

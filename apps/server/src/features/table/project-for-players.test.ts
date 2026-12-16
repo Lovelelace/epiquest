@@ -1,6 +1,7 @@
 import { playerTableViewSchema, tableStateSchema, type TableState } from "@epiquest/schemas";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { createDemoTableState } from "./demo-table.js";
 import { healthStatusOf, projectForPlayers } from "./project-for-players.js";
 
 const state: TableState = tableStateSchema.parse(
@@ -100,5 +101,32 @@ describe("healthStatusOf", () => {
     [{ current: 0, maximum: 10 }, "down"],
   ] as const)("classifies %o as %s", (hitPoints, expected) => {
     expect(healthStatusOf(hitPoints)).toBe(expected);
+  });
+});
+
+describe("projectForPlayers: combat", () => {
+  it("only shows combatants players can see, and hides whose turn it is while one of them acts", () => {
+    const demo = createDemoTableState();
+    const boss = demo.tokens.find((token) => token.name === "Goblin Boss")!;
+    const lyra = demo.tokens.find((token) => token.name === "Lyra")!;
+    const state = {
+      ...demo,
+      combat: {
+        round: 1,
+        currentTokenId: boss.id,
+        combatants: [
+          { tokenId: boss.id, initiative: 18 },
+          { tokenId: lyra.id, initiative: 11 },
+        ],
+      },
+    };
+    const view = projectForPlayers(state);
+    expect(view.combat).toEqual({
+      round: 1,
+      currentTokenId: null,
+      combatants: [{ tokenId: lyra.id, initiative: 11 }],
+    });
+    expect(JSON.stringify(view)).not.toContain(boss.id);
+    expect(playerTableViewSchema.parse(view)).toEqual(view);
   });
 });

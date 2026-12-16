@@ -11,6 +11,15 @@ import { joinGame, previewInvitation } from "../api";
 import { gamesPaths, signInThenBack, signUpThenBack } from "../paths";
 import { JoinWithCodeForm } from "./JoinWithCodeForm";
 
+/** The code from the address; a broken escape (`K7QM%2`) is left as is and shows not-found. */
+function decodeCode(rawCode: string): string {
+  try {
+    return decodeURIComponent(rawCode);
+  } catch {
+    return rawCode;
+  }
+}
+
 type View =
   | { status: "loading" }
   | { status: "ready"; preview: InvitationPreview }
@@ -39,7 +48,7 @@ function viewOfError(error: unknown): View {
 export function JoinInvitation({ code: rawCode }: { code: string }): React.JSX.Element {
   const router = useRouter();
   const { state } = useAccount();
-  const code = normalizeInviteCode(decodeURIComponent(rawCode));
+  const code = normalizeInviteCode(decodeCode(rawCode));
   const [view, setView] = useState<View>({ status: "loading" });
   const [joinError, setJoinError] = useState<string>();
   const [isJoining, setIsJoining] = useState(false);
@@ -91,7 +100,7 @@ export function JoinInvitation({ code: rawCode }: { code: string }): React.JSX.E
   }
 
   const here = gamesPaths.join(code ?? rawCode);
-  const shownCode = code ? formatInviteCode(code) : decodeURIComponent(rawCode);
+  const shownCode = code ? formatInviteCode(code) : decodeCode(rawCode);
 
   return (
     <TavernPage width="narrow">

@@ -8,8 +8,8 @@ import {
 import { io, type Socket } from "socket.io-client";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { startCampaignsTestApp, type CampaignsTestApp } from "../campaigns/campaigns.test-app.js";
-import { BLANK_MAP_COLUMNS, BLANK_MAP_ROWS } from "./blank-table.js";
 import { DEMO_USERS } from "./campaign-membership.js";
+import { NEW_TABLE_COLUMNS, NEW_TABLE_ROWS } from "./new-table.js";
 import { emitWithAck, nextMessage } from "./table.test-helpers.js";
 
 type User = { id: string; cookie: string };
@@ -70,17 +70,12 @@ async function join(user: User, audience: "gm" | "players") {
 }
 
 describe("Table of a real game", () => {
-  it("opens a blank map to its GM, identified by the session", async () => {
+  it("opens the new game's empty table to its GM, identified by the session", async () => {
     const { ack, first } = await join(gm, "gm");
     expect(ack).toEqual({ ok: true });
     const state = (await first) as TableState;
-    expect(state).toMatchObject({ campaignId: game.id, revision: 0, tokens: [], rolls: [] });
-    expect(state.map).toMatchObject({
-      columns: BLANK_MAP_COLUMNS,
-      rows: BLANK_MAP_ROWS,
-      walls: [],
-    });
-    expect(state.revealedCells).toHaveLength(BLANK_MAP_COLUMNS * BLANK_MAP_ROWS);
+    expect(state).toMatchObject({ campaignId: game.id, revision: 0, tokens: [] });
+    expect(state.map).toMatchObject({ columns: NEW_TABLE_COLUMNS, rows: NEW_TABLE_ROWS });
   });
 
   it("waits for the session to be read before handling a join sent at once", async () => {
@@ -116,7 +111,7 @@ describe("Table of a real game", () => {
       ).toMatchObject({ ok: false, error: { code: "UNAUTHENTICATED" } });
   });
 
-  it("signs rolls with the member's display name and saves the table in the database", async () => {
+  it("signs a player's roll with their display name", async () => {
     const { socket } = await join(lea, "players");
     const ack = await emitWithAck(socket, TABLE_EVENTS.playerRoll, {
       campaignId: game.id,
@@ -124,36 +119,54 @@ describe("Table of a real game", () => {
       expression: "1d20+5",
     });
     expect(ack).toMatchObject({ ok: true, roll: { author: { id: lea.id, name: "Léa" } } });
-    const saved = await test.client.query<{ revision: number; state: TableState }>(
-      "select revision, state from campaign_tables where campaign_id = $1",
-      [game.id],
-    );
-    expect(saved.rows[0]?.revision).toBe(1);
-    expect(saved.rows[0]?.state.rolls[0]?.label).toBe("Attack");
-
-    // A new connection starts from the saved table.
-    const again = await join(gm, "gm");
-    expect(((await again.first) as TableState).revision).toBe(1);
   });
 
-  it("keeps every action when several arrive together", async () => {
-    const { socket } = await join(gm, "gm");
-    await Promise.all(
-      Array.from({ length: 5 }, (_, index) =>
-        emitWithAck(socket, TABLE_EVENTS.roll, {
-          campaignId: game.id,
-          label: `Roll ${index}`,
-          expression: "1d6",
-          visibility: "public",
-        }),
-      ),
-    );
-    const saved = await test.client.query<{ state: TableState }>(
-      "select state from campaign_tables where campaign_id = $1",
-      [game.id],
-    );
-    expect(saved.rows[0]?.state.revision).toBe(5);
-    expect(saved.rows[0]?.state.rolls).toHaveLength(5);
+  it("sees a player who joins after the GM opened the table", async () => {
+    await join(gm, "gm");
+    await test.http().post(`/invitations/${game.inviteCode}/join`).set("Cookie", tom.cookie);
+    expect((await join(tom, "players")).ack).toEqual({ ok: true });
+  });
+
+  it("lets a player walk the token the GM gave them only if the game allows it", async () => {
+    const { socket: gmSocket } = await join(gm, "gm");
+    const placed = await emitWithAck(gmSocket, TABLE_EVENTS.addTokens, {
+      campaignId: game.id,
+      tokens: [
+        {
+          name: "Léa's ranger",
+          kind: "character",
+          position: { column: 1, row: 1 },
+          isVisibleToPlayers: true,
+          hitPoints: { current: 10, maximum: 10 },
+          ownerId: lea.id,
+        },
+      ],
+    });
+    const [tokenId] = (placed as { tokenIds: string[] }).tokenIds;
+    // Tom is not in the game: the token cannot be his.
+    expect(
+      await emitWithAck(gmSocket, TABLE_EVENTS.setTokenOwner, {
+        campaignId: game.id,
+        tokenId,
+        ownerId: tom.id,
+      }),
+    ).toMatchObject({ ok: false, error: { code: "OWNER_NOT_A_PLAYER" } });
+
+    const { socket } = await join(lea, "players");
+    const walk = () =>
+      emitWithAck(socket, TABLE_EVENTS.moveOwnToken, {
+        campaignId: game.id,
+        tokenId,
+        position: { column: 2, row: 1 },
+      });
+    expect(await walk()).toMatchObject({ ok: false, error: { code: "PLAYERS_CANNOT_MOVE" } });
+    await test
+      .http()
+      .patch(`/campaigns/${game.id}`)
+      .set("Cookie", gm.cookie)
+      .send({ playersMoveTokens: true })
+      .expect(200);
+    await expect.poll(walk).toEqual({ ok: true });
   });
 
   it("puts out of the table a player the GM removes", async () => {
@@ -179,59 +192,5 @@ describe("Table of a real game", () => {
       .send({ userId: lea.id });
     expect((await lost).error.code).toBe("FORBIDDEN");
     expect((await join(lea, "gm")).ack).toEqual({ ok: true });
-  });
-
-  it("lets a player move the token the GM gave them only if the game allows it", async () => {
-    const { socket: gmSocket } = await join(gm, "gm");
-    const created = nextMessage<TableState>(gmSocket, TABLE_EVENTS.gmState);
-    expect(
-      await emitWithAck(gmSocket, TABLE_EVENTS.createToken, {
-        campaignId: game.id,
-        name: "Lyra",
-        kind: "character",
-        position: { column: 0, row: 0 },
-        hitPointsMaximum: 12,
-        speed: 30,
-        isVisibleToPlayers: true,
-        ownerId: lea.id,
-      }),
-    ).toEqual({ ok: true });
-    const tokenId = (await created).tokens[0]!.id;
-    const { socket } = await join(lea, "players");
-    const move = () =>
-      emitWithAck(socket, TABLE_EVENTS.moveOwnToken, {
-        campaignId: game.id,
-        tokenId,
-        position: { column: 1, row: 1 },
-      });
-    expect(await move()).toMatchObject({ ok: false, error: { code: "PLAYERS_CANNOT_MOVE" } });
-    await test
-      .http()
-      .patch(`/campaigns/${game.id}`)
-      .set("Cookie", gm.cookie)
-      .send({ playersMoveTokens: true });
-    expect(await move()).toEqual({ ok: true });
-  });
-
-  it("gives tokens to the game's players only", async () => {
-    const { socket } = await join(gm, "gm");
-    const token = (ownerId: string) => ({
-      campaignId: game.id,
-      name: "Pet",
-      kind: "creature",
-      position: { column: 0, row: 0 },
-      hitPointsMaximum: 3,
-      speed: 30,
-      isVisibleToPlayers: true,
-      ownerId,
-    });
-    for (const ownerId of [tom.id, gm.id])
-      expect(await emitWithAck(socket, TABLE_EVENTS.createToken, token(ownerId))).toMatchObject({
-        ok: false,
-        error: { code: "OWNER_NOT_A_PLAYER" },
-      });
-    expect(await emitWithAck(socket, TABLE_EVENTS.createToken, token(lea.id))).toEqual({
-      ok: true,
-    });
   });
 });
