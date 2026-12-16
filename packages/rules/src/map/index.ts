@@ -1,3 +1,4 @@
+export { hasLineOfSight, visibleCells } from "./line-of-sight.js";
 export {
   blockingWallKeys,
   CELL_SIDES,
