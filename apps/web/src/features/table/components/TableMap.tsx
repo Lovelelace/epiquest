@@ -70,7 +70,7 @@ export function TableMap({
   onCellActivate,
   onTokenDrop,
 }: {
-  map: TableMapData;
+  map: Pick<TableMapData, "name" | "columns" | "rows" | "walls">;
   revealedCells: readonly GridPosition[];
   tokens: readonly MapToken[];
   fog: "opaque" | "translucent";

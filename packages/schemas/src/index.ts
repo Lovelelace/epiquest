@@ -137,4 +137,5 @@ export type {
   RuleViolation,
   WizardStep,
 } from "./characters.js";
+export * from "./maps.js";
 export * from "./table.js";

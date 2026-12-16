@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   joinTableMessageSchema,
+  loadMapMessageSchema,
   playerTableViewSchema,
   rollMessageSchema,
   setDoorMessageSchema,
+  setFogModeMessageSchema,
   setFogMessageSchema,
   setWallsMessageSchema,
   tableAckSchema,
@@ -35,9 +37,17 @@ const goblin = {
 const state = {
   campaignId: CAMPAIGN_ID,
   revision: 0,
-  map: { name: "Clearing", columns: 10, rows: 8, walls: [] },
+  map: {
+    name: "Clearing",
+    columns: 10,
+    rows: 8,
+    walls: [],
+    sourceMapId: null,
+    backgroundImageId: null,
+  },
   tokens: [goblin],
   revealedCells: [{ column: 2, row: 3 }],
+  fogMode: "manual",
   rolls: [],
   combat: null,
   chat: [],
@@ -86,6 +96,17 @@ describe("tableStateSchema", () => {
     expect(tableStateSchema.parse(withoutWalls).map.walls).toEqual([]);
   });
 
+  it("gives a state saved before the map library a hand-drawn map and manual fog", () => {
+    const older: Record<string, unknown> = {
+      ...state,
+      map: { name: "Clearing", columns: 10, rows: 8, walls: [] },
+    };
+    delete older.fogMode;
+    const parsed = tableStateSchema.parse(older);
+    expect(parsed.map).toMatchObject({ sourceMapId: null, backgroundImageId: null });
+    expect(parsed.fogMode).toBe("manual");
+  });
+
   it("gives no combat to a state saved before combats existed", () => {
     const withoutCombat: Record<string, unknown> = { ...state };
     delete withoutCombat.combat;
@@ -132,7 +153,7 @@ describe("playerTableViewSchema", () => {
   const view = {
     campaignId: CAMPAIGN_ID,
     revision: 0,
-    map: state.map,
+    map: { name: "Clearing", columns: 10, rows: 8, walls: [], background: null },
     tokens: [
       {
         id: GOBLIN_ID,
@@ -153,6 +174,19 @@ describe("playerTableViewSchema", () => {
 
   it("accepts a valid player view", () => {
     expect(playerTableViewSchema.parse(view)).toEqual(view);
+  });
+
+  it("accepts a masked background and rejects the GM's image id", () => {
+    const background = { version: "0123456789abcdef" };
+    const withBackground = { ...view, map: { ...view.map, background } };
+    expect(playerTableViewSchema.parse(withBackground).map.background).toEqual(background);
+    const leaked = {
+      ...withBackground,
+      map: { ...withBackground.map, backgroundImageId: GOBLIN_ID },
+    };
+    expect(playerTableViewSchema.safeParse(leaked).success).toBe(false);
+    const badVersion = { ...view, map: { ...view.map, background: { version: "../x" } } };
+    expect(playerTableViewSchema.safeParse(badVersion).success).toBe(false);
   });
 
   it("rejects a chat message carrying its recipient", () => {
@@ -246,6 +280,22 @@ describe("client → server messages", () => {
     expect(setDoorMessageSchema.parse(message)).toEqual(message);
     const withDoor = { ...message, edge: { ...message.edge, door: { isOpen: true } } };
     expect(setDoorMessageSchema.safeParse(withDoor).success).toBe(false);
+  });
+
+  it("accepts both fog modes and rejects any other", () => {
+    expect(setFogModeMessageSchema.parse({ campaignId: CAMPAIGN_ID, mode: "automatic" })).toEqual({
+      campaignId: CAMPAIGN_ID,
+      mode: "automatic",
+    });
+    expect(
+      setFogModeMessageSchema.safeParse({ campaignId: CAMPAIGN_ID, mode: "auto" }).success,
+    ).toBe(false);
+  });
+
+  it("accepts placing a library map by its id only", () => {
+    const message = { campaignId: CAMPAIGN_ID, mapId: GOBLIN_ID };
+    expect(loadMapMessageSchema.parse(message)).toEqual(message);
+    expect(loadMapMessageSchema.safeParse({ ...message, mapId: "ruins" }).success).toBe(false);
   });
 
   it("rejects a roll that sends a client-computed result", () => {

@@ -12,6 +12,7 @@ const MESSAGES: Record<TableErrorCode, string> = {
   BLOCKED_BY_WALL: "A wall blocks this move.",
   WALL_ON_MAP_EDGE: "A wall must separate two cells of the map: its edge is already closed.",
   DOOR_NOT_FOUND: "There is no door on this edge.",
+  MAP_NOT_FOUND: "This map does not exist in the campaign.",
   NO_HIT_POINTS: "This token has no hit points.",
   HIT_POINTS_ABOVE_MAXIMUM: "Hit points cannot exceed the token's maximum.",
   INVALID_DICE_NOTATION: "This dice expression is not valid.",

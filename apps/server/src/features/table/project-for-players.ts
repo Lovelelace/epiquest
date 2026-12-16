@@ -43,6 +43,7 @@ export function projectForPlayers(state: TableState): PlayerTableView {
       columns: state.map.columns,
       rows: state.map.rows,
       walls: state.map.walls.filter((wall) => isWallSeen(wall, revealed)).map(copyWall),
+      background: null,
     },
     tokens: state.tokens
       .filter((token) => isTokenVisibleToPlayers(token, revealed))
