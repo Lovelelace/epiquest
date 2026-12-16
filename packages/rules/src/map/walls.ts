@@ -23,22 +23,19 @@ export interface WallEdge {
   row: number;
 }
 
-/** A door in a wall: closed, it stops like a wall; open, it stops neither movement nor sight. */
 export interface Door {
   isOpen: boolean;
 }
 
-/** A wall on the map, possibly with a door (ADR 0004). */
 export interface Wall extends WallEdge {
   door?: Door | undefined;
 }
 
-/** True if the wall is an open door: it then stops neither movement nor sight. */
+/** An open door stops neither movement nor sight. */
 export function isOpenDoor(wall: Wall): boolean {
   return wall.door?.isOpen === true;
 }
 
-/** Keys (`wallKey`) of the walls that stop movement and sight: every wall but open doors. */
 export function blockingWallKeys(walls: readonly Wall[]): Set<string> {
   const keys = new Set<string>();
   for (const wall of walls) {
@@ -111,8 +108,7 @@ export function wallBetween(first: GridCell, second: GridCell): WallEdge | null 
  * True if walls prevent moving from `from` to `to` (ADR 0004):
  * - a step to a neighboring cell is blocked by a wall on their shared edge;
  * - a longer move is blocked if there is no path of neighboring cells that crosses no wall.
- * An open door lets the token through. Cells are assumed to be inside the map: bounds checking
- * is the caller's job.
+ * Cells are assumed to be inside the map: bounds checking is the caller's job.
  */
 export function isMoveBlocked(
   walls: readonly Wall[],
@@ -165,7 +161,6 @@ function neighbourOf(cell: GridCell, side: CellSide): GridCell {
   }
 }
 
-/** True if the cell is on the map. */
 export function isInside(cell: GridCell, size: GridSize): boolean {
   return cell.column >= 0 && cell.column < size.columns && cell.row >= 0 && cell.row < size.rows;
 }

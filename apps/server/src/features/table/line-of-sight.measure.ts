@@ -4,11 +4,7 @@ import { visibleCells, type GridCell, type GridSize, type Wall } from "@epiquest
 import { describe, expect, it } from "vitest";
 import { createDemoTableState } from "./demo-table.js";
 
-/*
- * Measurement of the line of sight cost (CODE-25).
- * Parameters (environment variables): LOS_ITERATIONS, LOS_WARMUP.
- * Results and method: docs/measurements/line-of-sight.md.
- */
+// Line of sight cost (CODE-25): docs/measurements/line-of-sight.md.
 const ITERATIONS = Number(process.env.LOS_ITERATIONS ?? 200);
 const WARMUP = Number(process.env.LOS_WARMUP ?? 20);
 const LARGE: GridSize = { columns: 100, rows: 100 };
@@ -32,7 +28,7 @@ function format(summary: Summary): string {
   return `median ${summary.median.toFixed(2)} ms, p95 ${summary.p95.toFixed(2)} ms, max ${summary.max.toFixed(2)} ms`;
 }
 
-/** Times `visibleCells` for every viewer, together: the cost of one fog update for a party. */
+// One run = one fog update for every viewer.
 function measure(walls: readonly Wall[], size: GridSize, viewers: readonly GridCell[]): Summary {
   const samples: number[] = [];
   for (let index = 0; index < WARMUP + ITERATIONS; index++) {
@@ -43,7 +39,7 @@ function measure(walls: readonly Wall[], size: GridSize, viewers: readonly GridC
   return summarize(samples);
 }
 
-/** Dungeon: 10 × 10 rooms, each side with a door in its middle, every other door open. */
+// 10 × 10 rooms, a door in the middle of each side, every other door open.
 function dungeonWalls(): Wall[] {
   const walls: Wall[] = [];
   for (let line = ROOM_SIZE; line < LARGE.columns; line += ROOM_SIZE) {
@@ -57,7 +53,6 @@ function dungeonWalls(): Wall[] {
   return walls;
 }
 
-/** Hall: pillars of one cell (four walls each) scattered with a fixed pseudo-random sequence. */
 function pillarWalls(): Wall[] {
   let seed = 7;
   const next = (max: number) => {

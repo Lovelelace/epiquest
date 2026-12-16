@@ -35,7 +35,6 @@ describe("hasLineOfSight", () => {
     const walls = [1, 2, 3].map((row) => vertical(3, row));
     expect(hasLineOfSight(walls, MAP, cell(0, 2), cell(4, 2))).toBe(false);
     expect(hasLineOfSight(walls, MAP, cell(0, 2), cell(6, 2))).toBe(false);
-    // Over the end of the wall: the segment crosses column 3 on row 0.
     expect(hasLineOfSight(walls, MAP, cell(0, 2), cell(3, 0))).toBe(true);
   });
 
@@ -70,8 +69,7 @@ describe("hasLineOfSight", () => {
     });
 
     it("finds the corner in the middle of a long segment", () => {
-      // From (0, 0) to (3, 1), the segment goes through the corner between columns 1 and 2,
-      // rows 0 and 1.
+      // The segment from (0, 0) to (3, 1) goes through the corner at column 2, row 1.
       const walls = [vertical(2, 0), vertical(2, 1)];
       expect(hasLineOfSight(walls, MAP, cell(0, 0), cell(3, 1))).toBe(false);
       expect(hasLineOfSight([vertical(2, 0)], MAP, cell(0, 0), cell(3, 1))).toBe(true);
@@ -83,8 +81,13 @@ describe("hasLineOfSight", () => {
     expect(() => hasLineOfSight([], MAP, cell(0, 0), cell(0, 9))).toThrow(RangeError);
   });
 
+  it("refuses a cell with a non-integer coordinate instead of seeing through walls", () => {
+    expect(() => hasLineOfSight([vertical(2, 1)], MAP, cell(0.5, 1), cell(4, 1))).toThrow(
+      RangeError,
+    );
+  });
+
   it("gives the same answer in both directions, whatever the walls", () => {
-    // Fixed pseudo-random sequence: the test is reproducible.
     let seed = 42;
     const next = (max: number) => {
       seed = (seed * 1_103_515_245 + 12_345) % 2_147_483_648;
