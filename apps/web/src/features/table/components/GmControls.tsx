@@ -4,6 +4,8 @@ import { CELL_SIDES, isInteriorWall, wallOnSide, type CellSide } from "@epiquest
 import { TABLE_EVENTS, type GridPosition, type TableAck, type TableState } from "@epiquest/schemas";
 import { useId, useState, type FormEvent, type KeyboardEvent } from "react";
 import { CELL_SIDE_LABELS, describePosition } from "../labels";
+import { describeDistance, feetToMetres, metresToFeet } from "../movement";
+import type { TablePlayer } from "../players";
 import { ConditionToggles } from "./ConditionToggles";
 
 export type SendAction = (event: string, payload: unknown) => Promise<TableAck>;
@@ -43,7 +45,16 @@ function Feedback({ text }: { text: string }) {
  * the server validates, applies and broadcasts them (ARCH-12). Everything works from the keyboard
  * (A11Y-05): the arrow keys move the selected token when a move button has focus.
  */
-export function GmTokenControls({ state, send }: { state: TableState; send: SendAction }) {
+export function GmTokenControls({
+  state,
+  send,
+  players = [],
+}: {
+  state: TableState;
+  send: SendAction;
+  /** The game's players, to whom a token can be given. */
+  players?: readonly TablePlayer[];
+}) {
   const ids = useId();
   const [selectedId, setSelectedId] = useState(state.tokens[0]?.id ?? "");
   const { feedback, run } = useGmAction(send, state.campaignId);
@@ -80,7 +91,23 @@ export function GmTokenControls({ state, send }: { state: TableState; send: Send
     );
   }
 
+  function onSpeed(event: FormEvent<HTMLFormElement>): void {
+    event.preventDefault();
+    if (selected === undefined) return;
+    const speed = metresToFeet(Number(new FormData(event.currentTarget).get("speed")));
+    void run(
+      TABLE_EVENTS.setTokenSpeed,
+      { tokenId: selected.id, speed },
+      `${selected.name}'s speed: ${describeDistance(speed)}.`,
+    );
+  }
+
   if (selected === undefined) return <p>No tokens on the map.</p>;
+  const left = Math.max(0, selected.speed + selected.extraMovement - selected.movementUsed);
+  const ownerName = (ownerId: string | null) =>
+    ownerId === null
+      ? "nobody"
+      : (players.find((player) => player.id === ownerId)?.name ?? "a former player");
 
   return (
     <section aria-labelledby={`${ids}-title`} className="space-y-4">
@@ -88,6 +115,19 @@ export function GmTokenControls({ state, send }: { state: TableState; send: Send
         Token controls
       </h2>
       <Feedback text={feedback} />
+
+      <button
+        type="button"
+        className={BUTTON}
+        onClick={() =>
+          void run(TABLE_EVENTS.newRound, {}, "New round: every token has its whole movement back.")
+        }
+      >
+        New round (everyone&apos;s movement back)
+      </button>
+      <p className="text-sm">
+        In combat, each token gets its movement back at the start of its turn.
+      </p>
 
       <div className="flex flex-wrap items-end gap-4">
         <label className="flex flex-col gap-1">
@@ -132,6 +172,97 @@ export function GmTokenControls({ state, send }: { state: TableState; send: Send
         >
           Remove from the map
         </button>
+      </div>
+
+      <div className="flex flex-wrap items-end gap-4">
+        <label className="flex flex-col gap-1">
+          Player
+          <select
+            className={FIELD}
+            value={selected.ownerId ?? ""}
+            onChange={(event) => {
+              const ownerId = event.target.value === "" ? null : event.target.value;
+              void run(
+                TABLE_EVENTS.setTokenOwner,
+                { tokenId: selected.id, ownerId },
+                ownerId === null
+                  ? `${selected.name} is the GM's alone.`
+                  : `${selected.name} given to ${ownerName(ownerId)}.`,
+              );
+            }}
+          >
+            <option value="">Nobody (GM only)</option>
+            {selected.ownerId !== null &&
+            !players.some((player) => player.id === selected.ownerId) ? (
+              <option value={selected.ownerId}>A former player</option>
+            ) : null}
+            {players.map((player) => (
+              <option key={player.id} value={player.id}>
+                {player.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <form
+          onSubmit={onSpeed}
+          className="flex items-end gap-2"
+          key={`${selected.id}-${selected.speed}`}
+        >
+          <label className="flex flex-col gap-1">
+            Speed (m)
+            <input
+              name="speed"
+              type="number"
+              min={0}
+              max={feetToMetres(300)}
+              step={1.5}
+              required
+              defaultValue={feetToMetres(selected.speed)}
+              className={`${FIELD} w-24`}
+            />
+          </label>
+          <button type="submit" className={BUTTON}>
+            Apply speed
+          </button>
+        </form>
+      </div>
+
+      <div className="space-y-2">
+        <p>
+          Movement left: {describeDistance(left)} of {describeDistance(selected.speed)}
+          {selected.extraMovement > 0
+            ? `, plus ${describeDistance(selected.extraMovement)} from Dashing`
+            : ""}
+          .
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            className={BUTTON}
+            onClick={() =>
+              void run(
+                TABLE_EVENTS.dash,
+                { tokenId: selected.id },
+                `${selected.name} Dashes: ${describeDistance(selected.speed)} more this turn.`,
+              )
+            }
+          >
+            Dash (+{describeDistance(selected.speed)})
+          </button>
+          <button
+            type="button"
+            className={BUTTON}
+            onClick={() =>
+              void run(
+                TABLE_EVENTS.newRound,
+                { tokenId: selected.id },
+                `${selected.name} has its whole movement back.`,
+              )
+            }
+          >
+            Give {selected.name} its movement back
+          </button>
+        </div>
       </div>
 
       <fieldset onKeyDown={onMoveKeyDown} className="space-y-2">

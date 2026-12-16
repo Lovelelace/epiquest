@@ -365,6 +365,8 @@ export const playerTableViewSchema = z.strictObject({
   chat: z.array(playerChatMessageSchema).max(MAX_CHAT_MESSAGES),
   templates: z.array(playerTemplateSchema).max(MAX_TEMPLATES),
   handouts: z.array(playerHandoutSchema).max(MAX_HANDOUTS),
+  /** The game lets players walk the tokens the GM gives them (a lobby setting). */
+  playersMoveTokens: z.boolean(),
 });
 
 /**

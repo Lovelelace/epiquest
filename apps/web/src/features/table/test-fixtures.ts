@@ -66,6 +66,7 @@ export const playerView: PlayerTableView = {
   chat: [],
   templates: [],
   handouts: [],
+  playersMoveTokens: false,
 };
 
 export const gmState: TableState = {

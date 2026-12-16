@@ -24,6 +24,8 @@ export interface MapToken {
    * greyed and crossed out. `null` or absent: no bar (objects, unknown health).
    */
   vitality?: number | null;
+  /** Player view: the GM gave this token to the viewer. A star marks it. */
+  isMine?: boolean;
 }
 
 /** Shape and color per kind: the shape alone tells them apart without color (A11Y-13). */
@@ -67,6 +69,7 @@ export function TableMap({
   areas = [],
   pings = [],
   fitsViewport = false,
+  reachable,
   onCellActivate,
   onTokenDrop,
 }: {
@@ -85,6 +88,11 @@ export function TableMap({
   pings?: readonly TablePing[];
   /** In the table layout: the map grows to the height of the screen, keeping square cells. */
   fitsViewport?: boolean;
+  /**
+   * Cells the selected token can walk to, keyed `column:row` (`cellKey` of the rules): outlined.
+   * The "My tokens" panel says the same in words (A11Y-11).
+   */
+  reachable?: ReadonlyMap<string, number> | undefined;
   /** Mouse shortcut (GM view). Always backed by a keyboard control (A11Y-05). */
   onCellActivate?: (cell: GridPosition, activation: CellActivation) => void;
   /**
@@ -134,12 +142,14 @@ export function TableMap({
           {cells.map((cell) => {
             const key = cellKey(cell);
             const isRevealed = revealed.has(key);
+            const isReachable = reachable?.has(`${cell.column}:${cell.row}`) === true;
             return (
               <div
                 key={key}
                 data-testid={`cell-${key}`}
                 data-revealed={isRevealed}
                 data-drop-target={dropTarget === key ? "true" : undefined}
+                data-reachable={isReachable ? "true" : undefined}
                 onDragOver={
                   canDrag
                     ? (event) => {
@@ -164,6 +174,9 @@ export function TableMap({
                 }
                 className={`relative flex aspect-square items-center justify-center border border-slate-300 ${fogClass(isRevealed, fog)} ${onCellActivate === undefined ? "" : "cursor-pointer"} ${dropTarget === key ? "outline-4 -outline-offset-4 outline-violet-600" : ""}`}
               >
+                {isReachable ? (
+                  <span className="pointer-events-none absolute inset-0.5 rounded-sm border-2 border-dashed border-gold-500 bg-gold-300/35" />
+                ) : null}
                 {walls.has(wallKey({ orientation: "vertical", ...cell })) ? (
                   <span
                     data-testid={`wall-v-${key}`}
@@ -197,8 +210,14 @@ export function TableMap({
                     onDragEnd={canDrag ? () => setDropTarget(null) : undefined}
                     className={`relative flex h-4/5 w-4/5 items-center justify-center border-2 ${canDrag ? "cursor-grab active:cursor-grabbing" : ""} text-xs font-bold text-slate-900 ${TOKEN_STYLES[token.kind]} ${token.vitality === 0 ? "grayscale" : ""} ${token.isHiddenFromPlayers === true ? "opacity-60 outline-2 outline-dotted outline-slate-900" : ""} ${token.id === selectedTokenId ? "ring-4 ring-violet-700" : ""} ${token.id === actingTokenId ? "ring-4 ring-amber-500 ring-offset-2" : ""}`}
                     data-acting={token.id === actingTokenId ? "true" : undefined}
+                    data-mine={token.isMine === true ? "true" : undefined}
                   >
                     {tokenInitials(token.name)}
+                    {token.isMine === true ? (
+                      <span className="absolute -top-1.5 -left-1.5 text-sm leading-none text-gold-500 [text-shadow:0_0_2px_#1d1209]">
+                        ★
+                      </span>
+                    ) : null}
                     {token.vitality === undefined || token.vitality === null ? null : (
                       <HealthBar tokenId={token.id} vitality={token.vitality} />
                     )}

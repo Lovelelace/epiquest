@@ -14,7 +14,8 @@ updating.
 - **Table header**: the view's name, the connection status ("Connected, syncing live"), and for
   the GM a link that opens the player view in a second window.
 - **Tool rail** (GM only), on the left: what a click on the map does. "Fog" reveals or covers
-  the cell; "Walls" places or removes the wall on the nearest side of the cell; "Place" chooses
+  the cell; "Walls" places or removes the wall on the nearest side of the cell; "Token" opens the
+  form to add a token of your own on the cell; "Place" chooses
   the cell where the "Bestiary" tab puts monsters; "Measure" measures a distance.
 - **Map**, in the middle: it grows to fill the screen, with square cells.
 - **Panel**, on the right, in tabs:
@@ -205,6 +206,46 @@ follows the same rules as from the "Tokens" tab: it is refused if walls close ev
 cell, and the header says why ("Goblin Scout cannot go there: A wall blocks this move."). From the
 keyboard, select the token in the "Tokens" tab and use the arrow keys or the move buttons.
 
+## Players moving their own tokens
+
+The GM can give a token to a player: in the "Tokens" tab, select the token and choose the player
+in "Player" ("Nobody (GM only)" takes it back). A player only moves tokens given to them, and only
+if the game allows it: the GM turns on "Players move their own token" in the game's settings, in
+the lobby. The demo game always allows it.
+
+A player always sees the tokens given to them, even hidden or in the fog, with a star (★), their
+exact hit points and the movement they have left. Nobody else learns whose a token is.
+
+To walk a token, click it on the map: the cells it can reach are outlined. Click one of them to
+go there. Any other click measures a distance, as before. From the keyboard, the "My tokens"
+panel under the map does the same: "Move", then the arrow keys or the direction buttons, one cell
+at a time.
+
+Every cell costs 1.5 m (5 ft), diagonals included, as on a grid in the SRD rules. Walls block the
+way, and a diagonal cannot cut a corner that a wall touches. A token cannot walk further than its
+speed:
+
+- **Outside combat**, the GM gives everyone their movement back with "New round" in the "Tokens"
+  tab, or one token with "Give … its movement back".
+- **In combat**, a token can only walk on its own turn, and gets its whole movement back when its
+  turn starts.
+- **Dash**: when a creature takes the Dash action (or a bonus action that does the same), the GM
+  clicks "Dash" in the "Tokens" tab: the token gets its speed again until its movement is given
+  back.
+
+The GM's own moves are free.
+
+### Speeds
+
+A character put on the map from its sheet has its sheet's speed; a monster from the bestiary, its
+walking speed; any other token, 9 m (30 ft). The GM changes it in the "Tokens" tab ("Speed (m)").
+
+### Adding a token of your own
+
+Pick the "Token" tool and click a cell, or click "Add a token…" in the "Tokens" tab. Give it a
+name, a kind, its maximum hit points (none for an object), its speed in metres, whether players
+see it, and the player it belongs to.
+
 ## Measuring a distance
 
 Click a start cell, then an end cell: a line joins them and the distance shows under the map,
@@ -244,6 +285,7 @@ Everything on the table works with the keyboard alone:
 - In the panel, the arrow keys move from one tab to the next, Home and End go to the first and
   the last tab, and Tab goes into the tab's content.
 - In the "Tokens" tab, the arrow keys move the selected token while a move button has focus.
+- For a player, the arrow keys walk their token in the "My tokens" panel, once "Move" is pressed.
 - In the "Map" tab, the "Fog" and "Walls" forms do what a click on the map does, over a whole
   area. See [Drawing walls on the map](draw-walls.md).
 

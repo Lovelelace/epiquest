@@ -1,5 +1,7 @@
 "use client";
 
+import { useGamePlayers } from "@/features/games";
+import { DEMO_PLAYERS } from "../players";
 import { useTableConnection } from "../use-table-connection";
 import { GmTable } from "./GmTable";
 
@@ -19,8 +21,11 @@ export function GmTableScreen({
     demoUserId,
     audience: "gm",
   });
+  // The demo has its own players; a real game's are read from the games feature, kept up to date.
+  const gamePlayers = useGamePlayers(demoUserId === undefined ? campaignId : null);
   return (
     <GmTable
+      players={demoUserId === undefined ? gamePlayers : DEMO_PLAYERS}
       state={snapshot}
       status={status}
       refusal={refusal}

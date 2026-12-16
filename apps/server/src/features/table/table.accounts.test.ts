@@ -160,13 +160,16 @@ describe("Table of a real game", () => {
         position: { column: 2, row: 1 },
       });
     expect(await walk()).toMatchObject({ ok: false, error: { code: "PLAYERS_CANNOT_MOVE" } });
+    const allowed = nextMessage<PlayerTableView>(socket, TABLE_EVENTS.playerView);
     await test
       .http()
       .patch(`/campaigns/${game.id}`)
       .set("Cookie", gm.cookie)
       .send({ playersMoveTokens: true })
       .expect(200);
-    await expect.poll(walk).toEqual({ ok: true });
+    // The players at the table learn it at once.
+    expect((await allowed).playersMoveTokens).toBe(true);
+    expect(await walk()).toEqual({ ok: true });
   });
 
   it("puts out of the table a player the GM removes", async () => {

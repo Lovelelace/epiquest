@@ -225,7 +225,7 @@ export class TableGateway
     this.logger.debug(`Connection ${client.id}: room ${tableRoom(campaignId, audience)}`);
 
     if (audience === "gm") client.emit(TABLE_EVENTS.gmState, state);
-    else client.emit(TABLE_EVENTS.playerView, projectForPlayers(state, userId));
+    else client.emit(TABLE_EVENTS.playerView, this.playerView(state, userId));
     return TABLE_OK;
   }
 
@@ -814,8 +814,8 @@ export class TableGateway
     const viewFor = (viewer: string | undefined) => {
       const key = viewer !== undefined && owners.has(viewer) ? viewer : undefined;
       if (!views.has(key)) {
-        const view = projectForPlayers(state, key);
-        const before = projectForPlayers(previous, key);
+        const view = this.playerView(state, key);
+        const before = this.playerView(previous, key);
         views.set(key, visibleContent(before) === visibleContent(view) ? null : view);
       }
       return views.get(key) ?? null;
@@ -826,6 +826,21 @@ export class TableGateway
       if (socket === undefined) continue;
       const view = viewFor(socket.data.userId);
       if (view !== null) socket.emit(TABLE_EVENTS.playerView, view);
+    }
+  }
+
+  /** What `viewerId` sees of the table, with the game's setting for walking tokens. */
+  private playerView(state: TableState, viewerId: string | undefined): PlayerTableView {
+    return projectForPlayers(state, viewerId, this.membership.playersMoveTokens(state.campaignId));
+  }
+
+  /** Every player of the table gets their view again (a setting they see changed). */
+  private resendPlayerViews(state: TableState): void {
+    const room = this.server.sockets.adapter.rooms.get(tableRoom(state.campaignId, "players"));
+    for (const socketId of room ?? []) {
+      const socket = this.server.sockets.sockets.get(socketId) as TableSocket | undefined;
+      if (socket !== undefined)
+        socket.emit(TABLE_EVENTS.playerView, this.playerView(state, socket.data.userId));
     }
   }
 
@@ -856,6 +871,7 @@ export class TableGateway
    */
   private async recheckAccess(campaignId: CampaignId): Promise<void> {
     try {
+      const couldMove = this.membership.playersMoveTokens(campaignId);
       await this.membership.load(campaignId);
       for (const audience of ["gm", "players"] as const) {
         const room = tableRoom(campaignId, audience);
@@ -875,6 +891,11 @@ export class TableGateway
           const notice: TableAccessLost = { error: accessError(lost) };
           socket.emit(TABLE_EVENTS.accessLost, notice);
         }
+      }
+      // After the removals: only those still at the table learn the new setting.
+      const state = this.store.get(campaignId);
+      if (state !== undefined && couldMove !== this.membership.playersMoveTokens(campaignId)) {
+        this.resendPlayerViews(state);
       }
     } catch (error) {
       this.logger.warn(`Table ${campaignId}: could not check its members (${String(error)})`);

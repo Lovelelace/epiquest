@@ -38,7 +38,11 @@ const BLOODIED_RATIO = 0.5;
  * hidden or in the fog, with their exact HP and their movement left. Nobody learns whose another
  * token is: every other token only says `isMine: false`.
  */
-export function projectForPlayers(state: TableState, viewerId?: string): PlayerTableView {
+export function projectForPlayers(
+  state: TableState,
+  viewerId?: string,
+  playersMoveTokens = false,
+): PlayerTableView {
   const revealed = new Set(state.revealedCells.map(cellKey));
   const isSeen = (token: TableToken) =>
     isOwnedBy(token, viewerId) || isTokenVisibleToPlayers(token, revealed);
@@ -79,6 +83,7 @@ export function projectForPlayers(state: TableState, viewerId?: string): PlayerT
         sentAt: message.sentAt,
       })),
     combat: state.combat === null ? null : projectCombat(state, state.combat, isSeen),
+    playersMoveTokens,
   };
 }
 

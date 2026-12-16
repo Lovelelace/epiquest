@@ -35,9 +35,11 @@ import { RulesLookup } from "./RulesLookup";
 import { TableLayout } from "./TableLayout";
 import { TableMap, type CellActivation } from "./TableMap";
 import { WallList } from "./WallList";
+import { TokenCreateDialog } from "./TokenCreateDialog";
+import type { TablePlayer } from "../players";
 
 /** What a click on a map cell does. */
-type ClickMode = "fog" | "walls" | "place" | "measure" | "area";
+type ClickMode = "fog" | "walls" | "token" | "place" | "measure" | "area";
 
 const CLICK_MODES: { value: ClickMode; label: string; symbol: string; description: string }[] = [
   { value: "fog", label: "Fog", symbol: "▒", description: "A click reveals or covers the cell" },
@@ -46,6 +48,12 @@ const CLICK_MODES: { value: ClickMode; label: string; symbol: string; descriptio
     label: "Walls",
     symbol: "▌",
     description: "A click places or removes the wall on the nearest side",
+  },
+  {
+    value: "token",
+    label: "Token",
+    symbol: "◉",
+    description: "A click opens the form to add a token of your own on that cell",
   },
   {
     value: "place",
@@ -76,18 +84,23 @@ export function GmTable({
   playersViewHref,
   send,
   pings = [],
+  players = [],
 }: {
   state: TableState | null;
   status: ConnectionStatus;
   refusal: string | null;
   playersViewHref: string;
   send: SendAction;
+  /** The game's players, to whom the GM gives tokens. */
+  players?: readonly TablePlayer[];
   /** Pings of the last few seconds. */
   pings?: readonly TablePing[];
 }) {
   const [clickMode, setClickMode] = useState<ClickMode>("fog");
   const [mapFeedback, setMapFeedback] = useState("");
   const [placeAt, setPlaceAt] = useState<GridPosition | null>(null);
+  /** Cell of the token being added, while its form is open. */
+  const [newTokenAt, setNewTokenAt] = useState<GridPosition | null>(null);
   const [ruler, setRuler] = useState<Ruler>(null);
   const [areaDraft, setAreaDraft] = useState<AreaDraft | null>(null);
   const draft = areaDraft ?? (state === null ? null : initialAreaDraft(state.map));
@@ -117,6 +130,10 @@ export function GmTable({
           ? `Area starts from ${describePosition(cell)}: click the cell it points at.`
           : `Area ready: ${describeArea(next)}. Draw it from the Combat tab.`,
       );
+      return;
+    }
+    if (clickMode === "token") {
+      setNewTokenAt(cell);
       return;
     }
     if (clickMode === "place") {
@@ -229,9 +246,26 @@ export function GmTable({
       }
       tools={state === null ? undefined : tools}
       overlay={
-        state !== null && tray.isOpen ? (
-          <DiceTrayPanel roll={roll} note={VISIBILITY_NOTES[visibility]} onClose={tray.close} />
-        ) : null
+        state === null ? null : (
+          <>
+            {tray.isOpen ? (
+              <DiceTrayPanel roll={roll} note={VISIBILITY_NOTES[visibility]} onClose={tray.close} />
+            ) : null}
+            <TokenCreateDialog
+              open={newTokenAt !== null}
+              cell={newTokenAt ?? placeAtOrCenter}
+              map={state.map}
+              campaignId={state.campaignId}
+              players={players}
+              send={send}
+              onClose={() => setNewTokenAt(null)}
+              onCreated={(message) => {
+                setNewTokenAt(null);
+                setMapFeedback(message);
+              }}
+            />
+          </>
+        )
       }
       map={
         state === null ? (
@@ -360,8 +394,15 @@ export function GmTable({
                 label: "Tokens",
                 content: (
                   <>
-                    <GmTokenTable tokens={state.tokens} />
-                    <GmTokenControls state={state} send={send} />
+                    <button
+                      type="button"
+                      onClick={() => setNewTokenAt(placeAtOrCenter)}
+                      className="min-h-6 rounded border-2 border-slate-900 bg-white px-3 py-1 font-medium hover:bg-slate-100"
+                    >
+                      Add a token…
+                    </button>
+                    <GmTokenTable tokens={state.tokens} players={players} />
+                    <GmTokenControls state={state} send={send} players={players} />
                     <GmAddCharacter state={state} send={send} placeAt={placeAtOrCenter} />
                   </>
                 ),

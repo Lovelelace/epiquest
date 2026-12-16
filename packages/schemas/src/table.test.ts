@@ -162,6 +162,7 @@ describe("playerTableViewSchema", () => {
     chat: [],
     templates: [],
     handouts: [],
+    playersMoveTokens: false,
   };
 
   it("accepts a valid player view", () => {
