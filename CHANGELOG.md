@@ -8,6 +8,7 @@ All notable changes are recorded here. The format follows
 
 ### Added
 
+- Doors on the game table (`table:set-door`): the GM places closed doors with the "Doors" map tool or the keyboard form, then opens and closes them by clicking or from the wall list; a closed door blocks moves like a wall, an open one lets tokens through. Players see doors and whether they are open, on the same terms as walls. The demo ruins get an open door at their entrance.
 - Line of sight in the rules engine (ADR 0006): `hasLineOfSight` and `visibleCells` tell what a token sees through the walls of a square grid, symmetric and computed in integers; two walls meeting on a corner hide what is behind it. Doors on walls (`door: { isOpen }`): an open door stops neither movement nor sight. Cost measured with `pnpm --filter @epiquest/server measure:line-of-sight` (`docs/measurements/line-of-sight.md`). Not used by the game table yet.
 - Condition effects on the game table: attacks and saving throws take advantage, disadvantage, automatic failures and critical hits from the SRD conditions, and say why; conditions can last a number of rounds, counted down at the end of the creature's turns.
 - Save points of the game table (`table_snapshots`, migration 0011; `table:save-snapshot`, `table:list-snapshots`, `table:restore-snapshot`, `table:delete-snapshot`): the GM saves the table under a name and brings it back for everyone later, after a confirmation; up to 20 per campaign.

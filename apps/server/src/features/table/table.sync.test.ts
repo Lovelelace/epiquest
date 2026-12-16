@@ -188,6 +188,36 @@ describe("TableGateway: synchronizing GM actions", () => {
     expect(ack).toMatchObject({ ok: false, error: { code: "FORBIDDEN" } });
   });
 
+  it("broadcasts a door the GM opens where players can see it", async () => {
+    const edge = { orientation: "horizontal", column: 0, row: 1 } as const;
+    await emitWithAck(gm, TABLE_EVENTS.setWalls, {
+      campaignId,
+      walls: [{ ...edge, door: { isOpen: false } }],
+      isPresent: true,
+    });
+    const publicUpdate = playerViewAtRevision(player, 2);
+    expect(await emitWithAck(gm, TABLE_EVENTS.setDoor, { campaignId, edge, isOpen: true })).toEqual(
+      { ok: true },
+    );
+    expect((await publicUpdate).map.walls).toContainEqual({ ...edge, door: { isOpen: true } });
+  });
+
+  it("refuses to open a door that does not exist, or to let a player open one", async () => {
+    const message = {
+      campaignId,
+      edge: { orientation: "vertical", column: 2, row: 2 },
+      isOpen: true,
+    };
+    expect(await emitWithAck(gm, TABLE_EVENTS.setDoor, message)).toMatchObject({
+      ok: false,
+      error: { code: "DOOR_NOT_FOUND" },
+    });
+    expect(await emitWithAck(player, TABLE_EVENTS.setDoor, message)).toMatchObject({
+      ok: false,
+      error: { code: "FORBIDDEN" },
+    });
+  });
+
   it("refuses an action from a player", async () => {
     const ack = await emitWithAck(player, TABLE_EVENTS.moveToken, {
       campaignId,

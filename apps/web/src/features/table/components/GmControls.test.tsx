@@ -65,6 +65,21 @@ describe("GmTokenControls and GmMapControls", () => {
     await waitFor(() => expect(screen.getByRole("status").textContent).toBe("2 walls placed."));
   });
 
+  it("places closed doors from the keyboard", async () => {
+    const { send } = renderControls({ ok: true }, GmMapControls);
+    fireEvent.change(screen.getByLabelText("Cell side"), { target: { value: "south" } });
+    fireEvent.click(screen.getByRole("button", { name: "Place closed doors" }));
+    await waitFor(() => expect(send).toHaveBeenCalled());
+    expect(send).toHaveBeenCalledWith(TABLE_EVENTS.setWalls, {
+      campaignId: gmState.campaignId,
+      walls: [{ orientation: "horizontal", column: 0, row: 1, door: { isOpen: false } }],
+      isPresent: true,
+    });
+    await waitFor(() =>
+      expect(screen.getByRole("status").textContent).toBe("1 closed door placed."),
+    );
+  });
+
   it("sends nothing for walls on the outer edge of the map, and says so", () => {
     const { send } = renderControls({ ok: true }, GmMapControls);
     fireEvent.change(screen.getByLabelText("Cell side"), { target: { value: "west" } });

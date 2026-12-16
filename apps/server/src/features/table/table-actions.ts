@@ -16,6 +16,7 @@ import {
   type TableState,
   type TableToken,
   type Wall,
+  type WallEdge,
 } from "@epiquest/schemas";
 import { removeCombatant } from "./table-combat.js";
 
@@ -186,6 +187,17 @@ export function setWalls(
   const kept = state.map.walls.filter((wall) => !changed.has(wallKey(wall)));
   const next = isPresent ? [...kept, ...uniqueWalls(walls)] : kept;
   return { ok: true, state: nextRevision(state, { map: { ...state.map, walls: next } }) };
+}
+
+/** Opens or closes the door already on an edge; a plain wall has no door to open. */
+export function setDoor(state: TableState, edge: WallEdge, isOpen: boolean): ActionResult {
+  const key = wallKey(edge);
+  const target = state.map.walls.find((wall) => wallKey(wall) === key);
+  if (target?.door === undefined) return { ok: false, code: "DOOR_NOT_FOUND" };
+  const walls = state.map.walls.map((wall) =>
+    wall === target ? { ...wall, door: { isOpen } } : wall,
+  );
+  return { ok: true, state: nextRevision(state, { map: { ...state.map, walls } }) };
 }
 
 /** Places new tokens, already given their ids. Every token must fit on the map. */

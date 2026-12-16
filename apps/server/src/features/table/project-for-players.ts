@@ -30,8 +30,8 @@ const BLOODIED_RATIO = 0.5;
  * - the GM's secret rolls, the whispers to the GM, the hidden areas of effect and the journal
  *   entries not shared;
  * - combatants whose token players cannot see, and whose turn it is while such a combatant acts;
- * - walls with neither of their two cells revealed: the layout of an area in the fog does not
- *   leak (ADR 0004).
+ * - walls and doors with neither of their two cells revealed: the layout of an area in the fog
+ *   does not leak (ADR 0004).
  */
 export function projectForPlayers(state: TableState): PlayerTableView {
   const revealed = new Set(state.revealedCells.map(cellKey));
@@ -115,7 +115,8 @@ function isWallSeen(wall: Wall, revealed: ReadonlySet<string>): boolean {
 }
 
 function copyWall(wall: Wall): Wall {
-  return { orientation: wall.orientation, column: wall.column, row: wall.row };
+  const edge = { orientation: wall.orientation, column: wall.column, row: wall.row };
+  return wall.door === undefined ? edge : { ...edge, door: { isOpen: wall.door.isOpen } };
 }
 
 function projectToken(token: TableToken): PlayerToken {

@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import axe from "axe-core";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { TABLE_EVENTS, type TableAck } from "@epiquest/schemas";
+import { TABLE_EVENTS, type TableAck, type TableState } from "@epiquest/schemas";
 import { gmState } from "../test-fixtures";
 import { GmTable } from "./GmTable";
 
@@ -158,6 +158,68 @@ describe("GmTable", () => {
     fireEvent.click(screen.getByTestId("cell-0-0"));
     expect(sendSpy).not.toHaveBeenCalled();
     expect(screen.getByText(/outer edge of the map is already closed/)).toBeDefined();
+  });
+
+  describe("doors", () => {
+    const edge = { orientation: "horizontal", column: 1, row: 1 } as const;
+    const renderWithWalls = (walls: TableState["map"]["walls"]) => {
+      const sendSpy = vi.fn<(event: string, payload: unknown) => Promise<TableAck>>(() =>
+        Promise.resolve({ ok: true }),
+      );
+      render(
+        <GmTable
+          state={{ ...gmState, map: { ...gmState.map, walls } }}
+          status="connected"
+          refusal={null}
+          playersViewHref={PLAYERS_HREF}
+          send={sendSpy}
+        />,
+      );
+      return sendSpy;
+    };
+
+    it("in doors mode, places a closed door on an empty edge", async () => {
+      const sendSpy = renderWithWalls([]);
+      fireEvent.click(screen.getByRole("radio", { name: "Doors" }));
+      fireEvent.click(screen.getByTestId("cell-1-1"));
+      await waitFor(() => expect(sendSpy).toHaveBeenCalled());
+      expect(sendSpy).toHaveBeenCalledWith(TABLE_EVENTS.setWalls, {
+        campaignId: gmState.campaignId,
+        walls: [{ ...edge, door: { isOpen: false } }],
+        isPresent: true,
+      });
+      expect(
+        await screen.findByText("Closed door placed between rows 1 and 2, column 2."),
+      ).toBeDefined();
+    });
+
+    it("in doors mode, opens the closed door already on the edge", async () => {
+      const sendSpy = renderWithWalls([{ ...edge, door: { isOpen: false } }]);
+      fireEvent.click(screen.getByRole("radio", { name: "Doors" }));
+      fireEvent.click(screen.getByTestId("cell-1-1"));
+      await waitFor(() => expect(sendSpy).toHaveBeenCalled());
+      expect(sendSpy).toHaveBeenCalledWith(TABLE_EVENTS.setDoor, {
+        campaignId: gmState.campaignId,
+        edge,
+        isOpen: true,
+      });
+      expect(await screen.findByText("Door opened between rows 1 and 2, column 2.")).toBeDefined();
+    });
+
+    it("closes a door from the wall list, without the mouse", async () => {
+      const sendSpy = renderWithWalls([{ ...edge, door: { isOpen: true } }]);
+      fireEvent.click(screen.getByRole("tab", { name: "Map" }));
+      expect(screen.getByText("Open door between rows 1 and 2, column 2")).toBeDefined();
+      fireEvent.click(
+        screen.getByRole("button", { name: "Close the door between rows 1 and 2, column 2" }),
+      );
+      await waitFor(() => expect(sendSpy).toHaveBeenCalled());
+      expect(sendSpy).toHaveBeenCalledWith(TABLE_EVENTS.setDoor, {
+        campaignId: gmState.campaignId,
+        edge,
+        isOpen: false,
+      });
+    });
   });
 
   it("lists the walls as text", () => {

@@ -30,6 +30,7 @@ import {
   setHitPointsMessageSchema,
   setTokenVisibilityMessageSchema,
   setWallsMessageSchema,
+  setDoorMessageSchema,
   TABLE_EVENTS,
   tableHandshakeSchema,
   type CampaignId,
@@ -75,6 +76,7 @@ import {
   setHitPoints,
   setTokenVisibility,
   setWalls,
+  setDoor,
   type ActionResult,
 } from "./table-actions.js";
 import { applyCombatAction, setInitiative } from "./table-combat.js";
@@ -180,6 +182,13 @@ export class TableGateway implements OnGatewayConnection<TableSocket> {
   setWalls(@ConnectedSocket() client: TableSocket, @MessageBody() body: unknown): TableAck {
     return this.runGmAction(client, body, setWallsMessageSchema, (state, message) =>
       setWalls(state, message.walls, message.isPresent),
+    );
+  }
+
+  @SubscribeMessage(TABLE_EVENTS.setDoor)
+  setDoor(@ConnectedSocket() client: TableSocket, @MessageBody() body: unknown): TableAck {
+    return this.runGmAction(client, body, setDoorMessageSchema, (state, message) =>
+      setDoor(state, message.edge, message.isOpen),
     );
   }
 
