@@ -11,6 +11,7 @@ const MESSAGES: Record<TableErrorCode, string> = {
   OUT_OF_MAP: "This cell is outside the map.",
   BLOCKED_BY_WALL: "A wall blocks this move.",
   WALL_ON_MAP_EDGE: "A wall must separate two cells of the map: its edge is already closed.",
+  DOOR_NOT_FOUND: "There is no door on this edge.",
   NO_HIT_POINTS: "This token has no hit points.",
   HIT_POINTS_ABOVE_MAXIMUM: "Hit points cannot exceed the token's maximum.",
   INVALID_DICE_NOTATION: "This dice expression is not valid.",
