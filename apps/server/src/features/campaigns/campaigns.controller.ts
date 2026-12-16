@@ -1,4 +1,5 @@
 import {
+  banMemberRequestSchema,
   campaignSchema,
   campaignSummarySchema,
   createCampaignRequestSchema,
@@ -23,7 +24,7 @@ import type { Request } from "express";
 import { z } from "zod";
 import { parseOrReject } from "../../shared/validation/parse-or-reject.js";
 import { AuthService } from "../auth/auth.service.js";
-import { campaignNotFound, memberNotFound } from "./campaign-errors.js";
+import { banNotFound, campaignNotFound, memberNotFound } from "./campaign-errors.js";
 import { CampaignsService } from "./campaigns.service.js";
 
 const uuid = z.uuid();
@@ -100,6 +101,45 @@ export class CampaignsController {
     const userId = await this.userId(request);
     const input = parseOrReject(transferGmRequestSchema, body, "Invalid request.");
     return this.campaigns.transferGm(userId, campaignId(id), input.userId);
+  }
+
+  /** Draws a new invite code (GM only): the old one stops working; closed invitations reopen. */
+  @Post(":id/invite-code")
+  @HttpCode(HttpStatus.OK)
+  async regenerateInviteCode(@Req() request: Request, @Param("id") id: string): Promise<Campaign> {
+    return this.campaigns.regenerateInviteCode(await this.userId(request), campaignId(id));
+  }
+
+  /** Closes invitations (GM only): `inviteCode` becomes `null`. */
+  @Delete(":id/invite-code")
+  async closeInvitations(@Req() request: Request, @Param("id") id: string): Promise<Campaign> {
+    return this.campaigns.closeInvitations(await this.userId(request), campaignId(id));
+  }
+
+  /** Removes a player and blocks them (GM only): `{ "userId" }`. */
+  @Post(":id/bans")
+  @HttpCode(HttpStatus.OK)
+  async ban(
+    @Req() request: Request,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ): Promise<Campaign> {
+    const userId = await this.userId(request);
+    const input = parseOrReject(banMemberRequestSchema, body, "Invalid request.");
+    return this.campaigns.banMember(userId, campaignId(id), input.userId);
+  }
+
+  /** Unblocks a player (GM only). */
+  @Delete(":id/bans/:userId")
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async unban(
+    @Req() request: Request,
+    @Param("id") id: string,
+    @Param("userId") bannedId: string,
+  ): Promise<void> {
+    const userId = await this.userId(request);
+    if (!uuid.safeParse(bannedId).success) throw banNotFound();
+    await this.campaigns.unbanMember(userId, campaignId(id), bannedId);
   }
 
   private async userId(request: Request): Promise<string> {

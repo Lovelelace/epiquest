@@ -2,6 +2,7 @@ import { schema, type SrdDatabase } from "@epiquest/db";
 import {
   campaignRoleSchema,
   type Campaign,
+  type CampaignBan,
   type CampaignMember,
   type CampaignRole,
   type CampaignSummary,
@@ -12,6 +13,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import { and, asc, count, desc, eq, inArray } from "drizzle-orm";
 import { CAMPAIGNS_DATABASE } from "./campaigns-database.js";
 import {
+  banNotFound,
   campaignNotFound,
   gmCannotLeave,
   gmOnly,
@@ -20,7 +22,7 @@ import {
 } from "./campaign-errors.js";
 import { newInviteCode } from "./invite-code.js";
 
-const { campaignMembers, campaigns, users } = schema;
+const { campaignBans, campaignMembers, campaigns, users } = schema;
 
 type CampaignRow = typeof campaigns.$inferSelect;
 
@@ -101,7 +103,8 @@ export class CampaignsService {
   /** A game as its member sees it; `404` for a non-member. */
   async get(userId: string, campaignId: string): Promise<Campaign> {
     const { campaign, role } = await this.membership(userId, campaignId);
-    return this.toCampaign(campaign, role, await this.members(campaignId));
+    const bans = role === "gm" ? await this.bans(campaignId) : null;
+    return this.toCampaign(campaign, role, await this.members(campaignId), bans);
   }
 
   /** Changes the settings (GM only). The player limit cannot go below the current players. */
@@ -169,10 +172,78 @@ export class CampaignsService {
     return this.get(userId, campaignId);
   }
 
+  /** Draws a new invite code (GM only): the old one stops working, and closed invitations reopen. */
+  async regenerateInviteCode(userId: string, campaignId: string): Promise<Campaign> {
+    await this.requireGm(userId, campaignId);
+    for (let attempt = 1; ; attempt += 1) {
+      try {
+        await this.setInviteCode(campaignId, newInviteCode());
+        return this.get(userId, campaignId);
+      } catch (error) {
+        if (!isUniqueViolation(error) || attempt >= MAX_CODE_ATTEMPTS) throw error;
+      }
+    }
+  }
+
+  /** Closes invitations (GM only): no code works until the GM draws a new one. */
+  async closeInvitations(userId: string, campaignId: string): Promise<Campaign> {
+    await this.requireGm(userId, campaignId);
+    await this.setInviteCode(campaignId, null);
+    return this.get(userId, campaignId);
+  }
+
+  /** Removes a player and blocks them (GM only): the invite code no longer lets them back in. */
+  async banMember(userId: string, campaignId: string, memberId: string): Promise<Campaign> {
+    await this.requireGm(userId, campaignId);
+    const target = await this.findMember(campaignId, memberId);
+    if (!target || target.role !== "player") throw memberNotFound();
+    await this.db.transaction(async (tx) => {
+      await tx
+        .delete(campaignMembers)
+        .where(
+          and(eq(campaignMembers.campaignId, campaignId), eq(campaignMembers.userId, memberId)),
+        );
+      await tx.insert(campaignBans).values({ campaignId, userId: memberId }).onConflictDoNothing();
+    });
+    return this.get(userId, campaignId);
+  }
+
+  /** Unblocks a player (GM only): they can join again with the invite code. */
+  async unbanMember(userId: string, campaignId: string, memberId: string): Promise<void> {
+    await this.requireGm(userId, campaignId);
+    const removed = await this.db
+      .delete(campaignBans)
+      .where(and(eq(campaignBans.campaignId, campaignId), eq(campaignBans.userId, memberId)))
+      .returning({ userId: campaignBans.userId });
+    if (removed.length === 0) throw banNotFound();
+  }
+
   /** The user's role in the game, or `null` if they are not a member. For the table (ARCH-14). */
   async roleOf(userId: string, campaignId: string): Promise<CampaignRole | null> {
     const member = await this.findMember(campaignId, userId);
     return member ? member.role : null;
+  }
+
+  private async setInviteCode(campaignId: string, inviteCode: string | null): Promise<void> {
+    await this.db
+      .update(campaigns)
+      .set({ inviteCode, updatedAt: new Date() })
+      .where(eq(campaigns.id, campaignId));
+  }
+
+  /** Blocked players, most recently blocked first (for the GM). */
+  private async bans(campaignId: string): Promise<CampaignBan[]> {
+    const rows = await this.db
+      .select({
+        userId: campaignBans.userId,
+        displayName: users.displayName,
+        bannedAt: campaignBans.bannedAt,
+      })
+      .from(campaignBans)
+      .innerJoin(users, eq(users.id, campaignBans.userId))
+      .where(eq(campaignBans.campaignId, campaignId))
+      .orderBy(desc(campaignBans.bannedAt), asc(campaignBans.userId));
+    return rows.map((row) => ({ ...row, bannedAt: row.bannedAt.toISOString() }));
   }
 
   private async requireGm(userId: string, campaignId: string): Promise<void> {
@@ -231,6 +302,7 @@ export class CampaignsService {
     campaign: CampaignRow,
     myRole: CampaignRole,
     members: CampaignMember[],
+    bans: CampaignBan[] | null,
   ): Campaign {
     return {
       id: campaign.id,
@@ -240,8 +312,9 @@ export class CampaignsService {
       playersMoveTokens: campaign.playersMoveTokens,
       myRole,
       members,
-      // Only the GM gets the invite code: they decide who to share it with.
-      inviteCode: myRole === "gm" ? campaign.inviteCode : null,
+      // Every member may share the invitation; only the GM regenerates or closes it.
+      inviteCode: campaign.inviteCode,
+      bans,
       createdAt: campaign.createdAt.toISOString(),
     };
   }

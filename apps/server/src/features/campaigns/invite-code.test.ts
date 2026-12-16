@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { INVITE_ALPHABET, INVITE_CODE_LENGTH, newInviteCode } from "./invite-code.js";
+import { INVITE_CODE_ALPHABET as INVITE_ALPHABET, INVITE_CODE_LENGTH } from "@epiquest/schemas";
+import { newInviteCode } from "./invite-code.js";
 
 describe("newInviteCode", () => {
   it("draws 8 characters without easily confused ones", () => {

@@ -7,10 +7,11 @@ import { migrate } from "drizzle-orm/pglite/migrator";
 import request from "supertest";
 import { APP_CONFIG } from "../../shared/config/config.module.js";
 import type { AppConfig } from "../../shared/config/config.js";
-import { AttemptLimiter } from "../auth/attempt-limiter.js";
+import { AttemptLimiter } from "../../shared/rate-limit/attempt-limiter.js";
 import { AUTH_DATABASE } from "../auth/auth-database.js";
 import { AUTH_LIMITERS, type AuthLimiters } from "../auth/auth-limits.js";
 import { PASSWORD_HASHER, type PasswordHasher } from "../auth/password-hasher.js";
+import { CAMPAIGN_LIMITERS, type CampaignLimiters } from "./campaign-limits.js";
 import { CAMPAIGNS_DATABASE } from "./campaigns-database.js";
 import { CampaignsModule } from "./campaigns.module.js";
 
@@ -44,8 +45,13 @@ export interface CampaignsTestApp {
   close: () => Promise<void>;
 }
 
-/** Games module on an embedded PostgreSQL (PGlite), with real accounts and sessions. */
-export async function startCampaignsTestApp(): Promise<CampaignsTestApp> {
+/**
+ * Games module on an embedded PostgreSQL (PGlite), with real accounts and sessions. Invite codes
+ * are not limited unless the test gives its own limiters.
+ */
+export async function startCampaignsTestApp(
+  limiters: CampaignLimiters = { wrongCodePerIp: unlimited(), wrongCodePerUser: unlimited() },
+): Promise<CampaignsTestApp> {
   const client = new PGlite();
   const db = drizzle(client, { schema });
   await migrate(db, { migrationsFolder });
@@ -58,6 +64,8 @@ export async function startCampaignsTestApp(): Promise<CampaignsTestApp> {
     .useValue(plainHasher)
     .overrideProvider(AUTH_LIMITERS)
     .useValue(noLimits)
+    .overrideProvider(CAMPAIGN_LIMITERS)
+    .useValue(limiters)
     .useMocker((token) => (token === APP_CONFIG ? config : undefined))
     .compile();
   const app = moduleRef.createNestApplication();

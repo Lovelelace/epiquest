@@ -10,7 +10,7 @@ permissions are computed and checked here (rules SEC-01 to SEC-03).
 src/
 ├── features/          one folder per feature (see features/README.md)
 │   ├── auth/          accounts, cookie sessions and attempt limiting (/auth/...)
-│   ├── campaigns/     games, their settings and their members (/campaigns/...)
+│   ├── campaigns/     games, settings, members and invitations (/campaigns/..., /invitations/...)
 │   ├── dice/          free dice rolls, made by the server, and their history (/dice/rolls)
 │   ├── srd/           browsing the SRD data (GET /srd/...)
 │   └── table/         GM / player synchronization: Socket.IO rooms, projection for players
@@ -18,6 +18,7 @@ src/
 │   ├── config/        reading and validating environment variables
 │   ├── database/      Drizzle connection (DATABASE token), provided by @epiquest/db
 │   ├── health/        GET /health
+│   ├── rate-limit/    attempt limiter and 429 TOO_MANY_ATTEMPTS with Retry-After
 │   └── realtime/      Socket.IO adapter (CORS) and ping/pong test gateway
 ├── app.module.ts      root module: imports the shared modules and the feature modules
 └── main.ts            startup
@@ -66,26 +67,53 @@ The session lives in the `epiquest_session` cookie (`HttpOnly`, `Secure`, `SameS
 ### Games and members
 
 Contracts: `createCampaignRequestSchema`, `updateCampaignRequestSchema`,
-`transferGmRequestSchema`, `campaignSchema` and `campaignSummarySchema` in `@epiquest/schemas`.
-Every route needs a session (`401 UNAUTHENTICATED` otherwise).
+`transferGmRequestSchema`, `banMemberRequestSchema`, `campaignSchema` and `campaignSummarySchema`
+in `@epiquest/schemas`. Every route needs a session (`401 UNAUTHENTICATED` otherwise).
 
 | Route                                   | Purpose                                                                                         |
 | --------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | `POST /campaigns`                       | Creates a game `{ name, description?, maxPlayers?, playersMoveTokens? }`; its creator is the GM |
 | `GET /campaigns`                        | The user's games, newest first: role, GM name, player count                                     |
-| `GET /campaigns/:id`                    | The game, its settings and members; the invite code for the GM only                             |
+| `GET /campaigns/:id`                    | The game, its settings, members and invite code; blocked players for the GM only                |
 | `PATCH /campaigns/:id`                  | Changes settings (GM only, at least one)                                                        |
 | `DELETE /campaigns/:id`                 | Deletes the game and its memberships (GM only, `204`)                                           |
 | `DELETE /campaigns/:id/members/:userId` | Removes a player (GM), or leaves the game (a player with their own identifier)                  |
 | `POST /campaigns/:id/transfer-gm`       | Hands the GM role to a player `{ userId }`; the former GM becomes a player                      |
+| `POST /campaigns/:id/invite-code`       | Draws a new invite code (GM only): the old one stops working; closed invitations reopen         |
+| `DELETE /campaigns/:id/invite-code`     | Closes invitations (GM only): `inviteCode` becomes `null`                                       |
+| `POST /campaigns/:id/bans`              | Removes a player and blocks them `{ userId }` (GM only)                                         |
+| `DELETE /campaigns/:id/bans/:userId`    | Unblocks a player (GM only, `204`)                                                              |
 
 A game has 1 to 8 players (5 by default), the GM not counted, and always exactly one GM: a
 partial unique index refuses a second one. Members are shown by display name, never by email
 address. Errors: `CAMPAIGN_NOT_FOUND` (`404`, also for a game the user is not a member of, so as
 not to reveal which games exist), `GM_ONLY` (`403`), `MEMBER_NOT_FOUND` (`404`),
-`GM_CANNOT_LEAVE` (`409`: hand over the role or delete the game) and `MAX_PLAYERS_TOO_LOW`
-(`409`, with `details.playerCount`). `playersMoveTokens` is stored but not applied yet: tokens
-do not belong to players until characters are attached to games.
+`GM_CANNOT_LEAVE` (`409`: hand over the role or delete the game), `MAX_PLAYERS_TOO_LOW`
+(`409`, with `details.playerCount`) and `BAN_NOT_FOUND` (`404`). `playersMoveTokens` is stored
+but not applied yet: tokens do not belong to players until characters are attached to games.
+
+### Invitations
+
+Every member sees the game's invite code and may share it, as a code (`K7QM-2XTA`) or a link to
+the web app's `/join/K7QM2XTA`; only the GM draws a new one or closes invitations. Codes have 8
+characters drawn securely from 31 letters and digits (no I, L, O, 0 or 1); the API accepts them
+in any case, with or without the dash or spaces (`normalizeInviteCode`, `formatInviteCode`).
+Contract: `invitationPreviewSchema`.
+
+| Route                          | Purpose                                                                                           |
+| ------------------------------ | ------------------------------------------------------------------------------------------------- |
+| `GET /invitations/:code`       | What the invitation shows: game name, GM name, players and limit, and `status`. No session needed |
+| `POST /invitations/:code/join` | Joins the game as a player (session needed) and returns the game (`200`)                          |
+
+`status` is `open` or `full`, and for a signed-in account also `member` (already in the game:
+`campaignId` is then given, to open the lobby) or `banned` (removed and blocked by the GM).
+Joining as a member returns the game without error. A player removed with
+`DELETE /campaigns/:id/members/:userId` may come back with the code; a blocked one may not until
+the GM unblocks them. Errors: `INVITE_NOT_FOUND` (`404`, the same for a code that never existed,
+was replaced or whose invitations are closed), `CAMPAIGN_FULL` (`409`, the game's row is locked
+while joining so two players cannot take the last seat), `BANNED_FROM_CAMPAIGN` (`403`), and
+`TOO_MANY_ATTEMPTS` (`429`, with `Retry-After`) after 10 wrong codes per IP address or 5 per
+account in 15 minutes. Only wrong codes count.
 
 ### Browsing the SRD
 

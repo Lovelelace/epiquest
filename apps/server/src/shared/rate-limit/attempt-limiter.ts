@@ -40,6 +40,18 @@ export class AttemptLimiter {
     return { allowed: true };
   }
 
+  /**
+   * Tells whether an attempt for `key` would be allowed, without counting one: for limits that
+   * only count failures (wrong invite codes).
+   */
+  peek(key: string): AttemptVerdict {
+    const now = this.now();
+    const current = this.windows.get(key);
+    if (current === undefined || current.resetAt <= now || current.count < this.rule.max)
+      return { allowed: true };
+    return { allowed: false, retryAfterMs: current.resetAt - now };
+  }
+
   /** Forgets the attempts for `key`: after a successful sign-in, for example. */
   reset(key: string): void {
     this.windows.delete(key);

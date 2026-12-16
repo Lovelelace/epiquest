@@ -7,6 +7,30 @@ export const MIN_CAMPAIGN_PLAYERS = 1;
 export const MAX_CAMPAIGN_PLAYERS = 8;
 export const DEFAULT_CAMPAIGN_PLAYERS = 5;
 
+/**
+ * Letters and digits of an invite code, without those that are easy to confuse when read aloud
+ * or copied by hand: no I, L, O, 0 or 1.
+ */
+export const INVITE_CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+export const INVITE_CODE_LENGTH = 8;
+
+const inviteCodePattern = new RegExp(`^[${INVITE_CODE_ALPHABET}]{${INVITE_CODE_LENGTH}}$`);
+
+/**
+ * An invite code as typed or pasted (`k7qm-2xta`, `K7QM 2XTA`) in its stored form (`K7QM2XTA`),
+ * or `null` if it cannot be a code.
+ */
+export function normalizeInviteCode(input: string): string | null {
+  const code = input.replace(/[\s-]/g, "").toUpperCase();
+  return inviteCodePattern.test(code) ? code : null;
+}
+
+/** An invite code as shown to people: `K7QM-2XTA`. */
+export function formatInviteCode(code: string): string {
+  const half = INVITE_CODE_LENGTH / 2;
+  return `${code.slice(0, half)}-${code.slice(half)}`;
+}
+
 /** A member's role in a game: one GM, and players. */
 export const campaignRoleSchema = z.enum(["gm", "player"]);
 
@@ -44,6 +68,9 @@ export const updateCampaignRequestSchema = z
 /** Handing the GM role to a player: `POST /campaigns/:id/transfer-gm`. */
 export const transferGmRequestSchema = z.strictObject({ userId: z.uuid() });
 
+/** Removing and blocking a player: `POST /campaigns/:id/bans`, GM only. */
+export const banMemberRequestSchema = z.strictObject({ userId: z.uuid() });
+
 /** A member as the lobby shows them: their display name, never their email address. */
 export const campaignMemberSchema = z.object({
   userId: z.uuid(),
@@ -52,9 +79,16 @@ export const campaignMemberSchema = z.object({
   joinedAt: z.iso.datetime({ offset: true }),
 });
 
+/** A player the GM removed and blocked: they cannot join again until unblocked. */
+export const campaignBanSchema = z.object({
+  userId: z.uuid(),
+  displayName: z.string(),
+  bannedAt: z.iso.datetime({ offset: true }),
+});
+
 /**
- * A game as its member sees it in the lobby. `inviteCode` is only given to the GM (`null` for a
- * player): the GM decides who to share it with.
+ * A game as its member sees it in the lobby. Every member gets the invite code, to share it;
+ * `null` when the GM closed invitations. `bans` is only given to the GM (`null` for a player).
  */
 export const campaignSchema = z.object({
   id: z.uuid(),
@@ -66,6 +100,7 @@ export const campaignSchema = z.object({
   myRole: campaignRoleSchema,
   members: z.array(campaignMemberSchema),
   inviteCode: z.string().nullable(),
+  bans: z.array(campaignBanSchema).nullable(),
   createdAt: z.iso.datetime({ offset: true }),
 });
 
@@ -81,6 +116,25 @@ export const campaignSummarySchema = z.object({
   maxPlayers: z.int(),
 });
 
+/**
+ * Where the person opening an invitation stands. Without a session, only `open` or `full`.
+ * `member`: already in the game (go to the lobby); `banned`: the GM removed and blocked them.
+ */
+export const invitationStatusSchema = z.enum(["open", "full", "member", "banned"]);
+
+/**
+ * What an invitation shows before joining: `GET /invitations/:code`, also without a session.
+ * `campaignId` is only given to a member, to open the lobby.
+ */
+export const invitationPreviewSchema = z.object({
+  name: z.string(),
+  gmName: z.string(),
+  playerCount: z.int(),
+  maxPlayers: z.int(),
+  status: invitationStatusSchema,
+  campaignId: z.uuid().nullable(),
+});
+
 export type CampaignRole = z.infer<typeof campaignRoleSchema>;
 export type CreateCampaignRequest = z.infer<typeof createCampaignRequestSchema>;
 export type UpdateCampaignRequest = z.infer<typeof updateCampaignRequestSchema>;
@@ -88,3 +142,7 @@ export type TransferGmRequest = z.infer<typeof transferGmRequestSchema>;
 export type CampaignMember = z.infer<typeof campaignMemberSchema>;
 export type Campaign = z.infer<typeof campaignSchema>;
 export type CampaignSummary = z.infer<typeof campaignSummarySchema>;
+export type BanMemberRequest = z.infer<typeof banMemberRequestSchema>;
+export type CampaignBan = z.infer<typeof campaignBanSchema>;
+export type InvitationStatus = z.infer<typeof invitationStatusSchema>;
+export type InvitationPreview = z.infer<typeof invitationPreviewSchema>;

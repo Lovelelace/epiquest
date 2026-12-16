@@ -1,6 +1,6 @@
 import { campaignSchema, campaignSummarySchema, type Campaign } from "@epiquest/schemas";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { INVITE_ALPHABET, INVITE_CODE_LENGTH } from "./invite-code.js";
+import { INVITE_CODE_ALPHABET as INVITE_ALPHABET, INVITE_CODE_LENGTH } from "@epiquest/schemas";
 import { startCampaignsTestApp, type CampaignsTestApp } from "./campaigns.test-app.js";
 
 let test: CampaignsTestApp;
@@ -126,11 +126,11 @@ describe("GET /campaigns", () => {
 });
 
 describe("GET /campaigns/:id", () => {
-  it("shows the game to a player, without the invite code", async () => {
+  it("shows the game to a player, with the invite code but without the blocked players", async () => {
     const game = await createGame();
     await addPlayer(game.id, lea.id);
     const seen = (await as(lea).get(`/campaigns/${game.id}`).expect(200)).body as Campaign;
-    expect(seen).toMatchObject({ myRole: "player", inviteCode: null });
+    expect(seen).toMatchObject({ myRole: "player", inviteCode: game.inviteCode, bans: null });
     expect(seen.members.map((m) => [m.displayName, m.role])).toEqual([
       ["Morgane", "gm"],
       ["Léa", "player"],
@@ -253,12 +253,12 @@ describe("members", () => {
     const after = (
       await as(gm).post(`/campaigns/${game.id}/transfer-gm`, { userId: lea.id }).expect(200)
     ).body as Campaign;
-    expect(after).toMatchObject({ myRole: "player", inviteCode: null });
+    expect(after).toMatchObject({ myRole: "player", bans: null });
     expect(after.members.map((m) => [m.displayName, m.role])).toEqual([
       ["Léa", "gm"],
       ["Morgane", "player"],
     ]);
-    expect((await as(lea).get(`/campaigns/${game.id}`)).body.inviteCode).toHaveLength(8);
+    expect((await as(lea).get(`/campaigns/${game.id}`)).body.bans).toEqual([]);
     expect((await as(gm).patch(`/campaigns/${game.id}`, { name: "Non" })).status).toBe(403);
   });
 

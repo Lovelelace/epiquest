@@ -28,3 +28,22 @@ export const maxPlayersTooLow = (playerCount: number) =>
     message: `The game already has ${playerCount} players: remove some before lowering the limit.`,
     details: { playerCount },
   });
+
+/** Same response for a code that never existed, was regenerated, or whose invitations are closed. */
+export const inviteNotFound = () =>
+  new NotFoundException({
+    code: "INVITE_NOT_FOUND",
+    message: "This invitation does not exist or is no longer valid.",
+  });
+
+export const bannedFromCampaign = () =>
+  new ForbiddenException({
+    code: "BANNED_FROM_CAMPAIGN",
+    message: "The GM removed you from this game: you cannot join it again.",
+  });
+
+export const campaignFull = () =>
+  new ConflictException({ code: "CAMPAIGN_FULL", message: "This game is full." });
+
+export const banNotFound = () =>
+  new NotFoundException({ code: "BAN_NOT_FOUND", message: "This player is not blocked." });
