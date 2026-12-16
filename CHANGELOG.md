@@ -8,6 +8,7 @@ All notable changes are recorded here. The format follows
 
 ### Added
 
+- Line of sight in the rules engine (ADR 0006): `hasLineOfSight` and `visibleCells` tell what a token sees through the walls of a square grid, symmetric and computed in integers; two walls meeting on a corner hide what is behind it. Doors on walls (`door: { isOpen }`): an open door stops neither movement nor sight. Cost measured with `pnpm --filter @epiquest/server measure:line-of-sight` (`docs/measurements/line-of-sight.md`). Not used by the game table yet.
 - Condition effects on the game table: attacks and saving throws take advantage, disadvantage, automatic failures and critical hits from the SRD conditions, and say why; conditions can last a number of rounds, counted down at the end of the creature's turns.
 - Save points of the game table (`table_snapshots`, migration 0011; `table:save-snapshot`, `table:list-snapshots`, `table:restore-snapshot`, `table:delete-snapshot`): the GM saves the table under a name and brings it back for everyone later, after a confirmation; up to 20 per campaign.
 - A campaign without a table gets one at its first connection: an empty 20 × 15 map under fog, saved like the others, so new campaigns can be played without the demo data.
