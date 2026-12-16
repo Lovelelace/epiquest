@@ -13,15 +13,14 @@ import { formatChallenge } from "@/features/bestiary";
 import { useEncounters } from "@/features/encounters";
 import { getSrdEntry, searchSrd, type SrdSummary } from "@/shared/lib/srd";
 import { describePosition } from "../labels";
-import { monsterAttacks, monsterSaves } from "../monster-attacks";
+import { monsterAttacks, monsterSaves, monsterWalkSpeed } from "../monster-attacks";
 import { freeCellsNear, numberedNames } from "../placement";
 import type { SendAction } from "./GmControls";
+import { buttonClasses, controlClasses } from "@/shared/components";
 
-const FIELD = "rounded border border-slate-500 px-2 py-1";
-const BUTTON =
-  "min-h-6 rounded border-2 border-slate-900 bg-white px-3 py-1 font-medium hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50";
-const PRIMARY =
-  "min-h-6 rounded border-2 border-slate-900 bg-slate-900 px-3 py-1 font-semibold text-white hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50";
+const FIELD = controlClasses;
+const BUTTON = buttonClasses("quiet", "sm");
+const PRIMARY = buttonClasses("primary", "sm");
 
 type Monster = SrdSummary<"monsters">;
 
@@ -109,6 +108,8 @@ export function GmBestiaryPanel({
             saves: monsterSaves(monster.data),
             conditions: [],
             conditionRounds: [],
+            ownerId: null,
+            speed: monsterWalkSpeed(monster.data),
           });
         }
       });
@@ -159,14 +160,14 @@ export function GmBestiaryPanel({
 
   return (
     <section aria-labelledby={`${ids}-title`} className="space-y-4">
-      <h2 id={`${ids}-title`} className="text-lg font-semibold">
+      <h2 id={`${ids}-title`} className="font-display text-lg font-bold text-parchment-50">
         Bestiary
       </h2>
       <p role="status" className="min-h-6 font-medium">
         {feedback}
       </p>
 
-      <fieldset className="space-y-3 rounded border-2 border-slate-300 p-3">
+      <fieldset className="space-y-3 rounded border-2 border-tavern-700 p-3">
         <legend className="px-1 font-semibold">Where and how</legend>
         <div className="flex flex-wrap items-end gap-3">
           <label className="flex flex-col gap-1">
@@ -192,14 +193,14 @@ export function GmBestiaryPanel({
             />
           </label>
         </div>
-        <p className="text-sm text-slate-700">
+        <p className="text-sm text-parchment-300">
           Or pick the &quot;Place&quot; map tool and click a cell. Several creatures fill the free
           cells around it.
         </p>
         <label className="flex items-center gap-2">
           <input
             type="checkbox"
-            className="h-6 w-6"
+            className="h-6 w-6 accent-gold-400"
             checked={isVisible}
             onChange={(event) => setIsVisible(event.target.checked)}
           />
@@ -208,7 +209,7 @@ export function GmBestiaryPanel({
         <label className="flex items-center gap-2">
           <input
             type="checkbox"
-            className="h-6 w-6"
+            className="h-6 w-6 accent-gold-400"
             checked={joinsCombat}
             onChange={(event) => setJoinsCombat(event.target.checked)}
           />
@@ -217,7 +218,7 @@ export function GmBestiaryPanel({
       </fieldset>
 
       <section aria-labelledby={`${ids}-encounters`} className="space-y-2">
-        <h3 id={`${ids}-encounters`} className="font-semibold">
+        <h3 id={`${ids}-encounters`} className="font-display font-semibold text-gold-300">
           Prepared encounters
         </h3>
         {encounters.length === 0 ? (
@@ -255,7 +256,7 @@ export function GmBestiaryPanel({
         )}
       </section>
 
-      <h3 className="font-semibold">One monster</h3>
+      <h3 className="font-display font-semibold text-gold-300">One monster</h3>
       <form
         role="search"
         onSubmit={(event) => void onSearch(event)}
@@ -278,7 +279,7 @@ export function GmBestiaryPanel({
             <li key={monster.slug} className="flex flex-wrap items-center justify-between gap-2">
               <span>
                 <span className="font-medium">{monster.name}</span>{" "}
-                <span className="text-sm text-slate-700">
+                <span className="text-sm text-parchment-300">
                   CR {formatChallenge(monster.challengeRating)}, {monster.hitPoints} HP, AC{" "}
                   {monster.armorClass}
                 </span>
@@ -300,7 +301,7 @@ export function GmBestiaryPanel({
       )}
 
       {chosen === null ? null : (
-        <fieldset className="space-y-3 rounded border-2 border-slate-300 p-3">
+        <fieldset className="space-y-3 rounded border-2 border-tavern-700 p-3">
           <legend className="px-1 font-semibold">Place {chosen.name} on the map</legend>
           <div className="flex flex-wrap items-end gap-3">
             <label className="flex flex-col gap-1">

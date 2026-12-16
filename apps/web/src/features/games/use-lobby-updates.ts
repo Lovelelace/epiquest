@@ -13,15 +13,17 @@ import { API_URL } from "@/shared/lib/api";
 /**
  * Calls `onChange` whenever the game changes on the server (a player joins or leaves, the GM
  * changes a setting…), and after each reconnection, in case something was missed. The session
- * cookie identifies the connection; the caller reads the game again over HTTP.
+ * cookie identifies the connection; the caller reads the game again over HTTP. `null`: nothing
+ * to watch.
  */
-export function useLobbyUpdates(campaignId: string, onChange: () => void): void {
+export function useLobbyUpdates(campaignId: string | null, onChange: () => void): void {
   const latest = useRef(onChange);
   useEffect(() => {
     latest.current = onChange;
   }, [onChange]);
 
   useEffect(() => {
+    if (campaignId === null) return;
     const socket = io(`${API_URL}${LOBBY_NAMESPACE}`, {
       transports: ["websocket"],
       withCredentials: true,

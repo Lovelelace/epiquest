@@ -24,13 +24,15 @@ export interface MapToken {
    * greyed and crossed out. `null` or absent: no bar (objects, unknown health).
    */
   vitality?: number | null;
+  /** Player view: the GM gave this token to the viewer. A star marks it. */
+  isMine?: boolean;
 }
 
 /** Shape and color per kind: the shape alone tells them apart without color (A11Y-13). */
 const TOKEN_STYLES: Record<TokenKind, string> = {
-  character: "rounded-full bg-sky-200 border-sky-900",
-  creature: "rounded-none bg-rose-200 border-rose-900",
-  object: "rounded-md bg-amber-100 border-amber-900 border-dashed",
+  character: "rounded-full bg-token-character border-token-character-edge",
+  creature: "rounded-none bg-token-creature border-token-creature-edge",
+  object: "rounded-md bg-token-object border-token-object-edge border-dashed",
 };
 
 /** Type of the data a dragged token carries. */
@@ -49,7 +51,8 @@ export interface CellActivation {
  * A wall's line, straddling the cell edge. Dark with a light outline: it stays visible on a
  * revealed cell as well as on opaque fog (A11Y-12).
  */
-const WALL_STYLE = "pointer-events-none absolute z-10 bg-stone-900 shadow-[0_0_0_1px_#fbbf24]";
+const WALL_STYLE =
+  "pointer-events-none absolute z-10 bg-ink shadow-[0_0_0_1px_var(--color-gold-400)]";
 
 /**
  * Grid map, purely visual. Its text equivalent is the token table and the wall list
@@ -67,6 +70,7 @@ export function TableMap({
   areas = [],
   pings = [],
   fitsViewport = false,
+  reachable,
   onCellActivate,
   onTokenDrop,
 }: {
@@ -85,6 +89,11 @@ export function TableMap({
   pings?: readonly TablePing[];
   /** In the table layout: the map grows to the height of the screen, keeping square cells. */
   fitsViewport?: boolean;
+  /**
+   * Cells the selected token can walk to, keyed `column:row` (`cellKey` of the rules): outlined.
+   * The "My tokens" panel says the same in words (A11Y-11).
+   */
+  reachable?: ReadonlyMap<string, number> | undefined;
   /** Mouse shortcut (GM view). Always backed by a keyboard control (A11Y-05). */
   onCellActivate?: (cell: GridPosition, activation: CellActivation) => void;
   /**
@@ -128,18 +137,20 @@ export function TableMap({
     >
       <div aria-hidden="true" className={`relative w-full ${fitsViewport ? "" : "max-w-3xl"}`}>
         <div
-          className="grid w-full border border-slate-700"
+          className="grid w-full border-2 border-tavern-500 shadow-[0_8px_30px_rgb(0_0_0/0.5)]"
           style={{ gridTemplateColumns: `repeat(${map.columns}, minmax(0, 1fr))` }}
         >
           {cells.map((cell) => {
             const key = cellKey(cell);
             const isRevealed = revealed.has(key);
+            const isReachable = reachable?.has(`${cell.column}:${cell.row}`) === true;
             return (
               <div
                 key={key}
                 data-testid={`cell-${key}`}
                 data-revealed={isRevealed}
                 data-drop-target={dropTarget === key ? "true" : undefined}
+                data-reachable={isReachable ? "true" : undefined}
                 onDragOver={
                   canDrag
                     ? (event) => {
@@ -162,8 +173,11 @@ export function TableMap({
                           isShift: event.shiftKey,
                         })
                 }
-                className={`relative flex aspect-square items-center justify-center border border-slate-300 ${fogClass(isRevealed, fog)} ${onCellActivate === undefined ? "" : "cursor-pointer"} ${dropTarget === key ? "outline-4 -outline-offset-4 outline-violet-600" : ""}`}
+                className={`relative flex aspect-square items-center justify-center border border-map-line/60 ${fogClass(isRevealed, fog)} ${onCellActivate === undefined ? "" : "cursor-pointer"} ${dropTarget === key ? "outline-4 -outline-offset-4 outline-ember-400" : ""}`}
               >
+                {isReachable ? (
+                  <span className="pointer-events-none absolute inset-0.5 rounded-sm border-2 border-dashed border-gold-500 bg-gold-300/35" />
+                ) : null}
                 {walls.has(wallKey({ orientation: "vertical", ...cell })) ? (
                   <span
                     data-testid={`wall-v-${key}`}
@@ -195,10 +209,16 @@ export function TableMap({
                         : undefined
                     }
                     onDragEnd={canDrag ? () => setDropTarget(null) : undefined}
-                    className={`relative flex h-4/5 w-4/5 items-center justify-center border-2 ${canDrag ? "cursor-grab active:cursor-grabbing" : ""} text-xs font-bold text-slate-900 ${TOKEN_STYLES[token.kind]} ${token.vitality === 0 ? "grayscale" : ""} ${token.isHiddenFromPlayers === true ? "opacity-60 outline-2 outline-dotted outline-slate-900" : ""} ${token.id === selectedTokenId ? "ring-4 ring-violet-700" : ""} ${token.id === actingTokenId ? "ring-4 ring-amber-500 ring-offset-2" : ""}`}
+                    className={`relative flex h-4/5 w-4/5 items-center justify-center border-2 ${canDrag ? "cursor-grab active:cursor-grabbing" : ""} text-xs font-bold text-ink ${TOKEN_STYLES[token.kind]} ${token.vitality === 0 ? "grayscale" : ""} ${token.isHiddenFromPlayers === true ? "opacity-60 outline-2 outline-dotted outline-ink" : ""} ${token.id === selectedTokenId ? "ring-4 ring-ember-400" : ""} ${token.id === actingTokenId ? "ring-4 ring-gold-400 ring-offset-2 ring-offset-tavern-950" : ""}`}
                     data-acting={token.id === actingTokenId ? "true" : undefined}
+                    data-mine={token.isMine === true ? "true" : undefined}
                   >
                     {tokenInitials(token.name)}
+                    {token.isMine === true ? (
+                      <span className="absolute -top-1.5 -left-1.5 text-sm leading-none text-gold-500 [text-shadow:0_0_2px_var(--color-ink)]">
+                        ★
+                      </span>
+                    ) : null}
                     {token.vitality === undefined || token.vitality === null ? null : (
                       <HealthBar tokenId={token.id} vitality={token.vitality} />
                     )}
@@ -206,7 +226,7 @@ export function TableMap({
                       <span
                         data-testid={`conditions-${token.id}`}
                         title={token.conditions.join(", ")}
-                        className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full border border-slate-900 bg-amber-300 px-0.5 text-[0.6rem] leading-none"
+                        className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full border border-ink bg-gold-300 px-0.5 text-[0.6rem] leading-none"
                       >
                         {token.conditions.length}
                       </span>
@@ -232,16 +252,16 @@ export function TableMap({
               height: `${100 / map.rows}%`,
             }}
           >
-            <span className="absolute h-full w-full animate-ping rounded-full border-4 border-amber-400 motion-reduce:animate-none" />
-            <span className="absolute h-3/5 w-3/5 rounded-full border-4 border-amber-500" />
-            <span className="absolute -top-5 rounded bg-slate-900 px-1 text-xs whitespace-nowrap text-amber-200">
+            <span className="absolute h-full w-full animate-ping rounded-full border-4 border-gold-400 motion-reduce:animate-none" />
+            <span className="absolute h-3/5 w-3/5 rounded-full border-4 border-gold-500" />
+            <span className="absolute -top-5 rounded bg-tavern-night px-1 text-xs whitespace-nowrap text-gold-300">
               {ping.author.name}
             </span>
           </span>
         ))}
         {ruler === null ? null : <RulerLine ruler={ruler} columns={map.columns} rows={map.rows} />}
       </div>
-      <figcaption className="mt-2 text-sm">
+      <figcaption className="mt-2 text-sm text-parchment-300">
         Map &quot;{map.name}&quot;, {map.columns} columns by {map.rows} rows. The token table gives
         the details.
       </figcaption>
@@ -270,10 +290,10 @@ function clickedSide(event: MouseEvent<HTMLDivElement>): CellSide {
 }
 
 function fogClass(isRevealed: boolean, fog: "opaque" | "translucent"): string {
-  if (isRevealed) return "bg-emerald-50";
+  if (isRevealed) return "bg-map-revealed";
   return fog === "opaque"
-    ? "bg-slate-800"
-    : "bg-slate-300 bg-[repeating-linear-gradient(45deg,transparent,transparent_4px,rgba(15,23,42,0.15)_4px,rgba(15,23,42,0.15)_8px)]";
+    ? "bg-tavern-night"
+    : "bg-map-fog-gm bg-[repeating-linear-gradient(45deg,transparent,transparent_4px,rgb(0_0_0/0.18)_4px,rgb(0_0_0/0.18)_8px)]";
 }
 
 function cellKey(position: GridPosition): string {
@@ -287,15 +307,15 @@ function HealthBar({ tokenId, vitality }: { tokenId: string; vitality: number })
     return (
       <span
         data-testid={`down-${tokenId}`}
-        className="absolute inset-0 flex items-center justify-center bg-white/70 text-3xl leading-none font-black text-red-800"
+        className="absolute inset-0 flex items-center justify-center bg-parchment-50/70 text-3xl leading-none font-black text-danger-600"
       >
         ✕
       </span>
     );
   }
-  const color = share > 0.5 ? "bg-emerald-600" : share > 0.25 ? "bg-amber-500" : "bg-red-600";
+  const color = share > 0.5 ? "bg-health-high" : share > 0.25 ? "bg-health-mid" : "bg-health-low";
   return (
-    <span className="absolute -bottom-2 left-0 h-1.5 w-full overflow-hidden rounded-sm border border-slate-900 bg-white">
+    <span className="absolute -bottom-2 left-0 h-1.5 w-full overflow-hidden rounded-sm border border-ink bg-parchment-50">
       <span
         data-testid={`health-${tokenId}`}
         className={`block h-full ${color}`}
@@ -305,7 +325,8 @@ function HealthBar({ tokenId, vitality }: { tokenId: string; vitality: number })
   );
 }
 
-const AREA_COLORS = ["#f97316", "#8b5cf6", "#0ea5e9", "#e11d48", "#16a34a"];
+/** Areas take these colors in turn (the `--color-area-*` theme tokens). */
+const AREA_COLORS = [1, 2, 3, 4, 5].map((index) => `var(--color-area-${index})`);
 
 /** Areas of effect, in grid units: tinted cells and the area's name at its origin. */
 function AreaLayer({
@@ -348,7 +369,7 @@ function AreaLayer({
               cy={area.origin.row + 0.5}
               r={0.12}
               fill={color}
-              stroke="#0f172a"
+              stroke="var(--color-ink)"
               strokeWidth={0.03}
             />
           </g>
@@ -382,7 +403,7 @@ function RulerLine({
         y1={from.y}
         x2={to.x}
         y2={to.y}
-        stroke="#0f172a"
+        stroke="var(--color-ink)"
         strokeWidth={0.16}
         strokeLinecap="round"
       />
@@ -391,7 +412,7 @@ function RulerLine({
         y1={from.y}
         x2={to.x}
         y2={to.y}
-        stroke="#fbbf24"
+        stroke="var(--color-gold-400)"
         strokeWidth={0.08}
         strokeDasharray="0.25 0.15"
         strokeLinecap="round"
@@ -402,8 +423,8 @@ function RulerLine({
           cx={point.x}
           cy={point.y}
           r={0.18}
-          fill="#fbbf24"
-          stroke="#0f172a"
+          fill="var(--color-gold-400)"
+          stroke="var(--color-ink)"
           strokeWidth={0.05}
         />
       ))}

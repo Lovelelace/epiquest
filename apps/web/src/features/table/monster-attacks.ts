@@ -1,5 +1,11 @@
 import { abilityModifier, ABILITIES, type Ability } from "@epiquest/rules";
-import { MAX_TOKEN_ATTACKS, type TokenAttack, type TokenSaves } from "@epiquest/schemas";
+import {
+  DEFAULT_TOKEN_SPEED_FEET,
+  MAX_TOKEN_ATTACKS,
+  MAX_TOKEN_SPEED_FEET,
+  type TokenAttack,
+  type TokenSaves,
+} from "@epiquest/schemas";
 
 const SCORE_FIELDS: Record<Ability, string> = {
   str: "strength",
@@ -69,4 +75,15 @@ export function monsterAttacks(data: Record<string, unknown>): TokenAttack[] {
     });
   }
   return attacks.slice(0, MAX_TOKEN_ATTACKS);
+}
+
+/**
+ * The walking speed of an SRD monster for its token, in feet: its "walk" speed ("30 ft."), down
+ * to a whole cell. A stat block without one (a flying-only creature) gets the default 30 ft.
+ */
+export function monsterWalkSpeed(data: Record<string, unknown>): number {
+  const speed = (data.speed ?? {}) as { walk?: unknown };
+  const feet = typeof speed.walk === "string" ? Number.parseInt(speed.walk, 10) : Number.NaN;
+  if (!Number.isFinite(feet)) return DEFAULT_TOKEN_SPEED_FEET;
+  return Math.min(MAX_TOKEN_SPEED_FEET, Math.max(0, Math.floor(feet / 5) * 5));
 }

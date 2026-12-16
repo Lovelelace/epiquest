@@ -122,7 +122,7 @@ function NewGameForm(): React.JSX.Element {
       </SelectField>
       <CheckboxField
         label="Players move their own token"
-        hint="Saved now; it will apply once characters are tied to the game."
+        hint="Players then walk the tokens you give them at the table, within their speed."
         checked={playersMoveTokens}
         onChange={(event) => setPlayersMoveTokens(event.target.checked)}
       />

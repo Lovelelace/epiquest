@@ -10,6 +10,7 @@ function controlledSource() {
   const pending: ((members: Members) => void)[] = [];
   const source: CampaignMembersSource = {
     tableMembersOf: () => new Promise<Members>((resolve) => pending.push(resolve)),
+    tableSettingsOf: () => Promise.resolve({ playersMoveTokens: false }),
   };
   return { source, pending };
 }

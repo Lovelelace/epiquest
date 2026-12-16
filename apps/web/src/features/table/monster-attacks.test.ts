@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { monsterAttacks, monsterSaves } from "./monster-attacks";
+import { monsterAttacks, monsterSaves, monsterWalkSpeed } from "./monster-attacks";
 
 describe("monsterAttacks", () => {
   it("keeps the actions with an attack bonus and damage dice", () => {
@@ -51,5 +51,17 @@ describe("monsterSaves", () => {
         ],
       }),
     ).toEqual({ str: 8, dex: 6, con: 13, int: 3, wis: 1, cha: 5 });
+  });
+});
+
+describe("monsterWalkSpeed", () => {
+  it("reads the walking speed, down to a whole cell", () => {
+    expect(monsterWalkSpeed({ speed: { walk: "30 ft.", fly: "60 ft." } })).toBe(30);
+    expect(monsterWalkSpeed({ speed: { walk: "12 ft." } })).toBe(10);
+  });
+
+  it("gives 30 ft to a stat block without a walking speed", () => {
+    expect(monsterWalkSpeed({ speed: { fly: "60 ft." } })).toBe(30);
+    expect(monsterWalkSpeed({})).toBe(30);
   });
 });

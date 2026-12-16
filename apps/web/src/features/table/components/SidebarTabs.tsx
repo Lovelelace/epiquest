@@ -48,7 +48,7 @@ export function SidebarTabs({ tabs, label }: { tabs: readonly SidebarTab[]; labe
         role="tablist"
         aria-label={label}
         onKeyDown={onKeyDown}
-        className="flex shrink-0 overflow-x-auto border-b border-slate-300 bg-slate-100"
+        className="flex shrink-0 overflow-x-auto border-b border-tavern-700 bg-tavern-900"
       >
         {tabs.map((tab) => {
           const isSelected = tab.id === currentId;
@@ -68,8 +68,8 @@ export function SidebarTabs({ tabs, label }: { tabs: readonly SidebarTab[]; labe
               onClick={() => setSelectedId(tab.id)}
               className={`min-h-11 flex-1 border-b-4 px-2 text-sm font-semibold whitespace-nowrap ${
                 isSelected
-                  ? "border-amber-600 bg-white text-slate-950"
-                  : "border-transparent text-slate-700 hover:bg-slate-200"
+                  ? "border-gold-400 bg-tavern-850 text-gold-300"
+                  : "border-transparent text-parchment-300 hover:bg-tavern-800 hover:text-parchment-100"
               }`}
             >
               {tab.label}

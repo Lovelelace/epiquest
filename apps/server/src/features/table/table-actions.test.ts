@@ -236,6 +236,10 @@ describe("placing and removing tokens", () => {
     saves: null,
     conditions: [],
     conditionRounds: [],
+    ownerId: null,
+    speed: 30,
+    movementUsed: 0,
+    extraMovement: 0,
   };
 
   it("places new tokens", () => {

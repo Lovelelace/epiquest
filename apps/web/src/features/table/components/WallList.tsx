@@ -8,7 +8,7 @@ import { describeWall } from "../labels";
  */
 export function WallList({ walls }: { walls: readonly Wall[] }) {
   const titleId = useId();
-  if (walls.length === 0) return <p className="text-sm text-slate-700">No visible walls.</p>;
+  if (walls.length === 0) return <p className="text-sm text-parchment-300">No visible walls.</p>;
   return (
     <details className="text-sm">
       <summary id={titleId} className="cursor-pointer font-medium">

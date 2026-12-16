@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { DiceRoller, type DiceRollerProps } from "@/features/dice";
+import { buttonClasses } from "@/shared/components";
 
 /**
  * The 3D dice tray, laid over the map like dice rolled on the table. It is not modal: the sidebar
@@ -42,17 +43,17 @@ export function DiceTrayPanel({
     <section
       ref={panel}
       aria-labelledby={titleId}
-      className="absolute inset-0 z-20 flex flex-col bg-[#15181d] text-slate-50"
+      className="absolute inset-0 z-20 flex flex-col bg-tavern-night text-parchment-50"
     >
-      <header className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 border-b border-slate-800 px-4 py-2">
-        <h2 id={titleId} ref={title} tabIndex={-1} className="font-serif text-lg font-semibold">
+      <header className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 border-b border-tavern-700 px-4 py-2">
+        <h2 id={titleId} ref={title} tabIndex={-1} className="font-display text-lg font-bold">
           Dice tray
         </h2>
-        <p className="text-sm text-slate-300">{note}</p>
+        <p className="text-sm text-parchment-300">{note}</p>
         <button
           type="button"
           onClick={onClose}
-          className="ml-auto min-h-9 rounded border border-slate-500 px-3 text-sm font-medium hover:bg-slate-800"
+          className={`ml-auto ${buttonClasses("quiet", "sm")}`}
         >
           Close
         </button>

@@ -1,4 +1,10 @@
-import { isInteriorWall, isMoveBlocked, wallKey } from "@epiquest/rules";
+import {
+  FEET_PER_CELL,
+  isInteriorWall,
+  isMoveBlocked,
+  movementCost,
+  wallKey,
+} from "@epiquest/rules";
 import {
   MAX_ROLL_HISTORY,
   MAX_CHAT_MESSAGES,
@@ -41,6 +47,74 @@ export function moveToken(
     }
     return { ok: true, token: { ...token, position } };
   });
+}
+
+/**
+ * Its owner walks a token (the caller checked that the game allows it and whose turn it is):
+ * walls and closed doors block, and the shortest way there (every cell 5 ft, diagonals included)
+ * must fit in the movement left. The GM's own moves (`moveToken`) are free.
+ */
+export function moveOwnToken(
+  state: TableState,
+  tokenId: string,
+  position: GridPosition,
+  userId: string,
+): ActionResult {
+  if (!isInsideMap(state, position)) return { ok: false, code: "OUT_OF_MAP" };
+  return updateToken(state, tokenId, (token) => {
+    if (token.ownerId !== userId) return { ok: false, code: "NOT_YOUR_TOKEN" };
+    const leftCells = Math.floor(movementLeft(token) / FEET_PER_CELL);
+    const { walls } = state.map;
+    const cells = movementCost(walls, state.map, token.position, position, leftCells);
+    if (cells === null) {
+      const anyLength = state.map.columns * state.map.rows;
+      const reachable = movementCost(walls, state.map, token.position, position, anyLength);
+      return { ok: false, code: reachable === null ? "BLOCKED_BY_WALL" : "NOT_ENOUGH_MOVEMENT" };
+    }
+    const movementUsed = token.movementUsed + cells * FEET_PER_CELL;
+    return { ok: true, token: { ...token, position, movementUsed } };
+  });
+}
+
+/** Feet a token may still walk: its speed, plus its Dashes, minus what it walked. */
+export function movementLeft(token: TableToken): number {
+  return Math.max(0, token.speed + token.extraMovement - token.movementUsed);
+}
+
+/** Gives a token to a player, or takes it back (`null`). The caller checks the player. */
+export function setTokenOwner(
+  state: TableState,
+  tokenId: string,
+  ownerId: string | null,
+): ActionResult {
+  return updateToken(state, tokenId, (token) => ({ ok: true, token: { ...token, ownerId } }));
+}
+
+export function setTokenSpeed(state: TableState, tokenId: string, speed: number): ActionResult {
+  return updateToken(state, tokenId, (token) => ({ ok: true, token: { ...token, speed } }));
+}
+
+/** Movement back to full: for every token, or only `tokenId`. Dashes end with it. */
+export function newRound(state: TableState, tokenId?: string): ActionResult {
+  if (tokenId !== undefined) {
+    return updateToken(state, tokenId, (token) => ({ ok: true, token: freshMovement(token) }));
+  }
+  return { ok: true, state: nextRevision(state, { tokens: state.tokens.map(freshMovement) }) };
+}
+
+/** The token Dashes (SRD: an action, or a bonus action for some): its speed again until the next reset. */
+export function dash(state: TableState, tokenId: string): ActionResult {
+  return updateToken(state, tokenId, (token) => ({
+    ok: true,
+    token: { ...token, extraMovement: token.extraMovement + token.speed },
+  }));
+}
+
+/** A token at the start of its turn, or after a "New round": nothing walked, no Dash. */
+export function freshMovement(token: TableToken): TableToken {
+  return token.movementUsed === 0 && token.extraMovement === 0
+    ? token
+    : { ...token, movementUsed: 0, extraMovement: 0 };
 }
 
 export function setTokenVisibility(
