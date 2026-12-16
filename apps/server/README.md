@@ -10,6 +10,7 @@ permissions are computed and checked here (rules SEC-01 to SEC-03).
 src/
 ├── features/          one folder per feature (see features/README.md)
 │   ├── auth/          accounts, cookie sessions and attempt limiting (/auth/...)
+│   ├── campaigns/     games, their settings and their members (/campaigns/...)
 │   ├── dice/          free dice rolls, made by the server, and their history (/dice/rolls)
 │   ├── srd/           browsing the SRD data (GET /srd/...)
 │   └── table/         GM / player synchronization: Socket.IO rooms, projection for players
@@ -61,6 +62,30 @@ The session lives in the `epiquest_session` cookie (`HttpOnly`, `Secure`, `SameS
 (`401`, same response for an unknown address), `UNAUTHENTICATED` (`401`), `EMAIL_TAKEN`
 (`409`), `TOO_MANY_ATTEMPTS` (`429`, with `Retry-After`) beyond 10 sign-ins per email address or
 30 per IP in 15 minutes, or 5 sign-ups per IP in one hour.
+
+### Games and members
+
+Contracts: `createCampaignRequestSchema`, `updateCampaignRequestSchema`,
+`transferGmRequestSchema`, `campaignSchema` and `campaignSummarySchema` in `@epiquest/schemas`.
+Every route needs a session (`401 UNAUTHENTICATED` otherwise).
+
+| Route                                   | Purpose                                                                                         |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `POST /campaigns`                       | Creates a game `{ name, description?, maxPlayers?, playersMoveTokens? }`; its creator is the GM |
+| `GET /campaigns`                        | The user's games, newest first: role, GM name, player count                                     |
+| `GET /campaigns/:id`                    | The game, its settings and members; the invite code for the GM only                             |
+| `PATCH /campaigns/:id`                  | Changes settings (GM only, at least one)                                                        |
+| `DELETE /campaigns/:id`                 | Deletes the game and its memberships (GM only, `204`)                                           |
+| `DELETE /campaigns/:id/members/:userId` | Removes a player (GM), or leaves the game (a player with their own identifier)                  |
+| `POST /campaigns/:id/transfer-gm`       | Hands the GM role to a player `{ userId }`; the former GM becomes a player                      |
+
+A game has 1 to 8 players (5 by default), the GM not counted, and always exactly one GM: a
+partial unique index refuses a second one. Members are shown by display name, never by email
+address. Errors: `CAMPAIGN_NOT_FOUND` (`404`, also for a game the user is not a member of, so as
+not to reveal which games exist), `GM_ONLY` (`403`), `MEMBER_NOT_FOUND` (`404`),
+`GM_CANNOT_LEAVE` (`409`: hand over the role or delete the game) and `MAX_PLAYERS_TOO_LOW`
+(`409`, with `details.playerCount`). `playersMoveTokens` is stored but not applied yet: tokens
+do not belong to players until characters are attached to games.
 
 ### Browsing the SRD
 

@@ -10,6 +10,29 @@ export {
   registerRequestSchema,
 } from "./auth.js";
 export type { Account, LoginRequest, RegisterRequest } from "./auth.js";
+export {
+  campaignMemberSchema,
+  campaignRoleSchema,
+  campaignSchema,
+  campaignSummarySchema,
+  createCampaignRequestSchema,
+  DEFAULT_CAMPAIGN_PLAYERS,
+  MAX_CAMPAIGN_DESCRIPTION_LENGTH,
+  MAX_CAMPAIGN_NAME_LENGTH,
+  MAX_CAMPAIGN_PLAYERS,
+  MIN_CAMPAIGN_PLAYERS,
+  transferGmRequestSchema,
+  updateCampaignRequestSchema,
+} from "./campaigns.js";
+export type {
+  Campaign,
+  CampaignMember,
+  CampaignRole,
+  CampaignSummary,
+  CreateCampaignRequest,
+  TransferGmRequest,
+  UpdateCampaignRequest,
+} from "./campaigns.js";
 export { diceNotationSchema } from "./dice.js";
 export type { DiceNotation } from "./dice.js";
 export {

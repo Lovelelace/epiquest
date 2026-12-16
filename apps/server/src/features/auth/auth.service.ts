@@ -6,6 +6,7 @@ import { AUTH_DATABASE } from "./auth-database.js";
 import { emailTaken, invalidCredentials, rejectIfLimited, unauthenticated } from "./auth-errors.js";
 import { AUTH_LIMITERS, type AuthLimiters } from "./auth-limits.js";
 import { PASSWORD_HASHER, type PasswordHasher } from "./password-hasher.js";
+import { readCookie, SESSION_COOKIE } from "./session-cookie.js";
 import { hashSessionToken, newSessionToken, SESSION_DURATION_MS } from "./session-token.js";
 
 const { sessions, users } = schema;
@@ -99,6 +100,14 @@ export class AuthService {
       .limit(1);
     if (!row) throw unauthenticated();
     return toAccount(row.user);
+  }
+
+  /**
+   * Account of the session whose cookie is in a `Cookie` header (HTTP request or Socket.IO
+   * handshake). For the other features: they never read the cookie themselves (ARCH-14).
+   */
+  accountForCookies(cookieHeader: string | undefined): Promise<Account> {
+    return this.accountFor(readCookie(cookieHeader, SESSION_COOKIE));
   }
 
   private async openSession(user: UserRow): Promise<OpenedSession> {

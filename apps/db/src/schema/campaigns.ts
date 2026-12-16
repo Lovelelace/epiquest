@@ -1,0 +1,66 @@
+import { sql } from "drizzle-orm";
+import {
+  boolean,
+  index,
+  integer,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
+import { users } from "./accounts.js";
+
+/**
+ * Games (campaigns) and their settings. The GM changes the settings from the lobby. The invite
+ * code lets players join; the GM can regenerate it to cut off the old one.
+ */
+export const campaigns = pgTable(
+  "campaigns",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    /** Name and description, to be escaped when rendered (SEC-15). */
+    name: text("name").notNull(),
+    description: text("description").notNull().default(""),
+    /** Players at most, GM not counted. */
+    maxPlayers: integer("max_players").notNull(),
+    /** Whether players may move their own token on the table map. */
+    playersMoveTokens: boolean("players_move_tokens").notNull().default(false),
+    /** Invite code, in uppercase without separator (`K7QM2XTA`). */
+    inviteCode: text("invite_code").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [uniqueIndex("campaigns_invite_code_idx").on(table.inviteCode)],
+);
+
+export type CampaignRow = typeof campaigns.$inferSelect;
+
+/**
+ * Members of a game, with their role. A game always has exactly one GM: the partial unique
+ * index refuses a second one, even with two simultaneous requests.
+ */
+export const campaignMembers = pgTable(
+  "campaign_members",
+  {
+    campaignId: uuid("campaign_id")
+      .notNull()
+      .references(() => campaigns.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** `gm` or `player`. */
+    role: text("role").notNull(),
+    joinedAt: timestamp("joined_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.campaignId, table.userId] }),
+    index("campaign_members_user_id_idx").on(table.userId),
+    uniqueIndex("campaign_members_one_gm_idx")
+      .on(table.campaignId)
+      .where(sql`${table.role} = 'gm'`),
+  ],
+);
+
+export type CampaignMemberRow = typeof campaignMembers.$inferSelect;

@@ -9,3 +9,4 @@ export * from "./srd/index.js";
 export * from "./characters.js";
 export * from "./dice.js";
 export * from "./accounts.js";
+export * from "./campaigns.js";

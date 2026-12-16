@@ -1,0 +1,248 @@
+import { schema, type SrdDatabase } from "@epiquest/db";
+import {
+  campaignRoleSchema,
+  type Campaign,
+  type CampaignMember,
+  type CampaignRole,
+  type CampaignSummary,
+  type CreateCampaignRequest,
+  type UpdateCampaignRequest,
+} from "@epiquest/schemas";
+import { Inject, Injectable } from "@nestjs/common";
+import { and, asc, count, desc, eq, inArray } from "drizzle-orm";
+import { CAMPAIGNS_DATABASE } from "./campaigns-database.js";
+import {
+  campaignNotFound,
+  gmCannotLeave,
+  gmOnly,
+  maxPlayersTooLow,
+  memberNotFound,
+} from "./campaign-errors.js";
+import { newInviteCode } from "./invite-code.js";
+
+const { campaignMembers, campaigns, users } = schema;
+
+type CampaignRow = typeof campaigns.$inferSelect;
+
+/** PostgreSQL code for a violated unique constraint (an invite code drawn twice). */
+const UNIQUE_VIOLATION = "23505";
+const MAX_CODE_ATTEMPTS = 5;
+
+function isUniqueViolation(error: unknown): boolean {
+  const cause = error instanceof Error && "cause" in error ? error.cause : error;
+  return typeof cause === "object" && cause !== null && "code" in cause
+    ? cause.code === UNIQUE_VIOLATION
+    : false;
+}
+
+/** Roles read back from the database are checked against the contract (DATA-05). */
+const toRole = (role: string): CampaignRole => campaignRoleSchema.parse(role);
+
+/**
+ * Games and their members. Every method takes the user making the request: the service checks
+ * their membership and role itself, whatever the client claims (SEC-07).
+ */
+@Injectable()
+export class CampaignsService {
+  constructor(@Inject(CAMPAIGNS_DATABASE) private readonly db: SrdDatabase) {}
+
+  /** Creates a game; whoever creates it becomes its GM. */
+  async create(userId: string, request: CreateCampaignRequest): Promise<Campaign> {
+    for (let attempt = 1; ; attempt += 1) {
+      try {
+        const id = await this.db.transaction(async (tx) => {
+          const [created] = await tx
+            .insert(campaigns)
+            .values({ ...request, inviteCode: newInviteCode() })
+            .returning({ id: campaigns.id });
+          if (!created) throw new Error("Game inserted but no row returned");
+          await tx.insert(campaignMembers).values({ campaignId: created.id, userId, role: "gm" });
+          return created.id;
+        });
+        return this.get(userId, id);
+      } catch (error) {
+        // An invite code already taken: draw another one.
+        if (!isUniqueViolation(error) || attempt >= MAX_CODE_ATTEMPTS) throw error;
+      }
+    }
+  }
+
+  /** The user's games, most recently created first. */
+  async list(userId: string): Promise<CampaignSummary[]> {
+    const mine = await this.db
+      .select({ campaign: campaigns, role: campaignMembers.role })
+      .from(campaignMembers)
+      .innerJoin(campaigns, eq(campaigns.id, campaignMembers.campaignId))
+      .where(eq(campaignMembers.userId, userId))
+      .orderBy(desc(campaigns.createdAt), desc(campaigns.id));
+    if (mine.length === 0) return [];
+    const ids = mine.map(({ campaign }) => campaign.id);
+    const gms = await this.db
+      .select({ campaignId: campaignMembers.campaignId, name: users.displayName })
+      .from(campaignMembers)
+      .innerJoin(users, eq(users.id, campaignMembers.userId))
+      .where(and(inArray(campaignMembers.campaignId, ids), eq(campaignMembers.role, "gm")));
+    const players = await this.db
+      .select({ campaignId: campaignMembers.campaignId, count: count() })
+      .from(campaignMembers)
+      .where(and(inArray(campaignMembers.campaignId, ids), eq(campaignMembers.role, "player")))
+      .groupBy(campaignMembers.campaignId);
+    return mine.map(({ campaign, role }) => ({
+      id: campaign.id,
+      name: campaign.name,
+      description: campaign.description,
+      myRole: toRole(role),
+      gmName: gms.find((gm) => gm.campaignId === campaign.id)?.name ?? "",
+      playerCount: players.find((entry) => entry.campaignId === campaign.id)?.count ?? 0,
+      maxPlayers: campaign.maxPlayers,
+    }));
+  }
+
+  /** A game as its member sees it; `404` for a non-member. */
+  async get(userId: string, campaignId: string): Promise<Campaign> {
+    const { campaign, role } = await this.membership(userId, campaignId);
+    return this.toCampaign(campaign, role, await this.members(campaignId));
+  }
+
+  /** Changes the settings (GM only). The player limit cannot go below the current players. */
+  async update(
+    userId: string,
+    campaignId: string,
+    patch: UpdateCampaignRequest,
+  ): Promise<Campaign> {
+    await this.requireGm(userId, campaignId);
+    if (patch.maxPlayers !== undefined) {
+      const playerCount = (await this.members(campaignId)).filter(
+        (m) => m.role === "player",
+      ).length;
+      if (patch.maxPlayers < playerCount) throw maxPlayersTooLow(playerCount);
+    }
+    await this.db
+      .update(campaigns)
+      .set({ ...patch, updatedAt: new Date() })
+      .where(eq(campaigns.id, campaignId));
+    return this.get(userId, campaignId);
+  }
+
+  /** Deletes the game and its memberships (GM only). */
+  async delete(userId: string, campaignId: string): Promise<void> {
+    await this.requireGm(userId, campaignId);
+    await this.db.delete(campaigns).where(eq(campaigns.id, campaignId));
+  }
+
+  /**
+   * Removes a member. A player may remove themselves (leave the game); only the GM may remove
+   * someone else. The GM cannot leave: they hand the role over first, or delete the game.
+   */
+  async removeMember(userId: string, campaignId: string, memberId: string): Promise<void> {
+    const { role } = await this.membership(userId, campaignId);
+    if (memberId === userId) {
+      if (role === "gm") throw gmCannotLeave();
+    } else {
+      if (role !== "gm") throw gmOnly();
+      const target = await this.findMember(campaignId, memberId);
+      if (!target) throw memberNotFound();
+    }
+    await this.db
+      .delete(campaignMembers)
+      .where(and(eq(campaignMembers.campaignId, campaignId), eq(campaignMembers.userId, memberId)));
+  }
+
+  /** Hands the GM role to a player (GM only); the former GM becomes a player. */
+  async transferGm(userId: string, campaignId: string, newGmId: string): Promise<Campaign> {
+    await this.requireGm(userId, campaignId);
+    const target = await this.findMember(campaignId, newGmId);
+    if (!target || target.role !== "player") throw memberNotFound();
+    await this.db.transaction(async (tx) => {
+      // In this order: the unique index allows only one GM at a time.
+      await tx
+        .update(campaignMembers)
+        .set({ role: "player" })
+        .where(and(eq(campaignMembers.campaignId, campaignId), eq(campaignMembers.userId, userId)));
+      await tx
+        .update(campaignMembers)
+        .set({ role: "gm" })
+        .where(
+          and(eq(campaignMembers.campaignId, campaignId), eq(campaignMembers.userId, newGmId)),
+        );
+    });
+    return this.get(userId, campaignId);
+  }
+
+  /** The user's role in the game, or `null` if they are not a member. For the table (ARCH-14). */
+  async roleOf(userId: string, campaignId: string): Promise<CampaignRole | null> {
+    const member = await this.findMember(campaignId, userId);
+    return member ? member.role : null;
+  }
+
+  private async requireGm(userId: string, campaignId: string): Promise<void> {
+    const { role } = await this.membership(userId, campaignId);
+    if (role !== "gm") throw gmOnly();
+  }
+
+  private async membership(
+    userId: string,
+    campaignId: string,
+  ): Promise<{ campaign: CampaignRow; role: CampaignRole }> {
+    const [row] = await this.db
+      .select({ campaign: campaigns, role: campaignMembers.role })
+      .from(campaignMembers)
+      .innerJoin(campaigns, eq(campaigns.id, campaignMembers.campaignId))
+      .where(and(eq(campaignMembers.campaignId, campaignId), eq(campaignMembers.userId, userId)))
+      .limit(1);
+    if (!row) throw campaignNotFound();
+    return { campaign: row.campaign, role: toRole(row.role) };
+  }
+
+  private async findMember(
+    campaignId: string,
+    userId: string,
+  ): Promise<{ role: CampaignRole } | undefined> {
+    const [row] = await this.db
+      .select({ role: campaignMembers.role })
+      .from(campaignMembers)
+      .where(and(eq(campaignMembers.campaignId, campaignId), eq(campaignMembers.userId, userId)))
+      .limit(1);
+    return row ? { role: toRole(row.role) } : undefined;
+  }
+
+  /** Members, GM first, then players in their order of arrival. */
+  private async members(campaignId: string): Promise<CampaignMember[]> {
+    const rows = await this.db
+      .select({
+        userId: campaignMembers.userId,
+        displayName: users.displayName,
+        role: campaignMembers.role,
+        joinedAt: campaignMembers.joinedAt,
+      })
+      .from(campaignMembers)
+      .innerJoin(users, eq(users.id, campaignMembers.userId))
+      .where(eq(campaignMembers.campaignId, campaignId))
+      .orderBy(asc(campaignMembers.joinedAt), asc(campaignMembers.userId));
+    const members = rows.map((row) => ({
+      ...row,
+      role: toRole(row.role),
+      joinedAt: row.joinedAt.toISOString(),
+    }));
+    return [...members.filter((m) => m.role === "gm"), ...members.filter((m) => m.role !== "gm")];
+  }
+
+  private toCampaign(
+    campaign: CampaignRow,
+    myRole: CampaignRole,
+    members: CampaignMember[],
+  ): Campaign {
+    return {
+      id: campaign.id,
+      name: campaign.name,
+      description: campaign.description,
+      maxPlayers: campaign.maxPlayers,
+      playersMoveTokens: campaign.playersMoveTokens,
+      myRole,
+      members,
+      // Only the GM gets the invite code: they decide who to share it with.
+      inviteCode: myRole === "gm" ? campaign.inviteCode : null,
+      createdAt: campaign.createdAt.toISOString(),
+    };
+  }
+}
