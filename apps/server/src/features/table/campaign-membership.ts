@@ -79,6 +79,9 @@ export class CampaignDirectory implements CampaignMembership {
     CampaignId,
     Map<string, { role: CampaignRole; name: string }>
   >();
+  /** Number of the last read started, and of the last read kept, for each campaign. */
+  private readSequence = 0;
+  private readonly keptRead = new Map<CampaignId, number>();
 
   constructor(
     private readonly games: CampaignMembersSource,
@@ -87,7 +90,11 @@ export class CampaignDirectory implements CampaignMembership {
 
   async load(campaignId: CampaignId): Promise<void> {
     if (campaignId === DEMO_CAMPAIGN_ID) return;
+    const read = ++this.readSequence;
     const members = await this.games.tableMembersOf(campaignId);
+    // A slower read started earlier must never put back a member removed since.
+    if (read < (this.keptRead.get(campaignId) ?? 0)) return;
+    this.keptRead.set(campaignId, read);
     this.campaigns.set(
       campaignId,
       new Map(members.map((m) => [m.userId, { role: m.role, name: m.displayName }])),

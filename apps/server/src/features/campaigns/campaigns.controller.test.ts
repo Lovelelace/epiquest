@@ -269,6 +269,24 @@ describe("members", () => {
     expect(response.body.code).toBe("MEMBER_NOT_FOUND");
   });
 
+  it("keeps exactly one GM when two transfers are sent at the same time", async () => {
+    const game = await createGame();
+    await addPlayer(game.id, lea.id);
+    await addPlayer(game.id, tom.id);
+    const statuses = (
+      await Promise.all([
+        as(gm).post(`/campaigns/${game.id}/transfer-gm`, { userId: lea.id }),
+        as(gm).post(`/campaigns/${game.id}/transfer-gm`, { userId: tom.id }),
+      ])
+    ).map((response) => response.status);
+    expect(statuses.sort()).toEqual([200, 403]);
+    const roles = await test.client.query<{ role: string }>(
+      "select role from campaign_members where campaign_id = $1 and role = 'gm'",
+      [game.id],
+    );
+    expect(roles.rows).toHaveLength(1);
+  });
+
   it("never lets a game have two GMs, even when written straight in the database", async () => {
     const game = await createGame();
     await expect(

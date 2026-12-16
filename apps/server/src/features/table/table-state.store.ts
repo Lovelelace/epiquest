@@ -15,6 +15,8 @@ import { TABLE_STATE_REPOSITORY, type TableStateRepository } from "./table-state
 export interface TableStateStore {
   get(campaignId: CampaignId): TableState | undefined;
   save(state: TableState): void;
+  /** Deletes a deleted game's table, from memory and from where it is saved. */
+  forget(campaignId: CampaignId): Promise<void>;
 }
 
 export const TABLE_STATE_STORE = Symbol("TABLE_STATE_STORE");
@@ -33,6 +35,11 @@ export class InMemoryTableStateStore implements TableStateStore {
 
   save(state: TableState): void {
     this.states.set(state.campaignId, state);
+  }
+
+  forget(campaignId: CampaignId): Promise<void> {
+    this.states.delete(campaignId);
+    return Promise.resolve();
   }
 }
 
@@ -91,6 +98,14 @@ export class PersistentTableStateStore implements TableStateStore, OnModuleInit,
     this.schedule(WRITE_DELAY_MS);
   }
 
+  async forget(campaignId: CampaignId): Promise<void> {
+    void this.memory.forget(campaignId);
+    this.pending.delete(campaignId);
+    // After any write already under way, so that it cannot bring the row back.
+    this.writing = this.writing.then(() => this.repository.delete(campaignId));
+    await this.writing;
+  }
+
   /** Writes every pending change now; resolves once they are in the database (or failed). */
   async flush(): Promise<void> {
     if (this.timer !== null) {
@@ -116,6 +131,8 @@ export class PersistentTableStateStore implements TableStateStore, OnModuleInit,
       try {
         await this.repository.upsert(state);
       } catch (error) {
+        // A game deleted while its table was being written: nothing left to save.
+        if (this.memory.get(state.campaignId) === undefined) continue;
         this.logger.warn(
           `Could not save the table of campaign ${state.campaignId}: ${String(error)}`,
         );

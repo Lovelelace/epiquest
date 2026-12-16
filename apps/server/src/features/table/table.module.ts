@@ -1,5 +1,5 @@
 import type { RollDie } from "@epiquest/rules";
-import { Module, type DynamicModule } from "@nestjs/common";
+import { Logger, Module, type DynamicModule, type Provider } from "@nestjs/common";
 import { CharactersModule } from "../characters/characters.module.js";
 import { CharacterLifeService } from "../characters/character-life.service.js";
 import { CharactersService } from "../characters/characters.service.js";
@@ -30,6 +30,7 @@ import {
   DrizzleTableSnapshots,
   InMemoryTableSnapshots,
   TABLE_SNAPSHOTS,
+  type TableSnapshots,
 } from "./table-snapshots.js";
 import {
   DEFAULT_TABLE_STATES,
@@ -38,6 +39,21 @@ import {
   TABLE_STATE_STORE,
   type TableStateStore,
 } from "./table-state.store.js";
+
+const logger = new Logger("TableModule");
+
+/** A deleted game's table and save points are deleted with it, in memory and in the database. */
+const forgetDeletedTables: Provider = {
+  provide: Symbol("FORGET_DELETED_TABLES"),
+  inject: [TABLE_STATE_STORE, TABLE_SNAPSHOTS, CampaignEvents],
+  useFactory: (store: TableStateStore, snapshots: TableSnapshots, events: CampaignEvents) =>
+    events.onDeleted((campaignId) => {
+      Promise.all([store.forget(campaignId), snapshots.removeAll(campaignId)]).catch(
+        (error: unknown) =>
+          logger.warn(`Could not delete the table of game ${campaignId}: ${String(error)}`),
+      );
+    }),
+};
 
 /**
  * GM / player synchronization. Rolls go through the dice engine; character tokens read their
@@ -82,6 +98,7 @@ export class TableModule {
         },
         { provide: DEFAULT_TABLE_STATES, useFactory: () => [createDemoTableState()] },
         { provide: TABLE_STATE_STORE, useClass: PersistentTableStateStore },
+        forgetDeletedTables,
         {
           provide: TABLE_SNAPSHOTS,
           inject: [DATABASE],
@@ -127,6 +144,7 @@ export class TableModule {
           : { provide: TABLE_ACCOUNTS, useValue: NoAccounts },
         { provide: CHARACTER_SHEETS, useValue: sheets },
         { provide: TABLE_STATE_STORE, useValue: store },
+        ...(withGames ? [forgetDeletedTables] : []),
         { provide: TABLE_SNAPSHOTS, useValue: new InMemoryTableSnapshots() },
       ],
     };

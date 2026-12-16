@@ -200,9 +200,18 @@ export class TableGateway
     if (audience === "gm" && role !== "gm") return tableError("FORBIDDEN");
 
     await this.leaveCurrentTable(client);
-    await client.join(tableRoom(campaignId, audience));
+    const room = tableRoom(campaignId, audience);
     client.data.table = { campaignId, audience };
     client.data.userId = userId;
+    await client.join(room);
+    // The members may have changed while joining (a player removed): check again once in the
+    // room, so that either this check or `recheckAccess` sees the socket with the latest members.
+    const roleNow = this.membership.roleOf(userId, campaignId);
+    if (roleNow === null || (audience === "gm" && roleNow !== "gm")) {
+      await client.leave(room);
+      delete client.data.table;
+      return tableError(roleNow === null ? "NOT_A_MEMBER" : "FORBIDDEN");
+    }
     this.logger.debug(`Connection ${client.id}: room ${tableRoom(campaignId, audience)}`);
 
     if (audience === "gm") client.emit(TABLE_EVENTS.gmState, state);
