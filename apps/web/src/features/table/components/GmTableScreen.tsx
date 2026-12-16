@@ -13,7 +13,7 @@ export function GmTableScreen({
   userId: string;
   playersViewHref: string;
 }) {
-  const { status, refusal, snapshot, send } = useTableConnection({
+  const { status, refusal, snapshot, pings, send } = useTableConnection({
     campaignId,
     userId,
     audience: "gm",
@@ -25,6 +25,7 @@ export function GmTableScreen({
       refusal={refusal}
       playersViewHref={playersViewHref}
       send={send}
+      pings={pings}
     />
   );
 }

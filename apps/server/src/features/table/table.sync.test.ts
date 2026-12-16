@@ -2,6 +2,8 @@ import { playerTableViewSchema, TABLE_EVENTS, type TableRoll } from "@epiquest/s
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Socket } from "socket.io-client";
 import { DEMO_CAMPAIGN_ID, DEMO_USERS } from "./campaign-membership.js";
+import type { HitPointChange } from "./character-sheets.js";
+import { InMemoryTableStateStore } from "./table-state.store.js";
 import { createDemoTableState } from "./demo-table.js";
 import {
   emitWithAck,
@@ -252,6 +254,296 @@ function revisionOf(payload: unknown): number {
   return playerTableViewSchema.parse(payload).revision;
 }
 
+describe("TableGateway: combat", () => {
+  let table: TableTestApp;
+  let gm: Socket;
+  let player: Socket;
+  const LYRA = tokenNamed("Lyra");
+
+  beforeEach(async () => {
+    table = await startTableTestApp();
+    gm = await table.connect(DEMO_USERS.gameMaster);
+    player = await table.connect(DEMO_USERS.firstPlayer);
+    const gmJoined = nextGmState(gm);
+    const playerJoined = nextPlayerView(player);
+    await emitWithAck(gm, TABLE_EVENTS.join, { campaignId, audience: "gm" });
+    await emitWithAck(player, TABLE_EVENTS.join, { campaignId, audience: "players" });
+    await Promise.all([gmJoined, playerJoined]);
+  });
+
+  afterEach(async () => {
+    await table.close();
+  });
+
+  it("rolls initiative on the server and shares the turn order with players", async () => {
+    await emitWithAck(gm, TABLE_EVENTS.combat, {
+      campaignId,
+      action: { type: "add", tokenIds: [LYRA.id, CHIEF.id] },
+    });
+    const ack = await emitWithAck(gm, TABLE_EVENTS.rollInitiative, {
+      campaignId,
+      tokenId: LYRA.id,
+      modifier: 3,
+    });
+    const roll = (ack as { roll: TableRoll }).roll;
+    expect(roll).toMatchObject({ label: "Initiative: Lyra", expression: "1d20 + 3" });
+    expect(roll.visibility).toBe("public");
+
+    const secret = await emitWithAck(gm, TABLE_EVENTS.rollInitiative, {
+      campaignId,
+      tokenId: CHIEF.id,
+      modifier: 0,
+    });
+    expect((secret as { roll: TableRoll }).roll.visibility).toBe("gm");
+
+    const playerUpdate = nextPlayerView(player);
+    const gmUpdate = nextGmState(gm);
+    expect(
+      await emitWithAck(gm, TABLE_EVENTS.combat, { campaignId, action: { type: "start" } }),
+    ).toEqual({ ok: true });
+    expect((await gmUpdate).combat?.round).toBe(1);
+    const view = await playerUpdate;
+    expect(view.combat?.combatants).toEqual([{ tokenId: LYRA.id, initiative: roll.total }]);
+    expect(JSON.stringify(view)).not.toContain(CHIEF.id);
+  });
+
+  it("places hidden monsters and returns their ids, without telling players", async () => {
+    const received = recordMessages(player);
+    const gmUpdate = nextGmState(gm);
+    const ack = await emitWithAck(gm, TABLE_EVENTS.addTokens, {
+      campaignId,
+      tokens: [
+        {
+          name: "Orc 1",
+          kind: "creature",
+          position: { column: 1, row: 0 },
+          hitPoints: { current: 15, maximum: 15 },
+          monster: "orc",
+          initiativeBonus: 1,
+        },
+      ],
+    });
+    const ids = (ack as { tokenIds: string[] }).tokenIds;
+    expect(ids).toHaveLength(1);
+    const orc = (await gmUpdate).tokens.find((token) => token.id === ids[0]);
+    expect(orc).toMatchObject({ name: "Orc 1", isVisibleToPlayers: false, monster: "orc" });
+    expect(received).toEqual([]);
+
+    const playerUpdate = nextPlayerView(player);
+    await emitWithAck(gm, TABLE_EVENTS.setTokenVisibility, {
+      campaignId,
+      tokenId: ids[0],
+      isVisibleToPlayers: true,
+    });
+    const shown = (await playerUpdate).tokens.find((token) => token.id === ids[0]);
+    expect(shown).toEqual({
+      id: ids[0],
+      name: "Orc 1",
+      kind: "creature",
+      position: { column: 1, row: 0 },
+      health: { type: "approximate", status: "unharmed" },
+      conditions: [],
+    });
+  });
+
+  it("shows players the conditions of the tokens they see", async () => {
+    const playerUpdate = nextPlayerView(player);
+    const ack = await emitWithAck(gm, TABLE_EVENTS.setCondition, {
+      campaignId,
+      tokenId: GOBLIN.id,
+      condition: "prone",
+      isActive: true,
+    });
+    expect(ack).toEqual({ ok: true });
+    const goblin = (await playerUpdate).tokens.find((token) => token.id === GOBLIN.id);
+    expect(goblin?.conditions).toEqual(["prone"]);
+  });
+
+  it("refuses combat actions from a player", async () => {
+    const ack = await emitWithAck(player, TABLE_EVENTS.combat, {
+      campaignId,
+      action: { type: "add", tokenIds: [LYRA.id] },
+    });
+    expect(ack).toMatchObject({ ok: false, error: { code: "FORBIDDEN" } });
+  });
+
+  it("returns the combat's domain error", async () => {
+    const ack = await emitWithAck(gm, TABLE_EVENTS.rollInitiative, {
+      campaignId,
+      tokenId: LYRA.id,
+      modifier: 0,
+    });
+    expect(ack).toMatchObject({ ok: false, error: { code: "NO_COMBAT" } });
+  });
+});
+
+describe("TableGateway: characters and attacks", () => {
+  const SHEET_ID = "c0c0c0c0-0000-4000-8000-000000000001";
+  let written: { characterId: string; change: HitPointChange }[];
+  let table: TableTestApp;
+  let gm: Socket;
+  let player: Socket;
+
+  beforeEach(async () => {
+    written = [];
+    table = await startTableTestApp({
+      changeHitPoints: (characterId, change) => {
+        written.push({ characterId, change });
+        return Promise.resolve();
+      },
+      find: (id) =>
+        Promise.resolve(
+          id === SHEET_ID
+            ? {
+                id: SHEET_ID,
+                name: "Mira",
+                hitPoints: { current: 9, maximum: 11 },
+                armorClass: 17,
+                initiativeBonus: 2,
+                attacks: [
+                  { name: "Mace", attackBonus: 4, damage: "1d6 + 2", damageType: "bludgeoning" },
+                ],
+                saves: { str: 1, dex: 0, con: 2, int: 0, wis: 5, cha: 3 },
+              }
+            : null,
+        ),
+    });
+    gm = await table.connect(DEMO_USERS.gameMaster);
+    player = await table.connect(DEMO_USERS.firstPlayer);
+    const gmJoined = nextGmState(gm);
+    const playerJoined = nextPlayerView(player);
+    await emitWithAck(gm, TABLE_EVENTS.join, { campaignId, audience: "gm" });
+    await emitWithAck(player, TABLE_EVENTS.join, { campaignId, audience: "players" });
+    await Promise.all([gmJoined, playerJoined]);
+  });
+
+  afterEach(async () => {
+    await table.close();
+  });
+
+  it("puts a character on the map from its sheet, without sheet details for players", async () => {
+    const gmUpdate = nextGmState(gm);
+    const playerUpdate = nextPlayerView(player);
+    const ack = await emitWithAck(gm, TABLE_EVENTS.addCharacter, {
+      campaignId,
+      characterId: SHEET_ID,
+      position: { column: 0, row: 2 },
+    });
+    const [tokenId] = (ack as { tokenIds: string[] }).tokenIds;
+    expect((await gmUpdate).tokens.find((token) => token.id === tokenId)).toMatchObject({
+      name: "Mira",
+      kind: "character",
+      hitPoints: { current: 9, maximum: 11 },
+      armorClass: 17,
+      initiativeBonus: 2,
+      characterId: SHEET_ID,
+    });
+    const seen = (await playerUpdate).tokens.find((token) => token.id === tokenId);
+    expect(seen).toEqual({
+      id: tokenId,
+      name: "Mira",
+      kind: "character",
+      position: { column: 0, row: 2 },
+      health: { type: "exact", current: 9, maximum: 11 },
+      conditions: [],
+    });
+  });
+
+  it("writes the damage and healing of a character token on its sheet", async () => {
+    const added = await emitWithAck(gm, TABLE_EVENTS.addCharacter, {
+      campaignId,
+      characterId: SHEET_ID,
+      position: { column: 0, row: 4 },
+    });
+    const [tokenId] = (added as { tokenIds: string[] }).tokenIds;
+    await emitWithAck(gm, TABLE_EVENTS.setHitPoints, { campaignId, tokenId, current: 4 });
+    await emitWithAck(gm, TABLE_EVENTS.setHitPoints, { campaignId, tokenId, current: 10 });
+    // A creature's hit points stay on the table.
+    await emitWithAck(gm, TABLE_EVENTS.setHitPoints, {
+      campaignId,
+      tokenId: GOBLIN.id,
+      current: 2,
+    });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(written).toEqual([
+      { characterId: SHEET_ID, change: { type: "damage", amount: 5 } },
+      { characterId: SHEET_ID, change: { type: "heal", amount: 6 } },
+    ]);
+  });
+
+  it("refuses an unknown character", async () => {
+    const ack = await emitWithAck(gm, TABLE_EVENTS.addCharacter, {
+      campaignId,
+      characterId: "c0c0c0c0-0000-4000-8000-000000000099",
+      position: { column: 0, row: 2 },
+    });
+    expect(ack).toMatchObject({ ok: false, error: { code: "CHARACTER_NOT_FOUND" } });
+  });
+
+  it("resolves an attack on the server and broadcasts both rolls", async () => {
+    const added = await emitWithAck(gm, TABLE_EVENTS.addCharacter, {
+      campaignId,
+      characterId: SHEET_ID,
+      position: { column: 0, row: 2 },
+    });
+    const [miraId] = (added as { tokenIds: string[] }).tokenIds;
+    // Revision 1 placed Mira; the attack makes revision 2.
+    const playerUpdate = playerViewAtRevision(player, 2);
+    const ack = await emitWithAck(gm, TABLE_EVENTS.attack, {
+      campaignId,
+      attackerId: miraId,
+      attackIndex: 0,
+      targetId: GOBLIN.id,
+      mode: "normal",
+      visibility: "public",
+      applyDamage: true,
+    });
+    expect(ack).toMatchObject({ ok: true, attack: { attackRoll: { expression: "1d20 + 4" } } });
+    const view = await playerUpdate;
+    const labels = view.rolls.map((roll) => roll.label);
+    expect(labels[0]).toMatch(/^Mira attacks Goblin Scout: Mace \((hit|miss|critical hit)\)$/);
+    expect(labels).toHaveLength((ack as { attack: { isHit: boolean } }).attack.isHit ? 2 : 1);
+  });
+
+  it("resolves a group saving throw on the server and shares the public rolls", async () => {
+    const playerUpdate = playerViewAtRevision(player, 1);
+    const ack = await emitWithAck(gm, TABLE_EVENTS.save, {
+      campaignId,
+      label: "Fireball",
+      tokenIds: [tokenNamed("Lyra").id, GOBLIN.id, CHIEF.id],
+      ability: "dex",
+      dc: 15,
+      damage: "8d6",
+      damageType: "fire",
+      onSuccess: "half",
+      applyDamage: true,
+      visibility: "public",
+    });
+    expect(ack).toMatchObject({ ok: true, save: { results: expect.any(Array) } });
+    const view = await playerUpdate;
+    const labels = view.rolls.map((roll) => roll.label);
+    expect(labels).toContain("Fireball: damage (fire)");
+    expect(labels.some((label) => label.startsWith("Goblin Scout: Dexterity save, DC 15"))).toBe(
+      true,
+    );
+    // The hidden boss's save stays with the GM.
+    expect(JSON.stringify(view)).not.toContain("Goblin Boss");
+  });
+
+  it("refuses an attack from a player", async () => {
+    const ack = await emitWithAck(player, TABLE_EVENTS.attack, {
+      campaignId,
+      attackerId: GOBLIN.id,
+      attackIndex: 0,
+      targetId: GOBLIN.id,
+      mode: "normal",
+      visibility: "public",
+      applyDamage: true,
+    });
+    expect(ack).toMatchObject({ ok: false, error: { code: "FORBIDDEN" } });
+  });
+});
+
 describe("TableGateway: player rolls", () => {
   let table: TableTestApp;
   let gm: Socket;
@@ -342,5 +634,407 @@ describe("TableGateway: player rolls", () => {
       visibility: "gm",
     });
     expect(ack).toMatchObject({ ok: false, error: { code: "INVALID_MESSAGE" } });
+  });
+});
+
+describe("TableGateway: chat", () => {
+  let table: TableTestApp;
+  let gm: Socket;
+  let player: Socket;
+
+  beforeEach(async () => {
+    table = await startTableTestApp();
+    gm = await table.connect(DEMO_USERS.gameMaster);
+    player = await table.connect(DEMO_USERS.firstPlayer);
+    const gmJoined = nextGmState(gm);
+    const playerJoined = nextPlayerView(player);
+    await emitWithAck(gm, TABLE_EVENTS.join, { campaignId, audience: "gm" });
+    await emitWithAck(player, TABLE_EVENTS.join, { campaignId, audience: "players" });
+    await Promise.all([gmJoined, playerJoined]);
+  });
+
+  afterEach(async () => {
+    await table.close();
+  });
+
+  it("shares a player's message with the whole table", async () => {
+    const gmUpdate = nextGmState(gm);
+    const playerUpdate = nextPlayerView(player);
+    expect(
+      await emitWithAck(player, TABLE_EVENTS.chat, { campaignId, text: "  I open the door. " }),
+    ).toEqual({
+      ok: true,
+    });
+    const [message] = (await playerUpdate).chat;
+    expect(message).toMatchObject({ text: "I open the door.", speaker: null });
+    expect(message?.author.id).toBe(DEMO_USERS.firstPlayer);
+    expect((await gmUpdate).chat[0]?.to).toBe("everyone");
+  });
+
+  it("keeps a whisper to the GM away from the players, not even a signal", async () => {
+    const received = recordMessages(player);
+    const gmUpdate = nextGmState(gm);
+    await emitWithAck(player, TABLE_EVENTS.chat, {
+      campaignId,
+      text: "WHISPER I pocket the gem.",
+      to: "gm",
+    });
+    expect((await gmUpdate).chat.map((message) => message.to)).toEqual(["gm"]);
+
+    const publicUpdate = playerViewAtRevision(player, 2);
+    await emitWithAck(gm, TABLE_EVENTS.chat, { campaignId, text: "Roll for initiative!" });
+    expect((await publicUpdate).chat.map((message) => message.text)).toEqual([
+      "Roll for initiative!",
+    ]);
+    expect(received.map((message) => revisionOf(message.payload))).toEqual([2]);
+    expect(JSON.stringify(received)).not.toContain("WHISPER");
+  });
+
+  it("lets the GM speak as a token, and only the GM", async () => {
+    const playerUpdate = nextPlayerView(player);
+    await emitWithAck(gm, TABLE_EVENTS.chat, {
+      campaignId,
+      text: "You shall not pass!",
+      speakerTokenId: CHIEF.id,
+    });
+    expect((await playerUpdate).chat[0]?.speaker).toBe("Goblin Boss");
+    expect(
+      await emitWithAck(player, TABLE_EVENTS.chat, {
+        campaignId,
+        text: "Hi",
+        speakerTokenId: GOBLIN.id,
+      }),
+    ).toMatchObject({ ok: false, error: { code: "FORBIDDEN" } });
+  });
+
+  it("rejects an empty or too long message", async () => {
+    for (const text of ["   ", "x".repeat(501)]) {
+      expect(await emitWithAck(player, TABLE_EVENTS.chat, { campaignId, text })).toMatchObject({
+        ok: false,
+        error: { code: "INVALID_MESSAGE" },
+      });
+    }
+  });
+});
+
+describe("TableGateway: areas of effect", () => {
+  let table: TableTestApp;
+  let gm: Socket;
+  let player: Socket;
+  const fireball = {
+    label: "Fireball",
+    shape: "sphere",
+    origin: { column: 4, row: 3 },
+    toward: { column: 4, row: 3 },
+    size: 20,
+    isVisibleToPlayers: true,
+  };
+
+  beforeEach(async () => {
+    table = await startTableTestApp();
+    gm = await table.connect(DEMO_USERS.gameMaster);
+    player = await table.connect(DEMO_USERS.firstPlayer);
+    const gmJoined = nextGmState(gm);
+    const playerJoined = nextPlayerView(player);
+    await emitWithAck(gm, TABLE_EVENTS.join, { campaignId, audience: "gm" });
+    await emitWithAck(player, TABLE_EVENTS.join, { campaignId, audience: "players" });
+    await Promise.all([gmJoined, playerJoined]);
+  });
+
+  afterEach(async () => {
+    await table.close();
+  });
+
+  it("draws an area for everyone and erases it", async () => {
+    const playerUpdate = nextPlayerView(player);
+    const ack = await emitWithAck(gm, TABLE_EVENTS.placeTemplate, {
+      campaignId,
+      template: fireball,
+    });
+    expect(ack).toMatchObject({ ok: true, templateId: expect.any(String) });
+    const templateId = (ack as { templateId: string }).templateId;
+    expect((await playerUpdate).templates).toEqual([
+      {
+        id: templateId,
+        label: "Fireball",
+        shape: "sphere",
+        origin: fireball.origin,
+        toward: fireball.toward,
+        size: 20,
+      },
+    ]);
+    const erased = nextPlayerView(player);
+    await emitWithAck(gm, TABLE_EVENTS.removeTemplate, { campaignId, templateId });
+    expect((await erased).templates).toEqual([]);
+  });
+
+  it("keeps a hidden area away from players, not even a signal", async () => {
+    const received = recordMessages(player);
+    const gmUpdate = nextGmState(gm);
+    await emitWithAck(gm, TABLE_EVENTS.placeTemplate, {
+      campaignId,
+      template: { ...fireball, label: "HIDDEN-TRAP", isVisibleToPlayers: false },
+    });
+    expect((await gmUpdate).templates.map((template) => template.label)).toEqual(["HIDDEN-TRAP"]);
+    const publicUpdate = playerViewAtRevision(player, 2);
+    await emitWithAck(gm, TABLE_EVENTS.chat, { campaignId, text: "Hm." });
+    await publicUpdate;
+    expect(received.map((message) => revisionOf(message.payload))).toEqual([2]);
+    expect(JSON.stringify(received)).not.toContain("HIDDEN-TRAP");
+  });
+
+  it("refuses an area from a player, off the map, or of an odd size", async () => {
+    expect(
+      await emitWithAck(player, TABLE_EVENTS.placeTemplate, { campaignId, template: fireball }),
+    ).toMatchObject({
+      ok: false,
+      error: { code: "FORBIDDEN" },
+    });
+    expect(
+      await emitWithAck(gm, TABLE_EVENTS.placeTemplate, {
+        campaignId,
+        template: { ...fireball, origin: { column: 40, row: 0 } },
+      }),
+    ).toMatchObject({ ok: false, error: { code: "OUT_OF_MAP" } });
+    expect(
+      await emitWithAck(gm, TABLE_EVENTS.placeTemplate, {
+        campaignId,
+        template: { ...fireball, size: 12 },
+      }),
+    ).toMatchObject({ ok: false, error: { code: "INVALID_MESSAGE" } });
+  });
+});
+
+describe("TableGateway: pings", () => {
+  let table: TableTestApp;
+  let gm: Socket;
+  let player: Socket;
+
+  beforeEach(async () => {
+    table = await startTableTestApp();
+    gm = await table.connect(DEMO_USERS.gameMaster);
+    player = await table.connect(DEMO_USERS.firstPlayer);
+    const gmJoined = nextGmState(gm);
+    const playerJoined = nextPlayerView(player);
+    await emitWithAck(gm, TABLE_EVENTS.join, { campaignId, audience: "gm" });
+    await emitWithAck(player, TABLE_EVENTS.join, { campaignId, audience: "players" });
+    await Promise.all([gmJoined, playerJoined]);
+  });
+
+  afterEach(async () => {
+    await table.close();
+  });
+
+  const nextPing = (socket: Socket) =>
+    new Promise<unknown>((resolve) => socket.once(TABLE_EVENTS.pinged, resolve));
+
+  it("shows a player's ping to the GM and the players, without changing the state", async () => {
+    const received = recordMessages(gm);
+    const toGm = nextPing(gm);
+    const toPlayer = nextPing(player);
+    const position = { column: 2, row: 1 };
+    expect(await emitWithAck(player, TABLE_EVENTS.ping, { campaignId, position })).toEqual({
+      ok: true,
+    });
+    for (const ping of await Promise.all([toGm, toPlayer])) {
+      expect(ping).toMatchObject({ position, author: { id: DEMO_USERS.firstPlayer } });
+    }
+    expect(received.map((message) => message.event)).toEqual([TABLE_EVENTS.pinged]);
+  });
+
+  it("refuses a ping off the map, or too soon after the last one", async () => {
+    expect(
+      await emitWithAck(player, TABLE_EVENTS.ping, {
+        campaignId,
+        position: { column: 99, row: 0 },
+      }),
+    ).toMatchObject({ ok: false, error: { code: "OUT_OF_MAP" } });
+    const position = { column: 0, row: 0 };
+    expect(await emitWithAck(player, TABLE_EVENTS.ping, { campaignId, position })).toEqual({
+      ok: true,
+    });
+    expect(await emitWithAck(player, TABLE_EVENTS.ping, { campaignId, position })).toMatchObject({
+      ok: false,
+      error: { code: "TOO_FAST" },
+    });
+  });
+});
+
+describe("TableGateway: journal", () => {
+  let table: TableTestApp;
+  let gm: Socket;
+  let player: Socket;
+
+  beforeEach(async () => {
+    table = await startTableTestApp();
+    gm = await table.connect(DEMO_USERS.gameMaster);
+    player = await table.connect(DEMO_USERS.firstPlayer);
+    const gmJoined = nextGmState(gm);
+    const playerJoined = nextPlayerView(player);
+    await emitWithAck(gm, TABLE_EVENTS.join, { campaignId, audience: "gm" });
+    await emitWithAck(player, TABLE_EVENTS.join, { campaignId, audience: "players" });
+    await Promise.all([gmJoined, playerJoined]);
+  });
+
+  afterEach(async () => {
+    await table.close();
+  });
+
+  it("keeps a draft entry from the players, then shares it", async () => {
+    const received = recordMessages(player);
+    const gmUpdate = nextGmState(gm);
+    const draft = { title: "SECRET-LETTER", body: "Meet me at the old mill.", isShared: false };
+    const ack = await emitWithAck(gm, TABLE_EVENTS.saveHandout, { campaignId, handout: draft });
+    expect(ack).toMatchObject({ ok: true, handoutId: expect.any(String) });
+    const handoutId = (ack as { handoutId: string }).handoutId;
+    expect((await gmUpdate).handouts).toEqual([{ id: handoutId, ...draft }]);
+
+    const shared = playerViewAtRevision(player, 2);
+    await emitWithAck(gm, TABLE_EVENTS.saveHandout, {
+      campaignId,
+      handout: { ...draft, id: handoutId, title: "A letter", isShared: true },
+    });
+    expect((await shared).handouts).toEqual([
+      { id: handoutId, title: "A letter", body: "Meet me at the old mill." },
+    ]);
+    expect(received.map((message) => revisionOf(message.payload))).toEqual([2]);
+    expect(JSON.stringify(received)).not.toContain("SECRET-LETTER");
+  });
+
+  it("refuses an unknown id, a player's entry and deletes an entry", async () => {
+    const handout = { title: "Notes", body: "", isShared: true };
+    expect(
+      await emitWithAck(gm, TABLE_EVENTS.saveHandout, {
+        campaignId,
+        handout: { ...handout, id: "00000000-0000-4000-8000-00000000beef" },
+      }),
+    ).toMatchObject({ ok: false, error: { code: "HANDOUT_NOT_FOUND" } });
+    expect(
+      await emitWithAck(player, TABLE_EVENTS.saveHandout, { campaignId, handout }),
+    ).toMatchObject({
+      ok: false,
+      error: { code: "FORBIDDEN" },
+    });
+    const { handoutId } = (await emitWithAck(gm, TABLE_EVENTS.saveHandout, {
+      campaignId,
+      handout,
+    })) as {
+      handoutId: string;
+    };
+    // Revision 1 shared the entry, revision 2 deletes it.
+    const removed = playerViewAtRevision(player, 2);
+    expect(await emitWithAck(gm, TABLE_EVENTS.removeHandout, { campaignId, handoutId })).toEqual({
+      ok: true,
+    });
+    expect((await removed).handouts).toEqual([]);
+  });
+});
+
+describe("TableGateway: a campaign without a table yet", () => {
+  let table: TableTestApp;
+
+  beforeEach(async () => {
+    table = await startTableTestApp(undefined, new InMemoryTableStateStore([]));
+  });
+
+  afterEach(async () => {
+    await table.close();
+  });
+
+  it("gets an empty table under fog at its first connection, kept for the next ones", async () => {
+    const gm = await table.connect(DEMO_USERS.gameMaster);
+    const gmJoined = nextGmState(gm);
+    expect(await emitWithAck(gm, TABLE_EVENTS.join, { campaignId, audience: "gm" })).toEqual({
+      ok: true,
+    });
+    const state = await gmJoined;
+    expect(state).toMatchObject({ revision: 0, tokens: [], revealedCells: [], combat: null });
+    expect(state.map).toMatchObject({ columns: 20, rows: 15, walls: [] });
+
+    const player = await table.connect(DEMO_USERS.firstPlayer);
+    const playerJoined = nextPlayerView(player);
+    await emitWithAck(player, TABLE_EVENTS.join, { campaignId, audience: "players" });
+    expect((await playerJoined).map.name).toBe(state.map.name);
+  });
+
+  it("still refuses someone who is not in the campaign", async () => {
+    const stranger = await table.connect("someone-else");
+    expect(
+      await emitWithAck(stranger, TABLE_EVENTS.join, { campaignId, audience: "players" }),
+    ).toMatchObject({
+      ok: false,
+      error: { code: "NOT_A_MEMBER" },
+    });
+  });
+});
+
+describe("TableGateway: save points", () => {
+  let table: TableTestApp;
+  let gm: Socket;
+  let player: Socket;
+
+  beforeEach(async () => {
+    table = await startTableTestApp();
+    gm = await table.connect(DEMO_USERS.gameMaster);
+    player = await table.connect(DEMO_USERS.firstPlayer);
+    const gmJoined = nextGmState(gm);
+    const playerJoined = nextPlayerView(player);
+    await emitWithAck(gm, TABLE_EVENTS.join, { campaignId, audience: "gm" });
+    await emitWithAck(player, TABLE_EVENTS.join, { campaignId, audience: "players" });
+    await Promise.all([gmJoined, playerJoined]);
+  });
+
+  afterEach(async () => {
+    await table.close();
+  });
+
+  it("saves the table, lets it change, then brings everyone back to the save point", async () => {
+    const saved = await emitWithAck(gm, TABLE_EVENTS.saveSnapshot, {
+      campaignId,
+      name: "Before the ambush",
+    });
+    expect(saved).toMatchObject({ ok: true, snapshotId: expect.any(String) });
+    const snapshotId = (saved as { snapshotId: string }).snapshotId;
+    expect(await emitWithAck(gm, TABLE_EVENTS.listSnapshots, { campaignId })).toMatchObject({
+      ok: true,
+      snapshots: [{ id: snapshotId, name: "Before the ambush" }],
+    });
+
+    await emitWithAck(gm, TABLE_EVENTS.moveToken, {
+      campaignId,
+      tokenId: GOBLIN.id,
+      position: { column: 3, row: 2 },
+    });
+    // Revision 1 moved the goblin; the restore is revision 2, with the goblin back.
+    const restored = playerViewAtRevision(player, 2);
+    expect(await emitWithAck(gm, TABLE_EVENTS.restoreSnapshot, { campaignId, snapshotId })).toEqual(
+      {
+        ok: true,
+      },
+    );
+    const goblin = (await restored).tokens.find((token) => token.id === GOBLIN.id);
+    expect(goblin?.position).toEqual(GOBLIN.position);
+  });
+
+  it("deletes a save point and refuses players and unknown ones", async () => {
+    const { snapshotId } = (await emitWithAck(gm, TABLE_EVENTS.saveSnapshot, {
+      campaignId,
+      name: "Old",
+    })) as {
+      snapshotId: string;
+    };
+    expect(await emitWithAck(player, TABLE_EVENTS.listSnapshots, { campaignId })).toMatchObject({
+      ok: false,
+      error: { code: "FORBIDDEN" },
+    });
+    expect(await emitWithAck(gm, TABLE_EVENTS.deleteSnapshot, { campaignId, snapshotId })).toEqual({
+      ok: true,
+    });
+    expect(
+      await emitWithAck(gm, TABLE_EVENTS.restoreSnapshot, { campaignId, snapshotId }),
+    ).toMatchObject({
+      ok: false,
+      error: { code: "SNAPSHOT_NOT_FOUND" },
+    });
   });
 });

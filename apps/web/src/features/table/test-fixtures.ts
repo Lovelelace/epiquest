@@ -19,6 +19,7 @@ export const playerView: PlayerTableView = {
       kind: "character",
       position: { column: 0, row: 0 },
       health: { type: "exact", current: 9, maximum: 12 },
+      conditions: [],
     },
     {
       id: "0d1e2f3a-4b5c-4d6e-8f70-81a2b3c4d5e3",
@@ -26,6 +27,7 @@ export const playerView: PlayerTableView = {
       kind: "creature",
       position: { column: 1, row: 1 },
       health: { type: "approximate", status: "bloodied" },
+      conditions: [],
     },
   ],
   revealedCells: [
@@ -56,6 +58,10 @@ export const playerView: PlayerTableView = {
       rolledAt: "2026-11-24T12:00:00.000Z",
     },
   ],
+  combat: null,
+  chat: [],
+  templates: [],
+  handouts: [],
 };
 
 export const gmState: TableState = {
@@ -71,6 +77,14 @@ export const gmState: TableState = {
       isVisibleToPlayers: true,
       hitPoints: { current: 9, maximum: 12 },
       gmNotes: "",
+      monster: null,
+      initiativeBonus: 0,
+      characterId: null,
+      armorClass: 14,
+      attacks: [{ name: "Shortsword", attackBonus: 5, damage: "1d6 + 3", damageType: "piercing" }],
+      saves: { str: 0, dex: 3, con: 1, int: 0, wis: 0, cha: -1 },
+      conditions: [],
+      conditionRounds: [],
     },
     {
       id: "0d1e2f3a-4b5c-4d6e-8f70-81a2b3c4d5e4",
@@ -80,6 +94,14 @@ export const gmState: TableState = {
       isVisibleToPlayers: false,
       hitPoints: { current: 21, maximum: 21 },
       gmNotes: "Lying in ambush behind the ruins.",
+      monster: null,
+      initiativeBonus: 0,
+      characterId: null,
+      armorClass: 14,
+      attacks: [{ name: "Shortsword", attackBonus: 5, damage: "1d6 + 3", damageType: "piercing" }],
+      saves: { str: 0, dex: 3, con: 1, int: 0, wis: 0, cha: -1 },
+      conditions: [],
+      conditionRounds: [],
     },
   ],
   revealedCells: playerView.revealedCells,
@@ -107,4 +129,8 @@ export const gmState: TableState = {
       rolledAt: "2026-11-24T12:00:05.000Z",
     },
   ],
+  combat: null,
+  chat: [],
+  templates: [],
+  handouts: [],
 };

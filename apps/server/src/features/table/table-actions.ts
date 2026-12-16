@@ -1,6 +1,15 @@
 import { isInteriorWall, isMoveBlocked, wallKey } from "@epiquest/rules";
 import {
   MAX_ROLL_HISTORY,
+  MAX_CHAT_MESSAGES,
+  MAX_HANDOUTS,
+  MAX_TEMPLATES,
+  type TableHandout,
+  type TableTemplate,
+  MAX_TOKENS,
+  TABLE_CONDITIONS,
+  type TableChatMessage,
+  type TableCondition,
   type GridPosition,
   type TableErrorCode,
   type TableRoll,
@@ -8,6 +17,7 @@ import {
   type TableToken,
   type Wall,
 } from "@epiquest/schemas";
+import { removeCombatant } from "./table-combat.js";
 
 /** Result of an action: the new state, or a stable error code (CODE-16). */
 /** `message` replaces the code's default message when the action can say something better. */
@@ -52,6 +62,101 @@ export function setHitPoints(state: TableState, tokenId: string, current: number
   });
 }
 
+/** Adds a journal entry, or replaces the one with the same id. */
+export function saveHandout(state: TableState, handout: TableHandout): ActionResult {
+  const index = state.handouts.findIndex((existing) => existing.id === handout.id);
+  if (index === -1) {
+    if (state.handouts.length >= MAX_HANDOUTS) return { ok: false, code: "TOO_MANY_HANDOUTS" };
+    return { ok: true, state: nextRevision(state, { handouts: [...state.handouts, handout] }) };
+  }
+  const handouts = state.handouts.map((existing, position) =>
+    position === index ? handout : existing,
+  );
+  return { ok: true, state: nextRevision(state, { handouts }) };
+}
+
+/** Deletes a journal entry. */
+export function removeHandout(state: TableState, handoutId: string): ActionResult {
+  if (!state.handouts.some((handout) => handout.id === handoutId)) {
+    return { ok: false, code: "HANDOUT_NOT_FOUND" };
+  }
+  const handouts = state.handouts.filter((handout) => handout.id !== handoutId);
+  return { ok: true, state: nextRevision(state, { handouts }) };
+}
+
+/** Draws an area of effect. Its origin and direction must be on the map. */
+export function placeTemplate(state: TableState, template: TableTemplate): ActionResult {
+  if (state.templates.length >= MAX_TEMPLATES) return { ok: false, code: "TOO_MANY_TEMPLATES" };
+  if (!isInsideMap(state, template.origin) || !isInsideMap(state, template.toward)) {
+    return { ok: false, code: "OUT_OF_MAP" };
+  }
+  return { ok: true, state: nextRevision(state, { templates: [...state.templates, template] }) };
+}
+
+/** Erases an area of effect. */
+export function removeTemplate(state: TableState, templateId: string): ActionResult {
+  if (!state.templates.some((template) => template.id === templateId)) {
+    return { ok: false, code: "TEMPLATE_NOT_FOUND" };
+  }
+  const templates = state.templates.filter((template) => template.id !== templateId);
+  return { ok: true, state: nextRevision(state, { templates }) };
+}
+
+/** Adds a chat message, keeping the latest `MAX_CHAT_MESSAGES`. */
+export function appendChat(state: TableState, message: TableChatMessage): ActionResult {
+  const chat = [...state.chat, message].slice(-MAX_CHAT_MESSAGES);
+  return { ok: true, state: nextRevision(state, { chat }) };
+}
+
+/** Puts a token under a condition (`isActive`) or ends it. Conditions stay in SRD order. */
+export function setCondition(
+  state: TableState,
+  tokenId: string,
+  condition: TableCondition,
+  isActive: boolean,
+  rounds: number | null = null,
+): ActionResult {
+  return updateToken(state, tokenId, (token) => {
+    const others = token.conditions.filter((existing) => existing !== condition);
+    const conditions = isActive
+      ? TABLE_CONDITIONS.filter((item) => item === condition || others.includes(item))
+      : others;
+    // Setting a condition again replaces its duration; removing it drops the duration.
+    const otherRounds = token.conditionRounds.filter((item) => item.condition !== condition);
+    const conditionRounds =
+      isActive && rounds !== null ? [...otherRounds, { condition, rounds }] : otherRounds;
+    return { ok: true, token: { ...token, conditions, conditionRounds } };
+  });
+}
+
+/**
+ * End of a token's turn: its timed conditions lose a round, and those at zero end. Returns the
+ * conditions that ended, for the announcement.
+ */
+export function countDownConditions(
+  state: TableState,
+  tokenId: string,
+): { state: TableState; ended: TableCondition[] } {
+  const token = state.tokens.find((candidate) => candidate.id === tokenId);
+  if (token === undefined || token.conditionRounds.length === 0) return { state, ended: [] };
+  const ended = token.conditionRounds
+    .filter((item) => item.rounds <= 1)
+    .map((item) => item.condition);
+  const conditionRounds = token.conditionRounds
+    .filter((item) => item.rounds > 1)
+    .map((item) => ({ ...item, rounds: item.rounds - 1 }));
+  const conditions = token.conditions.filter((condition) => !ended.includes(condition));
+  return {
+    state: {
+      ...state,
+      tokens: state.tokens.map((candidate) =>
+        candidate.id === tokenId ? { ...candidate, conditions, conditionRounds } : candidate,
+      ),
+    },
+    ended,
+  };
+}
+
 /** Reveals (`isRevealed`) or covers cells. Duplicates are ignored. */
 export function setFog(
   state: TableState,
@@ -81,6 +186,31 @@ export function setWalls(
   const kept = state.map.walls.filter((wall) => !changed.has(wallKey(wall)));
   const next = isPresent ? [...kept, ...uniqueWalls(walls)] : kept;
   return { ok: true, state: nextRevision(state, { map: { ...state.map, walls: next } }) };
+}
+
+/** Places new tokens, already given their ids. Every token must fit on the map. */
+export function addTokens(state: TableState, tokens: readonly TableToken[]): ActionResult {
+  if (state.tokens.length + tokens.length > MAX_TOKENS)
+    return { ok: false, code: "TOO_MANY_TOKENS" };
+  if (!tokens.every((token) => isInsideMap(state, token.position))) {
+    return { ok: false, code: "OUT_OF_MAP" };
+  }
+  return { ok: true, state: nextRevision(state, { tokens: [...state.tokens, ...tokens] }) };
+}
+
+/** Takes a token off the map. It also leaves the combat; if it was acting, the turn passes on. */
+export function removeToken(state: TableState, tokenId: string): ActionResult {
+  if (!state.tokens.some((token) => token.id === tokenId)) {
+    return { ok: false, code: "TOKEN_NOT_FOUND" };
+  }
+  const tokens = state.tokens.filter((token) => token.id !== tokenId);
+  const inCombat = state.combat?.combatants.some((combatant) => combatant.tokenId === tokenId);
+  if (state.combat === null || inCombat !== true) {
+    return { ok: true, state: nextRevision(state, { tokens }) };
+  }
+  const left = removeCombatant(state, tokenId);
+  if (!left.ok) return left;
+  return { ok: true, state: { ...left.state, tokens } };
 }
 
 /** Adds a roll to the history, keeping only the `MAX_ROLL_HISTORY` most recent ones. */

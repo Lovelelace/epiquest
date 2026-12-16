@@ -25,5 +25,7 @@ import { DraftsService } from "./drafts.service.js";
     CharacterLevelUpService,
     characterDatabaseProvider,
   ],
+  // The game table reads sheets to put characters on the map, and writes the damage they take.
+  exports: [CharactersService, CharacterLifeService],
 })
 export class CharactersModule {}

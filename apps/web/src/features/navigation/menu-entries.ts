@@ -39,8 +39,7 @@ export const MENU_ENTRIES: readonly MenuEntry[] = [
     label: "Encounters",
     href: "/encounters",
     summary: "Build an encounter and see how difficult it is for the party.",
-    isAvailable: false,
-    issue: 102,
+    isAvailable: true,
   },
   {
     label: "Maps",
