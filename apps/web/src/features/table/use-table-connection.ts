@@ -3,6 +3,7 @@
 import {
   playerTableViewSchema,
   TABLE_EVENTS,
+  tableAccessLostSchema,
   tableAckSchema,
   tableStateSchema,
   type PlayerTableView,
@@ -50,17 +51,22 @@ const NOT_CONNECTED: TableAck = {
  */
 export function useTableConnection<A extends TableAudience>(options: {
   campaignId: string;
-  userId: string;
+  /** The demo user at the demo table; at a real game, the session cookie says who connects. */
+  demoUserId: string | undefined;
   audience: A;
 }): TableConnection<A> {
-  const { campaignId, userId, audience } = options;
+  const { campaignId, demoUserId, audience } = options;
   const [status, setStatus] = useState<ConnectionStatus>("connecting");
   const [refusal, setRefusal] = useState<string | null>(null);
   const [snapshot, setSnapshot] = useState<AudienceSnapshot[A] | null>(null);
   const socketRef = useRef<Socket | null>(null);
 
   useEffect(() => {
-    const socket = io(API_URL, { auth: { userId }, transports: ["websocket"] });
+    const socket = io(API_URL, {
+      auth: demoUserId === undefined ? {} : { userId: demoUserId },
+      transports: ["websocket"],
+      withCredentials: true,
+    });
     socketRef.current = socket;
     const source = SNAPSHOT_SOURCES[audience];
 
@@ -91,14 +97,23 @@ export function useTableConnection<A extends TableAudience>(options: {
         })
         .catch(() => setStatus("reconnecting"));
     });
-    socket.on("disconnect", () => setStatus("reconnecting"));
+    // Removed from the game, or no longer its GM: the server stops sending, and says why.
+    socket.on(TABLE_EVENTS.accessLost, (payload: unknown) => {
+      const notice = tableAccessLostSchema.safeParse(payload);
+      setStatus("refused");
+      setRefusal(notice.success ? notice.data.error.message : "You no longer have access.");
+      socket.disconnect();
+    });
+    socket.on("disconnect", () =>
+      setStatus((current) => (current === "refused" ? current : "reconnecting")),
+    );
     socket.io.on("reconnect_attempt", () => setStatus("reconnecting"));
 
     return () => {
       socket.disconnect();
       socketRef.current = null;
     };
-  }, [campaignId, userId, audience]);
+  }, [campaignId, demoUserId, audience]);
 
   const send = useCallback(async (event: string, payload: unknown): Promise<TableAck> => {
     const socket = socketRef.current;

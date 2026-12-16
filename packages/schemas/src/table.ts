@@ -175,6 +175,7 @@ export const TABLE_EVENTS = {
   playerRoll: "table:player-roll",
   gmState: "table:state",
   playerView: "table:player-view",
+  accessLost: "table:access-lost",
 } as const;
 
 /** Client → server: join a campaign room for an audience. */
@@ -267,6 +268,12 @@ export const tableAckSchema = z.discriminatedUnion("ok", [
   z.strictObject({ ok: z.literal(false), error: tableErrorSchema }),
 ]);
 
+/**
+ * Server → client: the connection left the table's room because its user lost access (removed
+ * from the game, or no longer its GM for the GM view). Nothing more is sent to it.
+ */
+export const tableAccessLostSchema = z.strictObject({ error: tableErrorSchema });
+
 export type CampaignId = z.infer<typeof campaignIdSchema>;
 export type TokenId = z.infer<typeof tokenIdSchema>;
 export type TableAudience = z.infer<typeof tableAudienceSchema>;
@@ -296,5 +303,6 @@ export type SetHitPointsMessage = z.infer<typeof setHitPointsMessageSchema>;
 export type RollMessage = z.infer<typeof rollMessageSchema>;
 export type PlayerRollMessage = z.infer<typeof playerRollMessageSchema>;
 export type TableErrorCode = z.infer<typeof tableErrorCodeSchema>;
+export type TableAccessLost = z.infer<typeof tableAccessLostSchema>;
 export type TableError = z.infer<typeof tableErrorSchema>;
 export type TableAck = z.infer<typeof tableAckSchema>;

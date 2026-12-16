@@ -6,16 +6,17 @@ import { GmTable } from "./GmTable";
 /** GM view connected to the server: the campaign's `gm` room. */
 export function GmTableScreen({
   campaignId,
-  userId,
+  demoUserId,
   playersViewHref,
 }: {
   campaignId: string;
-  userId: string;
+  /** The demo user at the demo table; a real game uses the session. */
+  demoUserId: string | undefined;
   playersViewHref: string;
 }) {
   const { status, refusal, snapshot, send } = useTableConnection({
     campaignId,
-    userId,
+    demoUserId,
     audience: "gm",
   });
   return (

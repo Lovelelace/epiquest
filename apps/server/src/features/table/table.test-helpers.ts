@@ -9,7 +9,17 @@ import { IoAdapter } from "@nestjs/platform-socket.io";
 import { Test } from "@nestjs/testing";
 import type { AddressInfo } from "node:net";
 import { io, type Socket } from "socket.io-client";
+import { APP_CONFIG } from "../../shared/config/config.module.js";
+import type { AppConfig } from "../../shared/config/config.js";
+import { DATABASE } from "../../shared/database/database.module.js";
 import { TableModule } from "./table.module.js";
+
+const config: AppConfig = {
+  port: 3000,
+  webOrigin: "http://localhost:3001",
+  databaseUrl: "",
+  secureCookies: true,
+};
 
 /** Delay after which an expected message is considered never received. */
 const RECEIVE_TIMEOUT_MS = 2000;
@@ -21,9 +31,19 @@ export interface TableTestApp {
   close(): Promise<void>;
 }
 
-/** Starts a real Socket.IO server with the table module, on a free port. */
+/**
+ * Starts a real Socket.IO server with the table module, on a free port, for the demo campaign:
+ * its members and table live in memory, so the database is never reached (`table.accounts.test.ts`
+ * covers real games).
+ */
 export async function startTableTestApp(): Promise<TableTestApp> {
-  const moduleRef = await Test.createTestingModule({ imports: [TableModule] }).compile();
+  const moduleRef = await Test.createTestingModule({ imports: [TableModule] })
+    .useMocker((token) => {
+      if (token === APP_CONFIG) return config;
+      if (token === DATABASE) return { db: {} };
+      return undefined;
+    })
+    .compile();
   const app = moduleRef.createNestApplication({ logger: false });
   app.useWebSocketAdapter(new IoAdapter(app));
   await app.listen(0);

@@ -193,8 +193,8 @@ Probabilities have no route: the web and mobile apps compute them themselves wit
 
 ## Real-time table
 
-Each Socket.IO connection identifies itself in the handshake (`auth: { userId }`), then joins the
-room for its campaign and audience with `table:join`: `campaign:<id>:gm` or
+Each Socket.IO connection is identified by the session cookie sent with the handshake (ADR 0005),
+then joins the room for its campaign and audience with `table:join`: `campaign:<id>:gm` or
 `campaign:<id>:players`. The GM room receives the full state (`table:state`), the players' room
 the view projected by `projectForPlayers` (`table:player-view`), the only function that decides
 what players see (SEC-09). The contracts are in `@epiquest/schemas` (`src/table.ts`).
@@ -215,12 +215,18 @@ of an accepted roll carries the roll: `{ ok: true, roll }`.
 Players roll with `table:player-roll`: `{ campaignId, label, expression }`. The roll is always
 public and broadcast to everyone; it is refused to a connection that has not joined this
 campaign's table or whose user is no longer a member. Each roll carries its author
-(`author: { id, name }`), whose name comes from the campaign directory (`nameOf`).
+(`author: { id, name }`), whose name is the member's display name.
 
-Temporary, until the accounts and campaigns features, then maps and fog, exist:
+Who belongs to which game comes from the games feature (`CampaignDirectory` over
+`CampaignsService.memberOf`). When a game's members change, the gateway checks the connections
+of its rooms again: a removed player, or a former GM in the GM room, leaves the room and receives
+`table:access-lost { error }`; nothing more is sent to them.
 
-- identity is not verified: the demo directory (`DemoCampaignMembership`) knows one campaign
-  `5e0c4a3b-2d1f-4e6a-9b8c-7d6e5f4a3b2c`, its GM `demo-gm` ("GM") and two players
-  `demo-player-1` and `demo-player-2` ("Player 1", "Player 2");
-- the table state is kept in memory (`InMemoryTableStateStore`) and starts again from the demo
-  map on every restart.
+Each game's table is saved in PostgreSQL (`campaign_tables`, one JSON document per game,
+ADR 0006) after every action, the actions of a table running one after the other. A game nobody
+has played yet starts from a blank map (20 × 15 cells, fog lifted, no token).
+
+The demo game stays as before, without an account: the demo directory knows the campaign
+`5e0c4a3b-2d1f-4e6a-9b8c-7d6e5f4a3b2c`, its GM `demo-gm` ("GM") and two players `demo-player-1`
+and `demo-player-2`, sent by the client in `auth: { userId }`. These names are accepted at the
+demo table only, and its state stays in memory (back to the demo map on every restart).

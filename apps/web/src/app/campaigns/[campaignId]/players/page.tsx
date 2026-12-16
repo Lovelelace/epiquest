@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { devIdentityFrom, PlayerTableScreen } from "@/features/table";
+import { PlayerTableScreen, tableIdentityFrom } from "@/features/table";
 
 export const metadata: Metadata = { title: "Player view · EpiQuest" };
 
@@ -11,5 +11,10 @@ export default async function PlayersPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { campaignId } = await params;
-  return <PlayerTableScreen campaignId={campaignId} userId={devIdentityFrom(await searchParams)} />;
+  return (
+    <PlayerTableScreen
+      campaignId={campaignId}
+      demoUserId={tableIdentityFrom(campaignId, await searchParams)}
+    />
+  );
 }

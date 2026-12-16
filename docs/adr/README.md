@@ -11,3 +11,4 @@ decision, consequences. A superseded decision is not deleted: its status becomes
 | 0003 | [Game effects format](0003-effects-format.md)                                 | Proposed |
 | 0004 | [Map walls](0004-map-walls.md)                                                | Proposed |
 | 0005 | [Accounts and sessions](0005-accounts-and-sessions.md)                        | Proposed |
+| 0006 | [Table state storage](0006-table-state-storage.md)                            | Proposed |

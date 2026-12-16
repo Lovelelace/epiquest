@@ -43,6 +43,8 @@ export class LobbyGateway
   @WebSocketServer() readonly server!: Namespace; // provided by Nest after initialization
   private readonly logger = new Logger(LobbyGateway.name);
   private stopListening: (() => void) | undefined;
+  /** Each connection's identity lookup: `watch` may arrive before it has finished. */
+  private readonly identified = new WeakMap<LobbySocket, Promise<void>>();
 
   constructor(
     private readonly auth: AuthService,
@@ -60,9 +62,17 @@ export class LobbyGateway
     this.stopListening?.();
   }
 
-  async handleConnection(client: LobbySocket): Promise<void> {
-    const account = await this.auth.optionalAccountForCookies(client.handshake.headers.cookie);
-    if (account) client.data.userId = account.id;
+  handleConnection(client: LobbySocket): Promise<void> {
+    const lookup = this.auth
+      .optionalAccountForCookies(client.handshake.headers.cookie)
+      .then((account) => {
+        if (account) client.data.userId = account.id;
+      })
+      .catch((error: unknown) => {
+        this.logger.warn(`Connection ${client.id}: session not read (${String(error)})`);
+      });
+    this.identified.set(client, lookup);
+    return lookup;
   }
 
   @SubscribeMessage(LOBBY_EVENTS.watch)
@@ -72,6 +82,7 @@ export class LobbyGateway
   ): Promise<LobbyAck> {
     const message = watchLobbyMessageSchema.safeParse(body);
     if (!message.success) return { ok: false, code: "INVALID_MESSAGE" };
+    await this.identified.get(client);
     const { userId } = client.data;
     if (userId === undefined) return { ok: false, code: "UNAUTHENTICATED" };
     const { campaignId } = message.data;

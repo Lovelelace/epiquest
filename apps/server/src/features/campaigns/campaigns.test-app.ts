@@ -9,6 +9,7 @@ import type { AddressInfo } from "node:net";
 import request from "supertest";
 import { APP_CONFIG } from "../../shared/config/config.module.js";
 import type { AppConfig } from "../../shared/config/config.js";
+import { DATABASE } from "../../shared/database/database.module.js";
 import { AttemptLimiter } from "../../shared/rate-limit/attempt-limiter.js";
 import { AUTH_DATABASE } from "../auth/auth-database.js";
 import { AUTH_LIMITERS, type AuthLimiters } from "../auth/auth-limits.js";
@@ -16,6 +17,8 @@ import { PASSWORD_HASHER, type PasswordHasher } from "../auth/password-hasher.js
 import { CAMPAIGN_LIMITERS, type CampaignLimiters } from "./campaign-limits.js";
 import { CAMPAIGNS_DATABASE } from "./campaigns-database.js";
 import { CampaignsModule } from "./campaigns.module.js";
+import { TableModule } from "../table/table.module.js";
+import { TABLE_DATABASE } from "../table/table-state.store.js";
 
 const config: AppConfig = {
   port: 3000,
@@ -50,16 +53,20 @@ export interface CampaignsTestApp {
 }
 
 /**
- * Games module on an embedded PostgreSQL (PGlite), with real accounts and sessions. Invite codes
+ * Games module (and the table with `withTable`) on an embedded PostgreSQL (PGlite), with real
+ * accounts and sessions. Invite codes
  * are not limited unless the test gives its own limiters.
  */
 export async function startCampaignsTestApp(
   limiters: CampaignLimiters = { wrongCodePerIp: unlimited(), wrongCodePerUser: unlimited() },
+  { withTable = false }: { withTable?: boolean } = {},
 ): Promise<CampaignsTestApp> {
   const client = new PGlite();
   const db = drizzle(client, { schema });
   await migrate(db, { migrationsFolder });
-  const moduleRef = await Test.createTestingModule({ imports: [CampaignsModule] })
+  const moduleRef = await Test.createTestingModule({
+    imports: withTable ? [CampaignsModule, TableModule] : [CampaignsModule],
+  })
     .overrideProvider(AUTH_DATABASE)
     .useValue(db)
     .overrideProvider(CAMPAIGNS_DATABASE)
@@ -70,7 +77,10 @@ export async function startCampaignsTestApp(
     .useValue(noLimits)
     .overrideProvider(CAMPAIGN_LIMITERS)
     .useValue(limiters)
-    .useMocker((token) => (token === APP_CONFIG ? config : undefined))
+    .overrideProvider(TABLE_DATABASE)
+    .useValue(db)
+    // The shared database connection is never used: each feature's token is overridden above.
+    .useMocker((token) => (token === APP_CONFIG ? config : token === DATABASE ? { db } : undefined))
     .compile();
   const app = moduleRef.createNestApplication();
   app.useWebSocketAdapter(new IoAdapter(app));

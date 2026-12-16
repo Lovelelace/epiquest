@@ -21,6 +21,6 @@ import { LobbyGateway } from "./lobby.gateway.js";
     campaignsDatabaseProvider,
     { provide: CAMPAIGN_LIMITERS, useFactory: () => createCampaignLimiters() },
   ],
-  exports: [CampaignsService],
+  exports: [CampaignsService, CampaignEvents],
 })
 export class CampaignsModule {}
