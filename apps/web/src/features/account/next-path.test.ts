@@ -12,6 +12,21 @@ describe("safeNextPath", () => {
       expect(safeNextPath(next)).toBe("/");
     expect(safeNextPath(undefined)).toBe("/");
   });
+
+  it("refuses tabs, newlines and spaces that URL parsing would turn into another site", () => {
+    for (const next of [
+      "/\t/evil.example",
+      "/\n/evil.example",
+      "/\r\n/evil.example",
+      "/ /evil",
+      "/\x7f",
+    ])
+      expect(safeNextPath(next)).toBe("/");
+  });
+
+  it("keeps the query and the hash of a path of this site", () => {
+    expect(safeNextPath("/games?tab=mine#top")).toBe("/games?tab=mine#top");
+  });
 });
 
 describe("nextQuery", () => {
