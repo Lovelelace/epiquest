@@ -11,7 +11,7 @@ const MAX_ANNOUNCEMENTS = 5;
 
 /** Player view connected to the server: the campaign's `players` room, and its dice rolls. */
 export function PlayerTableScreen({ campaignId, userId }: { campaignId: string; userId: string }) {
-  const { status, refusal, snapshot, send } = useTableConnection({
+  const { status, refusal, snapshot, pings, send } = useTableConnection({
     campaignId,
     userId,
     audience: "players",
@@ -34,6 +34,7 @@ export function PlayerTableScreen({ campaignId, userId }: { campaignId: string; 
       refusal={refusal}
       announcements={announcements}
       send={send}
+      pings={pings}
     />
   );
 }

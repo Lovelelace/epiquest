@@ -9,6 +9,8 @@ import { IoAdapter } from "@nestjs/platform-socket.io";
 import { Test } from "@nestjs/testing";
 import type { AddressInfo } from "node:net";
 import { io, type Socket } from "socket.io-client";
+import type { CharacterSheets } from "./character-sheets.js";
+import type { TableStateStore } from "./table-state.store.js";
 import { TableModule } from "./table.module.js";
 
 /** Delay after which an expected message is considered never received. */
@@ -22,8 +24,17 @@ export interface TableTestApp {
 }
 
 /** Starts a real Socket.IO server with the table module, on a free port. */
-export async function startTableTestApp(): Promise<TableTestApp> {
-  const moduleRef = await Test.createTestingModule({ imports: [TableModule] }).compile();
+export async function startTableTestApp(
+  sheets: CharacterSheets = {
+    find: () => Promise.resolve(null),
+    changeHitPoints: () => Promise.resolve(),
+  },
+  store?: TableStateStore,
+): Promise<TableTestApp> {
+  // Character sheets come from a stand-in: table tests do not read the database.
+  const moduleRef = await Test.createTestingModule({
+    imports: [TableModule.withSheets(sheets, store)],
+  }).compile();
   const app = moduleRef.createNestApplication({ logger: false });
   app.useWebSocketAdapter(new IoAdapter(app));
   await app.listen(0);

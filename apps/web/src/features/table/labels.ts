@@ -50,3 +50,33 @@ export function describeWall(wall: Wall): string {
   }
   return `between rows ${wall.row} and ${wall.row + 1}, column ${wall.column + 1}`;
 }
+
+/** "Prone", "Exhaustion"… */
+export function conditionLabel(condition: string): string {
+  return condition.charAt(0).toUpperCase() + condition.slice(1);
+}
+
+/** "Prone, poisoned" or "—". */
+export function describeConditions(conditions: readonly string[]): string {
+  if (conditions.length === 0) return "—";
+  return conditions
+    .map((condition, index) => (index === 0 ? conditionLabel(condition) : condition))
+    .join(", ");
+}
+
+/** What players' approximate statuses mean on a health bar. */
+const STATUS_VITALITY = { unharmed: 1, wounded: 0.75, bloodied: 0.4, down: 0 } as const;
+
+/** Share of hit points left (0 to 1) for a token's health bar; `null` without hit points. */
+export function vitalityOf(
+  health:
+    | { current: number; maximum: number }
+    | { type: "exact"; current: number; maximum: number }
+    | { type: "approximate"; status: keyof typeof STATUS_VITALITY }
+    | null,
+): number | null {
+  if (health === null) return null;
+  if ("type" in health && health.type === "approximate") return STATUS_VITALITY[health.status];
+  const { current, maximum } = health as { current: number; maximum: number };
+  return maximum <= 0 ? null : current / maximum;
+}
