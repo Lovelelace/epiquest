@@ -10,6 +10,7 @@ import { and, count, eq } from "drizzle-orm";
 import { rejectIfLimited } from "../../shared/rate-limit/too-many-attempts.js";
 import { CAMPAIGN_LIMITERS, type CampaignLimiters } from "./campaign-limits.js";
 import { bannedFromCampaign, campaignFull, inviteNotFound } from "./campaign-errors.js";
+import { CampaignEvents } from "./campaign-events.js";
 import { CAMPAIGNS_DATABASE } from "./campaigns-database.js";
 import { CampaignsService } from "./campaigns.service.js";
 
@@ -34,6 +35,7 @@ export class InvitationsService {
     @Inject(CAMPAIGNS_DATABASE) private readonly db: SrdDatabase,
     @Inject(CAMPAIGN_LIMITERS) private readonly limiters: CampaignLimiters,
     private readonly campaigns: CampaignsService,
+    private readonly events: CampaignEvents,
   ) {}
 
   /** The game behind a code, and where the visitor stands. A visitor without a session may look. */
@@ -62,18 +64,19 @@ export class InvitationsService {
    * game's row stays locked until the end, so that two players cannot take the last seat.
    */
   async join(rawCode: string, visitor: Visitor & { userId: string }): Promise<Campaign> {
-    const campaignId = await this.db.transaction(async (tx) => {
+    const { campaignId, joined } = await this.db.transaction(async (tx) => {
       const campaign = await this.findByCode(tx, rawCode, visitor, true);
       const playerCount = await this.playerCount(tx, campaign.id);
       const status = await this.statusOf(tx, campaign, playerCount, visitor.userId);
       if (status === "banned") throw bannedFromCampaign();
       if (status === "full") throw campaignFull();
-      if (status === "open")
-        await tx
-          .insert(campaignMembers)
-          .values({ campaignId: campaign.id, userId: visitor.userId, role: "player" });
-      return campaign.id;
+      if (status !== "open") return { campaignId: campaign.id, joined: false };
+      await tx
+        .insert(campaignMembers)
+        .values({ campaignId: campaign.id, userId: visitor.userId, role: "player" });
+      return { campaignId: campaign.id, joined: true };
     });
+    if (joined) this.events.changed(campaignId);
     return this.campaigns.get(visitor.userId, campaignId);
   }
 

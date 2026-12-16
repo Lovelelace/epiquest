@@ -8,6 +8,7 @@ import { ApiError } from "@/shared/lib/http";
 import { useAccount } from "../AccountProvider";
 import { login } from "../api";
 import { fieldErrors, type FieldErrors } from "../form-errors";
+import { nextQuery } from "../next-path";
 import { FormAlert } from "./FormAlert";
 import { TextField } from "./TextField";
 
@@ -15,8 +16,8 @@ type Field = "email" | "password";
 
 const LOGIN_MESSAGES = { password: { too_small: "Enter your password." } };
 
-/** Sign-in form: email and password, then back to the home page. */
-export function SignInForm(): React.JSX.Element {
+/** Sign-in form: email and password, then back to `next` (the home page by default). */
+export function SignInForm({ next = "/" }: { next?: string } = {}): React.JSX.Element {
   const router = useRouter();
   const { signedIn } = useAccount();
   const [email, setEmail] = useState("");
@@ -45,7 +46,7 @@ export function SignInForm(): React.JSX.Element {
     setIsSubmitting(true);
     try {
       signedIn(await login(parsed.data));
-      router.push("/");
+      router.push(next);
     } catch (error) {
       fail(error instanceof ApiError ? error.message : "Could not sign in. Please try again.");
       setIsSubmitting(false);
@@ -95,7 +96,7 @@ export function SignInForm(): React.JSX.Element {
       </button>
       <p>
         Don't have an account yet?{" "}
-        <Link href="/sign-up" className="text-blue-800 underline">
+        <Link href={`/sign-up${nextQuery(next)}`} className="text-blue-800 underline">
           Create an account
         </Link>
       </p>

@@ -24,6 +24,10 @@ export {
   invitationStatusSchema,
   INVITE_CODE_ALPHABET,
   INVITE_CODE_LENGTH,
+  LOBBY_EVENTS,
+  LOBBY_NAMESPACE,
+  lobbyAckSchema,
+  lobbyChangedSchema,
   MAX_CAMPAIGN_DESCRIPTION_LENGTH,
   MAX_CAMPAIGN_NAME_LENGTH,
   MAX_CAMPAIGN_PLAYERS,
@@ -31,6 +35,7 @@ export {
   normalizeInviteCode,
   transferGmRequestSchema,
   updateCampaignRequestSchema,
+  watchLobbyMessageSchema,
 } from "./campaigns.js";
 export type {
   BanMemberRequest,
@@ -42,8 +47,11 @@ export type {
   CreateCampaignRequest,
   InvitationPreview,
   InvitationStatus,
+  LobbyAck,
+  LobbyChanged,
   TransferGmRequest,
   UpdateCampaignRequest,
+  WatchLobbyMessage,
 } from "./campaigns.js";
 export { diceNotationSchema } from "./dice.js";
 export type { DiceNotation } from "./dice.js";

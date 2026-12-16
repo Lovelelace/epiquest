@@ -1,5 +1,48 @@
 @import "tailwindcss";
 
+/* Design tokens of the "tavern" style (ARCH-18): the only place where colors and fonts are
+   written. Pages and features use them through the shared components (src/shared/components)
+   or the Tailwind classes they generate (bg-tavern-950, text-gold-400, font-display…). */
+@theme {
+  --font-display: "Cinzel", Georgia, serif;
+  --font-body: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+
+  /* Grounds, darkest first: menu bar, page, sunken panel, card, raised control, divider, border. */
+  --color-tavern-night: #0a0704;
+  --color-tavern-950: #120e0a;
+  --color-tavern-900: #1a130c;
+  --color-tavern-850: #1d150d;
+  --color-tavern-800: #241a10;
+  --color-tavern-750: #2b2014;
+  --color-tavern-700: #3a2c1d;
+  --color-tavern-600: #5a4430;
+  --color-tavern-500: #6b5238;
+
+  /* Text on the dark grounds, brightest first. */
+  --color-parchment-50: #f8ecd6;
+  --color-parchment-100: #f3e6cf;
+  --color-parchment-200: #e6d5b8;
+  --color-parchment-300: #d8c8ad;
+  --color-parchment-400: #bfae90;
+
+  /* Gold: main actions, links, the GM. Ink is the text drawn on gold. */
+  --color-gold-300: #ffd58a;
+  --color-gold-400: #f0b85a;
+  --color-gold-500: #d99a35;
+  --color-gold-700: #8a5a1c;
+  --color-ink: #1d1209;
+
+  /* Ember: eyebrows and players. */
+  --color-ember-400: #e07a45;
+  --color-ember-700: #6b2e17;
+
+  /* States. */
+  --color-danger-300: #ff9a85;
+  --color-danger-500: #b3372a;
+  --color-danger-600: #a3402f;
+  --color-success-300: #9fd39a;
+}
+
 /* Main menu height, subtracted from full-screen pages (dice roller). On a game table, the menu
    shrinks to a slim bar. */
 :root {

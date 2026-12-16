@@ -115,6 +115,14 @@ while joining so two players cannot take the last seat), `BANNED_FROM_CAMPAIGN` 
 `TOO_MANY_ATTEMPTS` (`429`, with `Retry-After`) after 10 wrong codes per IP address or 5 per
 account in 15 minutes. Only wrong codes count.
 
+The lobby updates live on the Socket.IO namespace `/lobby` (`LOBBY_EVENTS` in
+`@epiquest/schemas`). The session cookie sent with the handshake identifies the connection. A
+member emits `lobby:watch { campaignId }` (acknowledged `{ ok: true }`, or `UNAUTHENTICATED` /
+`CAMPAIGN_NOT_FOUND`); the server then sends `lobby:changed { campaignId }` after every change to
+the game's settings, members or invitations, and the client reads the game again over HTTP.
+Nothing else travels on the socket. A member who is removed gets that last notice and is then
+dropped from the room.
+
 ### Browsing the SRD
 
 Public, read-only data. `<entity>` is `species`, `classes`, `subclasses`, `backgrounds`,

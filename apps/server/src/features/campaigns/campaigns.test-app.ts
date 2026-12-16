@@ -1,9 +1,11 @@
 import { PGlite } from "@electric-sql/pglite";
 import { migrationsFolder, schema } from "@epiquest/db";
 import type { INestApplication } from "@nestjs/common";
+import { IoAdapter } from "@nestjs/platform-socket.io";
 import { Test } from "@nestjs/testing";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
+import type { AddressInfo } from "node:net";
 import request from "supertest";
 import { APP_CONFIG } from "../../shared/config/config.module.js";
 import type { AppConfig } from "../../shared/config/config.js";
@@ -40,6 +42,8 @@ export interface CampaignsTestApp {
   app: INestApplication;
   client: PGlite;
   http: () => ReturnType<typeof request>;
+  /** Base address of the listening app, for Socket.IO clients. */
+  url: string;
   /** Creates an account and returns its identifier and session cookie. */
   signUp: (displayName: string) => Promise<{ id: string; cookie: string }>;
   close: () => Promise<void>;
@@ -69,13 +73,16 @@ export async function startCampaignsTestApp(
     .useMocker((token) => (token === APP_CONFIG ? config : undefined))
     .compile();
   const app = moduleRef.createNestApplication();
-  await app.init();
+  app.useWebSocketAdapter(new IoAdapter(app));
+  await app.listen(0);
   const http = () => request(app.getHttpServer());
   let accounts = 0;
+  const { port } = app.getHttpServer().address() as AddressInfo;
   return {
     app,
     client,
     http,
+    url: `http://localhost:${port}`,
     async signUp(displayName) {
       accounts += 1;
       const response = await http()

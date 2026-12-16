@@ -135,6 +135,32 @@ export const invitationPreviewSchema = z.object({
   campaignId: z.uuid().nullable(),
 });
 
+/**
+ * Lobby real time, on the Socket.IO namespace `/lobby`. The session cookie identifies the
+ * connection. The client watches one game; the server then sends `changed` after every change
+ * to its settings, members or invitations, and the client reads the game again over HTTP.
+ */
+export const LOBBY_NAMESPACE = "/lobby";
+export const LOBBY_EVENTS = {
+  watch: "lobby:watch",
+  changed: "lobby:changed",
+} as const;
+
+/** Client → server: watch a game's lobby (members only). */
+export const watchLobbyMessageSchema = z.strictObject({ campaignId: z.uuid() });
+
+/** Server → client: something changed in the watched game. */
+export const lobbyChangedSchema = z.object({ campaignId: z.uuid() });
+
+/** Server's answer to `watch`. */
+export const lobbyAckSchema = z.discriminatedUnion("ok", [
+  z.object({ ok: z.literal(true) }),
+  z.object({
+    ok: z.literal(false),
+    code: z.enum(["INVALID_MESSAGE", "UNAUTHENTICATED", "CAMPAIGN_NOT_FOUND"]),
+  }),
+]);
+
 export type CampaignRole = z.infer<typeof campaignRoleSchema>;
 export type CreateCampaignRequest = z.infer<typeof createCampaignRequestSchema>;
 export type UpdateCampaignRequest = z.infer<typeof updateCampaignRequestSchema>;
@@ -146,3 +172,6 @@ export type BanMemberRequest = z.infer<typeof banMemberRequestSchema>;
 export type CampaignBan = z.infer<typeof campaignBanSchema>;
 export type InvitationStatus = z.infer<typeof invitationStatusSchema>;
 export type InvitationPreview = z.infer<typeof invitationPreviewSchema>;
+export type WatchLobbyMessage = z.infer<typeof watchLobbyMessageSchema>;
+export type LobbyChanged = z.infer<typeof lobbyChangedSchema>;
+export type LobbyAck = z.infer<typeof lobbyAckSchema>;

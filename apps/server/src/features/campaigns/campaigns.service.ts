@@ -11,6 +11,7 @@ import {
 } from "@epiquest/schemas";
 import { Inject, Injectable } from "@nestjs/common";
 import { and, asc, count, desc, eq, inArray } from "drizzle-orm";
+import { CampaignEvents } from "./campaign-events.js";
 import { CAMPAIGNS_DATABASE } from "./campaigns-database.js";
 import {
   banNotFound,
@@ -46,7 +47,10 @@ const toRole = (role: string): CampaignRole => campaignRoleSchema.parse(role);
  */
 @Injectable()
 export class CampaignsService {
-  constructor(@Inject(CAMPAIGNS_DATABASE) private readonly db: SrdDatabase) {}
+  constructor(
+    @Inject(CAMPAIGNS_DATABASE) private readonly db: SrdDatabase,
+    private readonly events: CampaignEvents,
+  ) {}
 
   /** Creates a game; whoever creates it becomes its GM. */
   async create(userId: string, request: CreateCampaignRequest): Promise<Campaign> {
@@ -124,6 +128,7 @@ export class CampaignsService {
       .update(campaigns)
       .set({ ...patch, updatedAt: new Date() })
       .where(eq(campaigns.id, campaignId));
+    this.events.changed(campaignId);
     return this.get(userId, campaignId);
   }
 
@@ -131,6 +136,7 @@ export class CampaignsService {
   async delete(userId: string, campaignId: string): Promise<void> {
     await this.requireGm(userId, campaignId);
     await this.db.delete(campaigns).where(eq(campaigns.id, campaignId));
+    this.events.changed(campaignId);
   }
 
   /**
@@ -149,6 +155,7 @@ export class CampaignsService {
     await this.db
       .delete(campaignMembers)
       .where(and(eq(campaignMembers.campaignId, campaignId), eq(campaignMembers.userId, memberId)));
+    this.events.changed(campaignId);
   }
 
   /** Hands the GM role to a player (GM only); the former GM becomes a player. */
@@ -169,6 +176,7 @@ export class CampaignsService {
           and(eq(campaignMembers.campaignId, campaignId), eq(campaignMembers.userId, newGmId)),
         );
     });
+    this.events.changed(campaignId);
     return this.get(userId, campaignId);
   }
 
@@ -178,6 +186,7 @@ export class CampaignsService {
     for (let attempt = 1; ; attempt += 1) {
       try {
         await this.setInviteCode(campaignId, newInviteCode());
+        this.events.changed(campaignId);
         return this.get(userId, campaignId);
       } catch (error) {
         if (!isUniqueViolation(error) || attempt >= MAX_CODE_ATTEMPTS) throw error;
@@ -189,6 +198,7 @@ export class CampaignsService {
   async closeInvitations(userId: string, campaignId: string): Promise<Campaign> {
     await this.requireGm(userId, campaignId);
     await this.setInviteCode(campaignId, null);
+    this.events.changed(campaignId);
     return this.get(userId, campaignId);
   }
 
@@ -205,6 +215,7 @@ export class CampaignsService {
         );
       await tx.insert(campaignBans).values({ campaignId, userId: memberId }).onConflictDoNothing();
     });
+    this.events.changed(campaignId);
     return this.get(userId, campaignId);
   }
 
@@ -216,6 +227,7 @@ export class CampaignsService {
       .where(and(eq(campaignBans.campaignId, campaignId), eq(campaignBans.userId, memberId)))
       .returning({ userId: campaignBans.userId });
     if (removed.length === 0) throw banNotFound();
+    this.events.changed(campaignId);
   }
 
   /** The user's role in the game, or `null` if they are not a member. For the table (ARCH-14). */
