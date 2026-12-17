@@ -17,6 +17,8 @@ const at = (revision: number): TableState => ({ ...demo, revision });
 /** A repository in memory that records its writes, and can fail on demand. */
 function fakeRepository(stored: unknown[] = []) {
   const writes: number[] = [];
+  /** Writes and deletes, in the order they reached the database. */
+  const log: string[] = [];
   let failures = 0;
   const repository: TableStateRepository = {
     loadAll: () => Promise.resolve(stored),
@@ -26,10 +28,15 @@ function fakeRepository(stored: unknown[] = []) {
         return Promise.reject(new Error("database down"));
       }
       writes.push(state.revision);
+      log.push(`write ${state.revision}`);
+      return Promise.resolve();
+    },
+    delete: (campaignId) => {
+      log.push(`delete ${campaignId}`);
       return Promise.resolve();
     },
   };
-  return { repository, writes, failNext: (count: number) => (failures = count) };
+  return { repository, writes, log, failNext: (count: number) => (failures = count) };
 }
 
 describe("PersistentTableStateStore", () => {
@@ -83,6 +90,28 @@ describe("PersistentTableStateStore", () => {
     store.save(at(2));
     await store.onModuleDestroy();
     expect(writes).toEqual([1, 2]);
+  });
+
+  it("deletes a deleted game's table without writing its pending changes", async () => {
+    const { repository, log } = fakeRepository([at(0)]);
+    const store = new PersistentTableStateStore(repository, []);
+    await store.onModuleInit();
+    store.save(at(1));
+    await store.forget(demo.campaignId);
+    await store.flush();
+    expect(store.get(demo.campaignId)).toBeUndefined();
+    expect(log).toEqual([`delete ${demo.campaignId}`]);
+  });
+
+  it("deletes the table after a write already under way, so that the write cannot bring it back", async () => {
+    const { repository, log } = fakeRepository([at(0)]);
+    const store = new PersistentTableStateStore(repository, []);
+    await store.onModuleInit();
+    store.save(at(1));
+    const writing = store.flush();
+    const forgetting = store.forget(demo.campaignId);
+    await Promise.all([writing, forgetting]);
+    expect(log).toEqual(["write 1", `delete ${demo.campaignId}`]);
   });
 });
 

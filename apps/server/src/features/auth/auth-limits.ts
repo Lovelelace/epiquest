@@ -1,4 +1,4 @@
-import { AttemptLimiter } from "./attempt-limiter.js";
+import { AttemptLimiter } from "../../shared/rate-limit/attempt-limiter.js";
 
 const MINUTE = 60 * 1000;
 

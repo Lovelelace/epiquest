@@ -1,7 +1,11 @@
 # Using the game table
 
-The game table is where a session is played. The GM opens it from `/games` ("GM view"), and the
-players from the link the GM shares ("Player view").
+The game table is where a session is played. Everyone opens it from the game's lobby (see
+`create-and-join-a-game.md`): "Open the table" for the GM, "Join the table" for a player. You
+need to be signed in and a member of the game; the demo game opens without an account.
+
+If the GM removes you from the game, or you hand over the GM role, the table says so and stops
+updating.
 
 ## Layout
 

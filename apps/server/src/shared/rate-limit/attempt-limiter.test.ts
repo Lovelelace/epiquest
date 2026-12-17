@@ -37,4 +37,17 @@ describe("AttemptLimiter", () => {
     limiter.reset("ip");
     expect(limiter.hit("ip")).toEqual({ allowed: true });
   });
+
+  it("peeks without counting an attempt", () => {
+    const clock = { now: 0 };
+    const limiter = limiterAt(clock);
+    expect(limiter.peek("ip")).toEqual({ allowed: true });
+    limiter.hit("ip");
+    expect(limiter.peek("ip")).toEqual({ allowed: true });
+    limiter.hit("ip");
+    clock.now = 250;
+    expect(limiter.peek("ip")).toEqual({ allowed: false, retryAfterMs: 750 });
+    clock.now = 1000;
+    expect(limiter.peek("ip")).toEqual({ allowed: true });
+  });
 });

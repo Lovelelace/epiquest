@@ -325,8 +325,8 @@ Players roll too, from the player view (`PlayerDiceRoller`, `rollAsPlayer`), wit
 roll is always public. The player sees their dice roll on their dice tray; the GM and the other
 players receive the result in the roll log, and an announcement for screen readers. Each table
 roll carries its author (`author: { id, name }`), displayed in the log ("Player 1 ·
-Initiative (1d20): 14"). The name comes from the campaign directory (`nameOf`); until accounts
-exist (#50), the demo directory provides "GM", "Player 1" and "Player 2".
+Initiative (1d20): 14"). The name is the member's display name; at the demo table, the demo directory
+provides "GM", "Player 1" and "Player 2".
 
 ### Characters
 

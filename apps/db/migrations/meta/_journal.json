@@ -85,6 +85,13 @@
       "when": 1797349357366,
       "tag": "0011_table_snapshots",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797433673552,
+      "tag": "0012_campaigns",
+      "breakpoints": true
     }
   ]
 }
