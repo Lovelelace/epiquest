@@ -46,13 +46,23 @@ export const gridPositionSchema = z.strictObject({
 export const wallOrientationSchema = z.enum(["horizontal", "vertical"]);
 
 /**
- * Wall on the shared edge of two neighboring cells (ADR 0004). Map bounds are checked by the
- * action that places the wall: a wall on the border is rejected.
+ * Shared edge of two neighboring cells (ADR 0004). Map bounds are checked by the action that
+ * uses it: an edge on the border is rejected.
  */
-export const wallSchema = z.strictObject({
+export const wallEdgeSchema = z.strictObject({
   orientation: wallOrientationSchema,
   column: z.int().min(0).max(MAX_GRID_SIZE),
   row: z.int().min(0).max(MAX_GRID_SIZE),
+});
+
+/** A closed door blocks like a wall; an open one blocks nothing. */
+export const doorSchema = z.strictObject({
+  isOpen: z.boolean(),
+});
+
+/** Wall on an edge, possibly with a door in it. */
+export const wallSchema = wallEdgeSchema.extend({
+  door: doorSchema.optional(),
 });
 
 export const tableMapSchema = z.strictObject({
@@ -354,6 +364,7 @@ export const TABLE_EVENTS = {
   setTokenVisibility: "table:set-token-visibility",
   setHitPoints: "table:set-hit-points",
   setWalls: "table:set-walls",
+  setDoor: "table:set-door",
   roll: "table:roll",
   playerRoll: "table:player-roll",
   combat: "table:combat",
@@ -407,6 +418,13 @@ export const setWallsMessageSchema = z.strictObject({
   campaignId: campaignIdSchema,
   walls: z.array(wallSchema).min(1).max(MAX_WALLS),
   isPresent: z.boolean(),
+});
+
+/** Client (GM) → server: open or close the door already on an edge. */
+export const setDoorMessageSchema = z.strictObject({
+  campaignId: campaignIdSchema,
+  edge: wallEdgeSchema,
+  isOpen: z.boolean(),
 });
 
 /** Client (GM) → server: show or hide a token from players. */
@@ -680,6 +698,7 @@ export const tableErrorCodeSchema = z.enum([
   "OUT_OF_MAP",
   "BLOCKED_BY_WALL",
   "WALL_ON_MAP_EDGE",
+  "DOOR_NOT_FOUND",
   "NO_HIT_POINTS",
   "HIT_POINTS_ABOVE_MAXIMUM",
   "INVALID_DICE_NOTATION",
@@ -742,6 +761,8 @@ export type TokenId = z.infer<typeof tokenIdSchema>;
 export type TableAudience = z.infer<typeof tableAudienceSchema>;
 export type GridPosition = z.infer<typeof gridPositionSchema>;
 export type WallOrientation = z.infer<typeof wallOrientationSchema>;
+export type WallEdge = z.infer<typeof wallEdgeSchema>;
+export type Door = z.infer<typeof doorSchema>;
 export type Wall = z.infer<typeof wallSchema>;
 export type TableMap = z.infer<typeof tableMapSchema>;
 export type TokenKind = z.infer<typeof tokenKindSchema>;
@@ -793,6 +814,7 @@ export type JoinTableMessage = z.infer<typeof joinTableMessageSchema>;
 export type MoveTokenMessage = z.infer<typeof moveTokenMessageSchema>;
 export type SetFogMessage = z.infer<typeof setFogMessageSchema>;
 export type SetWallsMessage = z.infer<typeof setWallsMessageSchema>;
+export type SetDoorMessage = z.infer<typeof setDoorMessageSchema>;
 export type SetTokenVisibilityMessage = z.infer<typeof setTokenVisibilityMessageSchema>;
 export type SetHitPointsMessage = z.infer<typeof setHitPointsMessageSchema>;
 export type RollMessage = z.infer<typeof rollMessageSchema>;

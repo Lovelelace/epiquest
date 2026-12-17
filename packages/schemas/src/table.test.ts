@@ -3,6 +3,7 @@ import {
   joinTableMessageSchema,
   playerTableViewSchema,
   rollMessageSchema,
+  setDoorMessageSchema,
   setFogMessageSchema,
   setWallsMessageSchema,
   tableAckSchema,
@@ -108,6 +109,14 @@ describe("tableStateSchema", () => {
       map: { ...state.map, walls: [{ orientation: "vertical", column: 1, row: 1, height: 3 }] },
     });
     expect(result.success).toBe(false);
+  });
+
+  it("accepts a wall with a door and rejects a door without its state", () => {
+    const door = { orientation: "vertical", column: 1, row: 1, door: { isOpen: false } };
+    const withDoor = { ...state, map: { ...state.map, walls: [door] } };
+    expect(tableStateSchema.parse(withDoor).map.walls).toEqual([door]);
+    const unknown = { ...state, map: { ...state.map, walls: [{ ...door, door: {} }] } };
+    expect(tableStateSchema.safeParse(unknown).success).toBe(false);
   });
 
   it("rejects a cell outside the grid bounds", () => {
@@ -226,6 +235,17 @@ describe("client → server messages", () => {
       isPresent: true,
     });
     expect(result.success).toBe(false);
+  });
+
+  it("accepts opening a door and rejects an edge that carries a door", () => {
+    const message = {
+      campaignId: CAMPAIGN_ID,
+      edge: { orientation: "horizontal", column: 2, row: 3 },
+      isOpen: true,
+    };
+    expect(setDoorMessageSchema.parse(message)).toEqual(message);
+    const withDoor = { ...message, edge: { ...message.edge, door: { isOpen: true } } };
+    expect(setDoorMessageSchema.safeParse(withDoor).success).toBe(false);
   });
 
   it("rejects a roll that sends a client-computed result", () => {
