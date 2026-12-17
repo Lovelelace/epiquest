@@ -12,9 +12,17 @@ export function createNewTableState(campaignId: CampaignId): TableState {
   return {
     campaignId,
     revision: 0,
-    map: { name: "New map", columns: NEW_TABLE_COLUMNS, rows: NEW_TABLE_ROWS, walls: [] },
+    map: {
+      name: "New map",
+      columns: NEW_TABLE_COLUMNS,
+      rows: NEW_TABLE_ROWS,
+      walls: [],
+      sourceMapId: null,
+      backgroundImageId: null,
+    },
     tokens: [],
     revealedCells: [],
+    fogMode: "manual",
     rolls: [],
     combat: null,
     chat: [],
