@@ -10,6 +10,7 @@ permissions are computed and checked here (rules SEC-01 to SEC-03).
 src/
 ├── features/          one folder per feature (see features/README.md)
 │   ├── auth/          accounts, cookie sessions and attempt limiting (/auth/...)
+│   ├── campaigns/     games, settings, members and invitations (/campaigns/..., /invitations/...)
 │   ├── dice/          free dice rolls, made by the server, and their history (/dice/rolls)
 │   ├── srd/           browsing the SRD data (GET /srd/...)
 │   └── table/         GM / player synchronization: Socket.IO rooms, projection for players
@@ -17,6 +18,7 @@ src/
 │   ├── config/        reading and validating environment variables
 │   ├── database/      Drizzle connection (DATABASE token), provided by @epiquest/db
 │   ├── health/        GET /health
+│   ├── rate-limit/    attempt limiter and 429 TOO_MANY_ATTEMPTS with Retry-After
 │   └── realtime/      Socket.IO adapter (CORS) and ping/pong test gateway
 ├── app.module.ts      root module: imports the shared modules and the feature modules
 └── main.ts            startup
@@ -61,6 +63,65 @@ The session lives in the `epiquest_session` cookie (`HttpOnly`, `Secure`, `SameS
 (`401`, same response for an unknown address), `UNAUTHENTICATED` (`401`), `EMAIL_TAKEN`
 (`409`), `TOO_MANY_ATTEMPTS` (`429`, with `Retry-After`) beyond 10 sign-ins per email address or
 30 per IP in 15 minutes, or 5 sign-ups per IP in one hour.
+
+### Games and members
+
+Contracts: `createCampaignRequestSchema`, `updateCampaignRequestSchema`,
+`transferGmRequestSchema`, `banMemberRequestSchema`, `campaignSchema` and `campaignSummarySchema`
+in `@epiquest/schemas`. Every route needs a session (`401 UNAUTHENTICATED` otherwise).
+
+| Route                                   | Purpose                                                                                         |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `POST /campaigns`                       | Creates a game `{ name, description?, maxPlayers?, playersMoveTokens? }`; its creator is the GM |
+| `GET /campaigns`                        | The user's games, newest first: role, GM name, player count                                     |
+| `GET /campaigns/:id`                    | The game, its settings, members and invite code; blocked players for the GM only                |
+| `PATCH /campaigns/:id`                  | Changes settings (GM only, at least one)                                                        |
+| `DELETE /campaigns/:id`                 | Deletes the game and its memberships (GM only, `204`)                                           |
+| `DELETE /campaigns/:id/members/:userId` | Removes a player (GM), or leaves the game (a player with their own identifier)                  |
+| `POST /campaigns/:id/transfer-gm`       | Hands the GM role to a player `{ userId }`; the former GM becomes a player                      |
+| `POST /campaigns/:id/invite-code`       | Draws a new invite code (GM only): the old one stops working; closed invitations reopen         |
+| `DELETE /campaigns/:id/invite-code`     | Closes invitations (GM only): `inviteCode` becomes `null`                                       |
+| `POST /campaigns/:id/bans`              | Removes a player and blocks them `{ userId }` (GM only)                                         |
+| `DELETE /campaigns/:id/bans/:userId`    | Unblocks a player (GM only, `204`)                                                              |
+
+A game has 1 to 8 players (5 by default), the GM not counted, and always exactly one GM: a
+partial unique index refuses a second one. Members are shown by display name, never by email
+address. Errors: `CAMPAIGN_NOT_FOUND` (`404`, also for a game the user is not a member of, so as
+not to reveal which games exist), `GM_ONLY` (`403`), `MEMBER_NOT_FOUND` (`404`),
+`GM_CANNOT_LEAVE` (`409`: hand over the role or delete the game), `MAX_PLAYERS_TOO_LOW`
+(`409`, with `details.playerCount`) and `BAN_NOT_FOUND` (`404`). `playersMoveTokens` is stored
+but not applied yet: tokens do not belong to players until characters are attached to games.
+
+### Invitations
+
+Every member sees the game's invite code and may share it, as a code (`K7QM-2XTA`) or a link to
+the web app's `/join/K7QM2XTA`; only the GM draws a new one or closes invitations. Codes have 8
+characters drawn securely from 31 letters and digits (no I, L, O, 0 or 1); the API accepts them
+in any case, with or without the dash or spaces (`normalizeInviteCode`, `formatInviteCode`).
+Contract: `invitationPreviewSchema`.
+
+| Route                          | Purpose                                                                                           |
+| ------------------------------ | ------------------------------------------------------------------------------------------------- |
+| `GET /invitations/:code`       | What the invitation shows: game name, GM name, players and limit, and `status`. No session needed |
+| `POST /invitations/:code/join` | Joins the game as a player (session needed) and returns the game (`200`)                          |
+
+`status` is `open` or `full`, and for a signed-in account also `member` (already in the game:
+`campaignId` is then given, to open the lobby) or `banned` (removed and blocked by the GM).
+Joining as a member returns the game without error. A player removed with
+`DELETE /campaigns/:id/members/:userId` may come back with the code; a blocked one may not until
+the GM unblocks them. Errors: `INVITE_NOT_FOUND` (`404`, the same for a code that never existed,
+was replaced or whose invitations are closed), `CAMPAIGN_FULL` (`409`, the game's row is locked
+while joining so two players cannot take the last seat), `BANNED_FROM_CAMPAIGN` (`403`), and
+`TOO_MANY_ATTEMPTS` (`429`, with `Retry-After`) after 10 wrong codes per IP address or 5 per
+account in 15 minutes. Only wrong codes count.
+
+The lobby updates live on the Socket.IO namespace `/lobby` (`LOBBY_EVENTS` in
+`@epiquest/schemas`). The session cookie sent with the handshake identifies the connection. A
+member emits `lobby:watch { campaignId }` (acknowledged `{ ok: true }`, or `UNAUTHENTICATED` /
+`CAMPAIGN_NOT_FOUND`); the server then sends `lobby:changed { campaignId }` after every change to
+the game's settings, members or invitations, and the client reads the game again over HTTP.
+Nothing else travels on the socket. A member who is removed gets that last notice and is then
+dropped from the room.
 
 ### Browsing the SRD
 
@@ -132,8 +193,8 @@ Probabilities have no route: the web and mobile apps compute them themselves wit
 
 ## Real-time table
 
-Each Socket.IO connection identifies itself in the handshake (`auth: { userId }`), then joins the
-room for its campaign and audience with `table:join`: `campaign:<id>:gm` or
+Each Socket.IO connection is identified by the session cookie sent with the handshake (ADR 0005),
+then joins the room for its campaign and audience with `table:join`: `campaign:<id>:gm` or
 `campaign:<id>:players`. The GM room receives the full state (`table:state`), the players' room
 the view projected by `projectForPlayers` (`table:player-view`), the only function that decides
 what players see (SEC-09). The contracts are in `@epiquest/schemas` (`src/table.ts`).
@@ -154,12 +215,16 @@ of an accepted roll carries the roll: `{ ok: true, roll }`.
 Players roll with `table:player-roll`: `{ campaignId, label, expression }`. The roll is always
 public and broadcast to everyone; it is refused to a connection that has not joined this
 campaign's table or whose user is no longer a member. Each roll carries its author
-(`author: { id, name }`), whose name comes from the campaign directory (`nameOf`).
+(`author: { id, name }`), whose name is the member's display name.
 
-Temporary, until the accounts and campaigns features, then maps and fog, exist:
+Who belongs to which game comes from the games feature: `CampaignDirectory` reads a game's members
+(`CampaignsService.tableMembersOf`) when a connection joins its table and whenever they change,
+so that every action still checks roles synchronously. When a game's members change, the gateway
+checks the connections of its rooms again: a removed player, or a former GM in the GM room, leaves
+the room and receives `table:access-lost { error }`; nothing more is sent to them. A `table:join`
+sent together with the handshake waits for the session to be read.
 
-- identity is not verified: the demo directory (`DemoCampaignMembership`) knows one campaign
-  `5e0c4a3b-2d1f-4e6a-9b8c-7d6e5f4a3b2c`, its GM `demo-gm` ("GM") and two players
-  `demo-player-1` and `demo-player-2` ("Player 1", "Player 2");
-- the table state is kept in memory (`InMemoryTableStateStore`) and starts again from the demo
-  map on every restart.
+The demo game stays open without an account: the demo directory (`DemoCampaignMembership`) knows
+the campaign `5e0c4a3b-2d1f-4e6a-9b8c-7d6e5f4a3b2c`, its GM `demo-gm` ("GM") and two players
+`demo-player-1` and `demo-player-2` ("Player 1", "Player 2"), sent by the client in
+`auth: { userId }`. These names are accepted at the demo table only.

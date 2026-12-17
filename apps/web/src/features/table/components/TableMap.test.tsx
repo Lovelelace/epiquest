@@ -19,6 +19,25 @@ describe("TableMap", () => {
     expect(screen.getByTestId("wall-v-1-0")).toBeDefined();
     expect(screen.queryByTestId("wall-h-1-0")).toBeNull();
   });
+
+  it("tells closed doors, open doors and plain walls apart", () => {
+    const walls = [
+      { orientation: "vertical", column: 1, row: 0 },
+      { orientation: "vertical", column: 2, row: 0, door: { isOpen: false } },
+      { orientation: "horizontal", column: 0, row: 1, door: { isOpen: true } },
+    ] as const;
+    render(
+      <TableMap
+        map={{ ...playerView.map, walls: [...walls] }}
+        revealedCells={playerView.revealedCells}
+        tokens={[]}
+        fog="opaque"
+      />,
+    );
+    expect(screen.getByTestId("wall-v-1-0").dataset.door).toBeUndefined();
+    expect(screen.getByTestId("wall-v-2-0").dataset.door).toBe("closed");
+    expect(screen.getByTestId("wall-h-0-1").dataset.door).toBe("open");
+  });
 });
 
 describe("nearestSide", () => {

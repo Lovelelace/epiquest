@@ -1,0 +1,5 @@
+export { GamesHome } from "./components/GamesHome";
+export { JoinInvitation } from "./components/JoinInvitation";
+export { Lobby } from "./components/Lobby";
+export { NewGamePage } from "./components/NewGameForm";
+export { gamesPaths } from "./paths";

@@ -26,7 +26,8 @@ const cellsInRow = (row: number, columns: readonly number[]): GridPosition[] =>
 /**
  * Demo walls: a low wall at the edge of the revealed area, which players see from the start, and
  * the ruins where the goblin boss hides (columns 9 to 11 and rows 6 to 8 counting from 1, entrance
- * to the west), in the fog and so absent from the player view until they are revealed.
+ * to the west, its door open), in the fog and so absent from the player view until they are
+ * revealed.
  */
 const DEMO_WALLS: Wall[] = [
   ...wallsAlong("east", cellsInColumn(4, [1, 2])),
@@ -34,6 +35,7 @@ const DEMO_WALLS: Wall[] = [
   ...wallsAlong("south", cellsInRow(7, [8, 9, 10])),
   ...wallsAlong("west", cellsInColumn(8, [5, 7])),
   ...wallsAlong("east", cellsInColumn(10, [5, 6, 7])),
+  { ...wallOnSide({ column: 8, row: 6 }, "west"), door: { isOpen: true } },
 ];
 
 /**

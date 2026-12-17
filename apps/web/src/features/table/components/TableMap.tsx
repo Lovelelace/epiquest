@@ -4,6 +4,7 @@ import type {
   TableMap as TableMapData,
   TablePing,
   TokenKind,
+  Wall,
 } from "@epiquest/schemas";
 import { useState, type DragEvent, type MouseEvent } from "react";
 import { tokenInitials } from "../labels";
@@ -47,9 +48,17 @@ export interface CellActivation {
 
 /**
  * A wall's line, straddling the cell edge. Dark with a light outline: it stays visible on a
- * revealed cell as well as on opaque fog (A11Y-12).
+ * revealed cell as well as on opaque fog (A11Y-12). A door is shorter and thicker: amber and
+ * filled when closed, hollow and dashed when open, so its shape tells it apart (A11Y-13).
  */
-const WALL_STYLE = "pointer-events-none absolute z-10 bg-stone-900 shadow-[0_0_0_1px_#fbbf24]";
+const EDGE_STYLE = "pointer-events-none absolute z-10";
+const WALL_STYLE = "bg-stone-900 shadow-[0_0_0_1px_#fbbf24]";
+const CLOSED_DOOR_STYLE = "border-2 border-stone-900 bg-amber-600";
+const OPEN_DOOR_STYLE = "border-2 border-dashed border-stone-900 bg-amber-100/70";
+const EDGE_PLACEMENT = {
+  vertical: { wall: "inset-y-0 -left-[3px] w-1.5", door: "inset-y-[20%] -left-[5px] w-2.5" },
+  horizontal: { wall: "inset-x-0 -top-[3px] h-1.5", door: "inset-x-[20%] -top-[5px] h-2.5" },
+} as const;
 
 /**
  * Grid map, purely visual. Its text equivalent is the token table and the wall list
@@ -104,7 +113,7 @@ export function TableMap({
     onTokenDrop(tokenId, cell);
   }
   const revealed = new Set(revealedCells.map(cellKey));
-  const walls = new Set(map.walls.map(wallKey));
+  const walls = new Map(map.walls.map((wall) => [wallKey(wall), wall]));
   const tokensByCell = new Map<string, MapToken[]>();
   for (const token of tokens) {
     const key = cellKey(token.position);
@@ -164,18 +173,8 @@ export function TableMap({
                 }
                 className={`relative flex aspect-square items-center justify-center border border-slate-300 ${fogClass(isRevealed, fog)} ${onCellActivate === undefined ? "" : "cursor-pointer"} ${dropTarget === key ? "outline-4 -outline-offset-4 outline-violet-600" : ""}`}
               >
-                {walls.has(wallKey({ orientation: "vertical", ...cell })) ? (
-                  <span
-                    data-testid={`wall-v-${key}`}
-                    className={`${WALL_STYLE} inset-y-0 -left-[3px] w-1.5`}
-                  />
-                ) : null}
-                {walls.has(wallKey({ orientation: "horizontal", ...cell })) ? (
-                  <span
-                    data-testid={`wall-h-${key}`}
-                    className={`${WALL_STYLE} inset-x-0 -top-[3px] h-1.5`}
-                  />
-                ) : null}
+                <WallMark wall={walls.get(wallKey({ orientation: "vertical", ...cell }))} />
+                <WallMark wall={walls.get(wallKey({ orientation: "horizontal", ...cell }))} />
                 {(tokensByCell.get(key) ?? []).map((token) => (
                   <span
                     key={token.id}
@@ -246,6 +245,24 @@ export function TableMap({
         the details.
       </figcaption>
     </figure>
+  );
+}
+
+/** The wall or door drawn on the left (vertical) or top (horizontal) edge of its cell. */
+function WallMark({ wall }: { wall: Wall | undefined }) {
+  if (wall === undefined) return null;
+  const placement = EDGE_PLACEMENT[wall.orientation];
+  const door = wall.door === undefined ? undefined : wall.door.isOpen ? "open" : "closed";
+  const style =
+    door === undefined
+      ? `${WALL_STYLE} ${placement.wall}`
+      : `${door === "open" ? OPEN_DOOR_STYLE : CLOSED_DOOR_STYLE} ${placement.door}`;
+  return (
+    <span
+      data-testid={`wall-${wall.orientation === "vertical" ? "v" : "h"}-${wall.column}-${wall.row}`}
+      data-door={door}
+      className={`${EDGE_STYLE} ${style}`}
+    />
   );
 }
 

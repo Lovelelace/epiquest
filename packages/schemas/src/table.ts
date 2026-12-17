@@ -369,8 +369,8 @@ export const playerTableViewSchema = z.strictObject({
 });
 
 /**
- * Identity sent when connecting to Socket.IO (handshake `auth`).
- * Temporary: will be replaced by the session from the accounts and campaigns feature.
+ * Demo user named when connecting to Socket.IO (handshake `auth`), accepted at the demo table only.
+ * Every other game identifies the connection by its session cookie.
  */
 export const tableHandshakeSchema = z.strictObject({
   userId: z.string().trim().min(1).max(64),
@@ -413,6 +413,7 @@ export const TABLE_EVENTS = {
   rollInitiative: "table:roll-initiative",
   gmState: "table:state",
   playerView: "table:player-view",
+  accessLost: "table:access-lost",
 } as const;
 
 /** Client → server: join a campaign room for an audience. */
@@ -759,6 +760,12 @@ export const tableErrorSchema = z.strictObject({
 });
 
 /**
+ * Server → client: the connection left the table's room because its user lost access (removed
+ * from the game, or no longer its GM for the GM view). Nothing more is sent to it.
+ */
+export const tableAccessLostSchema = z.strictObject({ error: tableErrorSchema });
+
+/**
  * Acknowledgment of each client → server message. For a roll, it carries the rolled result: the
  * roller receives it directly, without looking for it in the broadcast state.
  */
@@ -853,5 +860,6 @@ export type SetHitPointsMessage = z.infer<typeof setHitPointsMessageSchema>;
 export type RollMessage = z.infer<typeof rollMessageSchema>;
 export type PlayerRollMessage = z.infer<typeof playerRollMessageSchema>;
 export type TableErrorCode = z.infer<typeof tableErrorCodeSchema>;
+export type TableAccessLost = z.infer<typeof tableAccessLostSchema>;
 export type TableError = z.infer<typeof tableErrorSchema>;
 export type TableAck = z.infer<typeof tableAckSchema>;

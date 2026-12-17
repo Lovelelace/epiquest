@@ -175,7 +175,8 @@ export function GmTokenControls({ state, send }: { state: TableState; send: Send
 }
 
 /**
- * GM controls for the map, from the keyboard: fog and walls over a rectangular area (A11Y-05).
+ * GM controls for the map, from the keyboard: fog, walls and doors over a rectangular area
+ * (A11Y-05). Doors open and close from the wall list.
  * The tool rail offers the same with a click on the map.
  */
 export function GmMapControls({ state, send }: { state: TableState; send: SendAction }) {
@@ -196,7 +197,7 @@ export function GmMapControls({ state, send }: { state: TableState; send: SendAc
     );
   }
 
-  function onWalls(form: HTMLFormElement | null, isPresent: boolean): void {
+  function onWalls(form: HTMLFormElement | null, isPresent: boolean, isDoor = false): void {
     if (form === null || !form.reportValidity()) return;
     const data = new FormData(form);
     const side = data.get("side") as CellSide;
@@ -207,15 +208,17 @@ export function GmMapControls({ state, send }: { state: TableState; send: SendAc
     // Sides on the outer edge are ignored: the map border is already closed (ADR 0004).
     const walls = cells
       .map((cell) => wallOnSide(cell, side))
-      .filter((wall) => isInteriorWall(wall, state.map));
+      .filter((wall) => isInteriorWall(wall, state.map))
+      .map((wall) => (isDoor ? { ...wall, door: { isOpen: false } } : wall));
     if (walls.length === 0) {
       setFeedback("No walls to change: this side of the area is the outer edge of the map.");
       return;
     }
+    const noun = isDoor ? "closed door" : "wall";
     void run(
       TABLE_EVENTS.setWalls,
       { walls, isPresent },
-      `${walls.length} ${walls.length > 1 ? "walls" : "wall"} ${isPresent ? "placed" : "removed"}.`,
+      `${walls.length} ${noun}${walls.length > 1 ? "s" : ""} ${isPresent ? "placed" : "removed"}.`,
     );
   }
 
@@ -280,7 +283,7 @@ export function GmMapControls({ state, send }: { state: TableState; send: SendAc
         aria-labelledby={`${ids}-walls`}
       >
         <h3 id={`${ids}-walls`} className="font-medium">
-          Walls (on one side of each cell in an area, counted from 1)
+          Walls and doors (on one side of each cell in an area, counted from 1)
         </h3>
         <div className="flex flex-wrap items-end gap-2">
           {(
@@ -323,6 +326,13 @@ export function GmMapControls({ state, send }: { state: TableState; send: SendAc
             onClick={(event) => onWalls(event.currentTarget.form, false)}
           >
             Remove walls
+          </button>
+          <button
+            type="button"
+            className={BUTTON}
+            onClick={(event) => onWalls(event.currentTarget.form, true, true)}
+          >
+            Place closed doors
           </button>
         </div>
       </form>

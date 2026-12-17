@@ -20,7 +20,7 @@ import type { Request, Response } from "express";
 import { APP_CONFIG } from "../../shared/config/config.module.js";
 import type { AppConfig } from "../../shared/config/config.js";
 import { parseOrReject } from "../../shared/validation/parse-or-reject.js";
-import { TooManyAttemptsFilter } from "./too-many-attempts.filter.js";
+import { TooManyAttemptsFilter } from "../../shared/rate-limit/too-many-attempts.filter.js";
 import { AuthService, type OpenedSession } from "./auth.service.js";
 import { readCookie, SESSION_COOKIE, sessionCookieOptions } from "./session-cookie.js";
 
