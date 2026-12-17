@@ -1,6 +1,7 @@
 # Drawing walls and doors on the map
 
-For the game master, from a campaign's GM view (`/campaigns/<campaign>/gm`).
+For the game master, from a campaign's GM view (`/campaigns/<campaign>/gm`), during the game. To
+prepare a map in advance, with a picture, see [Drawing a map](draw-a-map.md).
 
 A wall is placed on the edge between two cells. It prevents tokens from crossing it. Players
 only see a wall if at least one of the two cells it separates is revealed: the layout of an area

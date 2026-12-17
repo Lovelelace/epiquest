@@ -1,7 +1,9 @@
 "use client";
 
+import { useMemo } from "react";
+import { mapLibrary, mapPaths } from "@/shared/lib/maps";
 import { useTableConnection } from "../use-table-connection";
-import { GmTable } from "./GmTable";
+import { GmTable, type TableMapLibrary } from "./GmTable";
 
 /** GM view connected to the server: the campaign's `gm` room. */
 export function GmTableScreen({
@@ -19,6 +21,14 @@ export function GmTableScreen({
     demoUserId,
     audience: "gm",
   });
+  const library = useMemo((): TableMapLibrary => {
+    const maps = mapLibrary(campaignId, demoUserId);
+    return {
+      list: maps.list,
+      imageUrl: maps.imageUrl,
+      href: mapPaths.library(campaignId, demoUserId),
+    };
+  }, [campaignId, demoUserId]);
   return (
     <GmTable
       state={snapshot}
@@ -27,6 +37,7 @@ export function GmTableScreen({
       playersViewHref={playersViewHref}
       send={send}
       pings={pings}
+      library={library}
     />
   );
 }

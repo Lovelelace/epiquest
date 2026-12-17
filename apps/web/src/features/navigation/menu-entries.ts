@@ -45,8 +45,7 @@ export const MENU_ENTRIES: readonly MenuEntry[] = [
     label: "Maps",
     href: "/maps",
     summary: "Draw a map with walls, doors and a background image, and manage the fog of war.",
-    isAvailable: false,
-    issue: 89,
+    isAvailable: true,
   },
   {
     label: "Combat",

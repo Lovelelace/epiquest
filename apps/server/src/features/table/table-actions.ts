@@ -15,6 +15,8 @@ import {
   type TableRoll,
   type TableState,
   type TableToken,
+  type FogMode,
+  type SavedMap,
   type Wall,
   type WallEdge,
 } from "@epiquest/schemas";
@@ -187,6 +189,39 @@ export function setWalls(
   const kept = state.map.walls.filter((wall) => !changed.has(wallKey(wall)));
   const next = isPresent ? [...kept, ...uniqueWalls(walls)] : kept;
   return { ok: true, state: nextRevision(state, { map: { ...state.map, walls: next } }) };
+}
+
+export function setFogMode(state: TableState, fogMode: FogMode): ActionResult {
+  return { ok: true, state: nextRevision(state, { fogMode }) };
+}
+
+/**
+ * Places a library map: the fog and the areas of effect start over, tokens that no longer fit
+ * leave the table (and the combat). The library map stays as it was (ADR 0007).
+ */
+export function loadMap(state: TableState, map: SavedMap): ActionResult {
+  let next = state;
+  for (const token of state.tokens) {
+    if (token.position.column < map.columns && token.position.row < map.rows) continue;
+    const removed = removeToken(next, token.id);
+    if (!removed.ok) return removed;
+    next = removed.state;
+  }
+  return {
+    ok: true,
+    state: nextRevision(next, {
+      map: {
+        name: map.name,
+        columns: map.columns,
+        rows: map.rows,
+        walls: map.walls.map((wall) => ({ ...wall })),
+        sourceMapId: map.id,
+        backgroundImageId: map.backgroundImageId,
+      },
+      revealedCells: [],
+      templates: [],
+    }),
+  };
 }
 
 /** Opens or closes the door already on an edge; a plain wall has no door to open. */

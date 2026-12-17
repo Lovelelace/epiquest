@@ -1,3 +1,5 @@
+"use client";
+
 import type { Wall } from "@epiquest/schemas";
 import { useId } from "react";
 import { describeWall, wallKind } from "../labels";

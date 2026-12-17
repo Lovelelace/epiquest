@@ -36,6 +36,7 @@ export function PlayerTable({
   announcements,
   send,
   pings = [],
+  backgroundUrl = null,
 }: {
   view: PlayerTableView | null;
   status: ConnectionStatus;
@@ -45,6 +46,8 @@ export function PlayerTable({
   send: SendAction;
   /** Pings of the last few seconds. */
   pings?: readonly TablePing[];
+  /** The map's picture, masked by the server outside the revealed cells. */
+  backgroundUrl?: string | null;
 }) {
   const tray = useDiceTray();
   const [ruler, setRuler] = useState<Ruler>(null);
@@ -73,6 +76,7 @@ export function PlayerTable({
           <div className="flex w-full flex-col gap-3">
             <TableMap
               map={view.map}
+              backgroundUrl={backgroundUrl}
               revealedCells={view.revealedCells}
               tokens={view.tokens.map((token) => ({
                 ...token,

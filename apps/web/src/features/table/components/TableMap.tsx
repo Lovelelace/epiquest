@@ -1,3 +1,5 @@
+"use client";
+
 import { wallKey, type CellSide } from "@epiquest/rules";
 import type {
   GridPosition,
@@ -76,6 +78,7 @@ export function TableMap({
   areas = [],
   pings = [],
   fitsViewport = false,
+  backgroundUrl = null,
   onCellActivate,
   onTokenDrop,
 }: {
@@ -94,6 +97,8 @@ export function TableMap({
   pings?: readonly TablePing[];
   /** In the table layout: the map grows to the height of the screen, keeping square cells. */
   fitsViewport?: boolean;
+  /** Image stretched over the whole grid; players get it already masked by the server. */
+  backgroundUrl?: string | null;
   /** Mouse shortcut (GM view). Always backed by a keyboard control (A11Y-05). */
   onCellActivate?: (cell: GridPosition, activation: CellActivation) => void;
   /**
@@ -137,8 +142,14 @@ export function TableMap({
     >
       <div aria-hidden="true" className={`relative w-full ${fitsViewport ? "" : "max-w-3xl"}`}>
         <div
-          className="grid w-full border border-slate-700"
-          style={{ gridTemplateColumns: `repeat(${map.columns}, minmax(0, 1fr))` }}
+          className="grid w-full border border-slate-700 bg-no-repeat"
+          data-testid="map-grid"
+          style={{
+            gridTemplateColumns: `repeat(${map.columns}, minmax(0, 1fr))`,
+            ...(backgroundUrl === null
+              ? {}
+              : { backgroundImage: `url("${backgroundUrl}")`, backgroundSize: "100% 100%" }),
+          }}
         >
           {cells.map((cell) => {
             const key = cellKey(cell);
@@ -171,7 +182,7 @@ export function TableMap({
                           isShift: event.shiftKey,
                         })
                 }
-                className={`relative flex aspect-square items-center justify-center border border-slate-300 ${fogClass(isRevealed, fog)} ${onCellActivate === undefined ? "" : "cursor-pointer"} ${dropTarget === key ? "outline-4 -outline-offset-4 outline-violet-600" : ""}`}
+                className={`relative flex aspect-square items-center justify-center border border-slate-300 ${fogClass(isRevealed, fog, backgroundUrl !== null)} ${onCellActivate === undefined ? "" : "cursor-pointer"} ${dropTarget === key ? "outline-4 -outline-offset-4 outline-violet-600" : ""}`}
               >
                 <WallMark wall={walls.get(wallKey({ orientation: "vertical", ...cell }))} />
                 <WallMark wall={walls.get(wallKey({ orientation: "horizontal", ...cell }))} />
@@ -286,11 +297,17 @@ function clickedSide(event: MouseEvent<HTMLDivElement>): CellSide {
   );
 }
 
-function fogClass(isRevealed: boolean, fog: "opaque" | "translucent"): string {
-  if (isRevealed) return "bg-emerald-50";
-  return fog === "opaque"
-    ? "bg-slate-800"
-    : "bg-slate-300 bg-[repeating-linear-gradient(45deg,transparent,transparent_4px,rgba(15,23,42,0.15)_4px,rgba(15,23,42,0.15)_8px)]";
+/** Over a background image, revealed cells let it show and the GM's fog only darkens it. */
+function fogClass(
+  isRevealed: boolean,
+  fog: "opaque" | "translucent",
+  hasBackground: boolean,
+): string {
+  if (isRevealed) return hasBackground ? "bg-transparent" : "bg-emerald-50";
+  if (fog === "opaque") return "bg-slate-800";
+  const hatching =
+    "bg-[repeating-linear-gradient(45deg,transparent,transparent_4px,rgba(15,23,42,0.15)_4px,rgba(15,23,42,0.15)_8px)]";
+  return `${hasBackground ? "bg-slate-900/40" : "bg-slate-300"} ${hatching}`;
 }
 
 function cellKey(position: GridPosition): string {
