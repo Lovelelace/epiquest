@@ -20,6 +20,24 @@ describe("TableMap", () => {
     expect(screen.queryByTestId("wall-h-1-0")).toBeNull();
   });
 
+  it("stretches the map's picture over the grid, and keeps unrevealed cells dark", () => {
+    render(
+      <TableMap
+        map={playerView.map}
+        revealedCells={[{ column: 0, row: 0 }]}
+        tokens={[]}
+        fog="opaque"
+        backgroundUrl="http://api.test/background.webp"
+      />,
+    );
+    const grid = screen.getByTestId("map-grid");
+    expect(grid.style.backgroundImage).toContain("http://api.test/background.webp");
+    expect(grid.style.backgroundSize).toBe("100% 100%");
+    const [revealed, hidden] = grid.children;
+    expect(revealed?.className).toContain("bg-transparent");
+    expect(hidden?.className).toContain("bg-tavern-night");
+  });
+
   it("tells closed doors, open doors and plain walls apart", () => {
     const walls = [
       { orientation: "vertical", column: 1, row: 0 },
