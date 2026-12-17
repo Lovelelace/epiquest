@@ -1,0 +1,47 @@
+# Creating and joining a game
+
+Everything starts from **Games** in the main menu. You need an account: without one, the page
+offers to sign in or create one, and the demo game stays open to everyone.
+
+## Creating a game
+
+"Create a game" asks for:
+
+- a **name** (80 characters at most) and an optional **description**;
+- the **maximum number of players**, from 1 to 8, the GM not counted;
+- whether **players move their own token**. The setting is saved now; it will apply once
+  characters are tied to the game.
+
+You become the game's GM and land in its **lobby**.
+
+## Inviting players
+
+The lobby's "Invite players" panel shows the game's code (`K7QM-2XTA`) and its link. "Copy the
+link" or "Copy the code", then send it to your players. Every member of the game sees the same
+panel and may pass the invitation on.
+
+As GM, you can also:
+
+- draw a **new code**: the old one stops working at once;
+- **close invitations**: nobody can join until you open them again with a new code.
+
+## Joining a game
+
+Open the link your GM sent, or type the code in "Join with a code" on the Games page (case,
+dash and spaces do not matter). The invitation shows the game, its GM and the free seats; "Join
+the game" adds you as a player and opens the lobby. Without an account, "Sign in to join" brings
+you back to the invitation once signed in.
+
+The invitation tells you when the game is full, or when the GM removed and blocked you. After
+too many wrong codes, wait the time shown before trying again.
+
+## In the lobby
+
+The lobby updates by itself when someone joins or leaves, or when the GM changes something.
+
+- **Everyone**: the players, the settings, the invitation, and the way to the table ("Open the
+  table" for the GM, "Join the table" for a player).
+- **GM**: change the settings; for each player, "Make GM" (you become a player), "Remove" (they
+  can come back with the code) or "Remove and block" (they cannot, until you unblock them in
+  "Blocked players"); "Delete the game". Each of these asks for confirmation first.
+- **Player**: "Leave the game". You can come back later with the code, unless the GM blocked you.

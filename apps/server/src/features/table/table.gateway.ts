@@ -36,13 +36,14 @@ import {
   type CampaignId,
   type PlayerTableView,
   type AttackOutcome,
+  type TableAccessLost,
   type TableAck,
   type TableAudience,
   type TableRoll,
   type TableRollVisibility,
   type TableState,
 } from "@epiquest/schemas";
-import { Inject, Logger } from "@nestjs/common";
+import { Inject, Logger, type OnModuleDestroy } from "@nestjs/common";
 import {
   ConnectedSocket,
   MessageBody,
@@ -50,10 +51,17 @@ import {
   WebSocketGateway,
   WebSocketServer,
   type OnGatewayConnection,
+  type OnGatewayInit,
 } from "@nestjs/websockets";
 import { randomUUID } from "node:crypto";
 import type { DefaultEventsMap, Server, Socket } from "socket.io";
-import { CAMPAIGN_MEMBERSHIP, type CampaignMembership } from "./campaign-membership.js";
+import {
+  CAMPAIGN_MEMBERSHIP,
+  DEMO_CAMPAIGN_ID,
+  isDemoUser,
+  type CampaignMembership,
+} from "./campaign-membership.js";
+import { TABLE_ACCOUNTS, type TableAccounts } from "./table-accounts.js";
 import { CHARACTER_SHEETS, hitPointChanges, type CharacterSheets } from "./character-sheets.js";
 import { resolveAttack } from "./table-attacks.js";
 import { resolveSave } from "./table-saves.js";
@@ -86,6 +94,11 @@ import { TABLE_STATE_STORE, type TableStateStore } from "./table-state.store.js"
 
 /** What the server remembers about a connection. None of this comes from the client unvalidated. */
 export interface TableSocketData {
+  /** Account of the session cookie sent with the handshake. */
+  accountId?: string;
+  /** Demo user named by the client (`auth.userId`): accepted at the demo table only. */
+  demoUserId?: string;
+  /** Who acts at the joined table: the account, or the demo user at the demo table. */
   userId?: string;
   table?: { campaignId: CampaignId; audience: TableAudience };
   /** Time of this connection's last ping, to keep pings from flooding the table. */
@@ -113,9 +126,14 @@ export type TableSocket = Socket<
  * view. A player can never enter the GM's room (SEC-07).
  */
 @WebSocketGateway()
-export class TableGateway implements OnGatewayConnection<TableSocket> {
+export class TableGateway
+  implements OnGatewayInit<Server>, OnGatewayConnection<TableSocket>, OnModuleDestroy
+{
   @WebSocketServer() readonly server!: Server; // provided by Nest after initialization
   private readonly logger = new Logger(TableGateway.name);
+  /** Each connection's session lookup: a message may arrive before it has finished. */
+  private readonly identified = new WeakMap<TableSocket, Promise<void>>();
+  private stopListening: (() => void) | undefined;
   /** Writes to character sheets, chained so that they apply in the order of the table. */
   private sheetWrites: Promise<void> = Promise.resolve();
 
@@ -125,11 +143,38 @@ export class TableGateway implements OnGatewayConnection<TableSocket> {
     @Inject(DICE_ROLLER) private readonly diceRoller: DiceRoller,
     @Inject(CHARACTER_SHEETS) private readonly sheets: CharacterSheets,
     @Inject(TABLE_SNAPSHOTS) private readonly snapshots: TableSnapshots,
+    @Inject(TABLE_ACCOUNTS) private readonly accounts: TableAccounts,
   ) {}
 
-  handleConnection(client: TableSocket): void {
+  afterInit(): void {
+    // Someone removed, or no longer GM, leaves the rooms they may no longer be in.
+    this.stopListening = this.accounts.onMembersChanged((campaignId) => {
+      void this.recheckAccess(campaignId);
+    });
+  }
+
+  onModuleDestroy(): void {
+    this.stopListening?.();
+  }
+
+  /**
+   * Identity: the account of the session cookie (ADR 0005). The demo users named by the client
+   * are kept apart, and only ever count at the demo table.
+   */
+  handleConnection(client: TableSocket): Promise<void> {
     const handshake = tableHandshakeSchema.safeParse(client.handshake.auth);
-    if (handshake.success) client.data.userId = handshake.data.userId;
+    if (handshake.success && isDemoUser(handshake.data.userId))
+      client.data.demoUserId = handshake.data.userId;
+    const lookup = this.accounts
+      .accountIdOf(client.handshake.headers.cookie)
+      .then((accountId) => {
+        if (accountId !== null) client.data.accountId = accountId;
+      })
+      .catch((error: unknown) => {
+        this.logger.warn(`Connection ${client.id}: session not read (${String(error)})`);
+      });
+    this.identified.set(client, lookup);
+    return lookup;
   }
 
   @SubscribeMessage(TABLE_EVENTS.join)
@@ -139,10 +184,12 @@ export class TableGateway implements OnGatewayConnection<TableSocket> {
   ): Promise<TableAck> {
     const message = joinTableMessageSchema.safeParse(body);
     if (!message.success) return tableError("INVALID_MESSAGE");
-    const { userId } = client.data;
+    await this.identified.get(client);
+    const { campaignId, audience } = message.data;
+    const userId = campaignId === DEMO_CAMPAIGN_ID ? client.data.demoUserId : client.data.accountId;
     if (userId === undefined) return tableError("UNAUTHENTICATED");
 
-    const { campaignId, audience } = message.data;
+    await this.membership.load(campaignId);
     const role = this.membership.roleOf(userId, campaignId);
     if (role === null) return tableError("NOT_A_MEMBER");
     // A campaign without a table yet (just created) gets an empty one at its first connection.
@@ -155,8 +202,18 @@ export class TableGateway implements OnGatewayConnection<TableSocket> {
     if (audience === "gm" && role !== "gm") return tableError("FORBIDDEN");
 
     await this.leaveCurrentTable(client);
-    await client.join(tableRoom(campaignId, audience));
+    const room = tableRoom(campaignId, audience);
     client.data.table = { campaignId, audience };
+    client.data.userId = userId;
+    await client.join(room);
+    // The members may have changed while joining (a player removed): check again once in the
+    // room, so that either this check or `recheckAccess` sees the socket with the latest members.
+    const roleNow = this.membership.roleOf(userId, campaignId);
+    if (roleNow === null || (audience === "gm" && roleNow !== "gm")) {
+      await client.leave(room);
+      delete client.data.table;
+      return tableError(roleNow === null ? "NOT_A_MEMBER" : "FORBIDDEN");
+    }
     this.logger.debug(`Connection ${client.id}: room ${tableRoom(campaignId, audience)}`);
 
     if (audience === "gm") client.emit(TABLE_EVENTS.gmState, state);
@@ -696,6 +753,37 @@ export class TableGateway implements OnGatewayConnection<TableSocket> {
     }
   }
 
+  /**
+   * After a change to the game's members, reads them again and takes out of the table's rooms
+   * whoever may no longer be there (removed player, former GM in the GM's room), telling them why.
+   */
+  private async recheckAccess(campaignId: CampaignId): Promise<void> {
+    try {
+      await this.membership.load(campaignId);
+      for (const audience of ["gm", "players"] as const) {
+        const room = tableRoom(campaignId, audience);
+        for (const socket of await this.server.in(room).fetchSockets()) {
+          const data = socket.data as TableSocketData;
+          const role =
+            data.userId === undefined ? null : this.membership.roleOf(data.userId, campaignId);
+          const lost =
+            role === null
+              ? "NOT_A_MEMBER"
+              : audience === "gm" && role !== "gm"
+                ? "FORBIDDEN"
+                : null;
+          if (lost === null) continue;
+          socket.leave(room);
+          delete data.table;
+          const notice: TableAccessLost = { error: accessError(lost) };
+          socket.emit(TABLE_EVENTS.accessLost, notice);
+        }
+      }
+    } catch (error) {
+      this.logger.warn(`Table ${campaignId}: could not check its members (${String(error)})`);
+    }
+  }
+
   private async leaveCurrentTable(client: TableSocket): Promise<void> {
     const current = client.data.table;
     if (current === undefined) return;
@@ -710,4 +798,11 @@ const PING_INTERVAL_MS = 500;
 /** What players see, without the revision that changes on every action. */
 function visibleContent(view: PlayerTableView): string {
   return JSON.stringify({ ...view, revision: 0 });
+}
+
+/** The error part of a refusal, for the `accessLost` notice. */
+function accessError(code: "NOT_A_MEMBER" | "FORBIDDEN"): TableAccessLost["error"] {
+  const refusal = tableError(code);
+  if (refusal.ok) throw new Error("A refusal cannot be a success");
+  return refusal.error;
 }

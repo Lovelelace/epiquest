@@ -37,3 +37,10 @@
 ## Structural decisions
 
 - **ARCH-17** — Any decision that is hard to undo (new major dependency, new service, stack change, shared data format) MUST be recorded in an ADR before being implemented.
+
+## Shared interface components (web)
+
+- **ARCH-18** — The web app's visual style (colors, fonts, spacing, radii, shadows) is defined once, as design tokens in `apps/web/src/app/globals.css` (Tailwind `@theme`). Pages and features MUST use these tokens and MUST NOT hard-code a color or a font.
+- **ARCH-19** — Common interface elements (button, link styled as a button, card, badge, text field, select, checkbox, dialog, alert, page header) live in `apps/web/src/shared/components/`, which exports them from its `index.ts`. A page or feature that is created or restyled MUST use these components instead of rebuilding the element with its own classes; a missing variant is added to the shared component, not copied into the page.
+- **ARCH-20** — Each shared component meets the accessibility rules (07-accessibility.md) on its own: visible focus, contrast, labels, keyboard use. It has a test, and a page that uses it does not need to test those points again.
+- **ARCH-21** — The graphic redesign is progressive: a page moves to the shared components and tokens when it is created or changed. Pages not migrated yet keep their current style until then.

@@ -1,5 +1,5 @@
 import type { RollDie } from "@epiquest/rules";
-import { Module, type DynamicModule } from "@nestjs/common";
+import { Logger, Module, type DynamicModule, type Provider } from "@nestjs/common";
 import { CharactersModule } from "../characters/characters.module.js";
 import { CharacterLifeService } from "../characters/character-life.service.js";
 import { CharactersService } from "../characters/characters.service.js";
@@ -8,7 +8,17 @@ import {
   CharactersServiceSheets,
   type CharacterSheets,
 } from "./character-sheets.js";
-import { CAMPAIGN_MEMBERSHIP, DemoCampaignMembership } from "./campaign-membership.js";
+import {
+  CAMPAIGN_MEMBERSHIP,
+  CampaignDirectory,
+  DemoCampaignMembership,
+} from "./campaign-membership.js";
+import { AuthModule } from "../auth/auth.module.js";
+import { AuthService } from "../auth/auth.service.js";
+import { CampaignEvents } from "../campaigns/campaign-events.js";
+import { CampaignsModule } from "../campaigns/campaigns.module.js";
+import { CampaignsService } from "../campaigns/campaigns.service.js";
+import { accountsFrom, NoAccounts, TABLE_ACCOUNTS } from "./table-accounts.js";
 import { createDemoTableState } from "./demo-table.js";
 import { RandomModule, ROLL_DIE } from "../../shared/random/random.module.js";
 import { DICE_ROLLER, EngineDiceRoller } from "./dice-roller.js";
@@ -20,6 +30,7 @@ import {
   DrizzleTableSnapshots,
   InMemoryTableSnapshots,
   TABLE_SNAPSHOTS,
+  type TableSnapshots,
 } from "./table-snapshots.js";
 import {
   DEFAULT_TABLE_STATES,
@@ -29,16 +40,31 @@ import {
   type TableStateStore,
 } from "./table-state.store.js";
 
+const logger = new Logger("TableModule");
+
+/** A deleted game's table and save points are deleted with it, in memory and in the database. */
+const forgetDeletedTables: Provider = {
+  provide: Symbol("FORGET_DELETED_TABLES"),
+  inject: [TABLE_STATE_STORE, TABLE_SNAPSHOTS, CampaignEvents],
+  useFactory: (store: TableStateStore, snapshots: TableSnapshots, events: CampaignEvents) =>
+    events.onDeleted((campaignId) => {
+      Promise.all([store.forget(campaignId), snapshots.removeAll(campaignId)]).catch(
+        (error: unknown) =>
+          logger.warn(`Could not delete the table of game ${campaignId}: ${String(error)}`),
+      );
+    }),
+};
+
 /**
  * GM / player synchronization. Rolls go through the dice engine; character tokens read their
- * sheet through the characters feature; tables are saved in the database. Accounts and maps do not exist
- * yet: their interfaces are provided by demo implementations (ARCH-16).
+ * sheet through the characters feature; tables are saved in the database. The session cookie says
+ * who connects and the games feature who belongs to which game; the demo campaign keeps its demo
+ * users. Maps do not exist yet (ARCH-16).
  */
 @Module({
   imports: [RandomModule],
   providers: [
     TableGateway,
-    { provide: CAMPAIGN_MEMBERSHIP, useClass: DemoCampaignMembership },
     {
       provide: DICE_ROLLER,
       inject: [ROLL_DIE],
@@ -51,8 +77,18 @@ export class TableModule {
   static withCharacters(): DynamicModule {
     return {
       module: TableModule,
-      imports: [CharactersModule],
+      imports: [CharactersModule, AuthModule, CampaignsModule],
       providers: [
+        {
+          provide: CAMPAIGN_MEMBERSHIP,
+          inject: [CampaignsService],
+          useFactory: (campaigns: CampaignsService) => new CampaignDirectory(campaigns),
+        },
+        {
+          provide: TABLE_ACCOUNTS,
+          inject: [AuthService, CampaignEvents],
+          useFactory: (auth: AuthService, events: CampaignEvents) => accountsFrom(auth, events),
+        },
         // Tables saved in the database (DatabaseModule is global).
         {
           provide: TABLE_STATE_REPOSITORY,
@@ -62,6 +98,7 @@ export class TableModule {
         },
         { provide: DEFAULT_TABLE_STATES, useFactory: () => [createDemoTableState()] },
         { provide: TABLE_STATE_STORE, useClass: PersistentTableStateStore },
+        forgetDeletedTables,
         {
           provide: TABLE_SNAPSHOTS,
           inject: [DATABASE],
@@ -77,16 +114,37 @@ export class TableModule {
     };
   }
 
-  /** A table whose character sheets come from elsewhere, such as a test's stand-in. */
+  /**
+   * A table whose character sheets come from elsewhere, such as a test's stand-in. Only the demo
+   * campaign and its demo users, unless `withGames`: then accounts and games are the real ones
+   * (the caller provides their databases).
+   */
   static withSheets(
     sheets: CharacterSheets,
     store: TableStateStore = new InMemoryTableStateStore([createDemoTableState()]),
+    { withGames = false }: { withGames?: boolean } = {},
   ): DynamicModule {
     return {
       module: TableModule,
+      imports: withGames ? [AuthModule, CampaignsModule] : [],
       providers: [
+        withGames
+          ? {
+              provide: CAMPAIGN_MEMBERSHIP,
+              inject: [CampaignsService],
+              useFactory: (campaigns: CampaignsService) => new CampaignDirectory(campaigns),
+            }
+          : { provide: CAMPAIGN_MEMBERSHIP, useClass: DemoCampaignMembership },
+        withGames
+          ? {
+              provide: TABLE_ACCOUNTS,
+              inject: [AuthService, CampaignEvents],
+              useFactory: (auth: AuthService, events: CampaignEvents) => accountsFrom(auth, events),
+            }
+          : { provide: TABLE_ACCOUNTS, useValue: NoAccounts },
         { provide: CHARACTER_SHEETS, useValue: sheets },
         { provide: TABLE_STATE_STORE, useValue: store },
+        ...(withGames ? [forgetDeletedTables] : []),
         { provide: TABLE_SNAPSHOTS, useValue: new InMemoryTableSnapshots() },
       ],
     };

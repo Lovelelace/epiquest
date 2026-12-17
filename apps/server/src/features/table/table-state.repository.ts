@@ -1,6 +1,6 @@
 import { schema, type SrdDatabase } from "@epiquest/db";
 import type { TableState } from "@epiquest/schemas";
-import { lt, sql } from "drizzle-orm";
+import { eq, lt, sql } from "drizzle-orm";
 
 /** Where the tables are kept between two runs of the server. */
 export interface TableStateRepository {
@@ -8,6 +8,8 @@ export interface TableStateRepository {
   loadAll(): Promise<unknown[]>;
   /** Stores a state, unless a newer revision of this table is already there. */
   upsert(state: TableState): Promise<void>;
+  /** Deletes a campaign's table (the game was deleted). */
+  delete(campaignId: string): Promise<void>;
 }
 
 export const TABLE_STATE_REPOSITORY = Symbol("TABLE_STATE_REPOSITORY");
@@ -37,5 +39,9 @@ export class DrizzleTableStateRepository implements TableStateRepository {
         // A late write never replaces a newer state.
         setWhere: lt(tableStates.revision, sql`excluded.revision`),
       });
+  }
+
+  async delete(campaignId: string): Promise<void> {
+    await this.db.delete(tableStates).where(eq(tableStates.campaignId, campaignId));
   }
 }

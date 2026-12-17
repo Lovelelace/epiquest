@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 import { AuthModule } from "./features/auth/auth.module.js";
+import { CampaignsModule } from "./features/campaigns/campaigns.module.js";
 import { CharactersModule } from "./features/characters/characters.module.js";
 import { DiceModule } from "./features/dice/dice.module.js";
 import { SrdModule } from "./features/srd/srd.module.js";
@@ -19,6 +20,7 @@ import { RealtimeModule } from "./shared/realtime/realtime.module.js";
     RandomModule,
     // Feature modules: one per folder in src/features/
     AuthModule,
+    CampaignsModule,
     SrdModule,
     CharactersModule,
     TableModule.withCharacters(),

@@ -13,13 +13,14 @@ import { ApiError } from "@/shared/lib/http";
 import { useAccount } from "../AccountProvider";
 import { register } from "../api";
 import { fieldErrors, type FieldErrors } from "../form-errors";
+import { nextQuery } from "../next-path";
 import { FormAlert } from "./FormAlert";
 import { TextField } from "./TextField";
 
 type Field = "email" | "displayName" | "password";
 
 /** Sign-up form: the new account is signed in right away. */
-export function SignUpForm(): React.JSX.Element {
+export function SignUpForm({ next = "/" }: { next?: string } = {}): React.JSX.Element {
   const router = useRouter();
   const { signedIn } = useAccount();
   const [email, setEmail] = useState("");
@@ -48,7 +49,7 @@ export function SignUpForm(): React.JSX.Element {
     setIsSubmitting(true);
     try {
       signedIn(await register(parsed.data));
-      router.push("/");
+      router.push(next);
     } catch (error) {
       if (error instanceof ApiError && error.code === "EMAIL_TAKEN") {
         setErrors({ email: error.message });
@@ -120,7 +121,7 @@ export function SignUpForm(): React.JSX.Element {
       </button>
       <p>
         Already have an account?{" "}
-        <Link href="/sign-in" className="text-blue-800 underline">
+        <Link href={`/sign-in${nextQuery(next)}`} className="text-blue-800 underline">
           Sign in
         </Link>
       </p>
