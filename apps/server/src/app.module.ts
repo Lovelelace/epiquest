@@ -3,6 +3,7 @@ import { AuthModule } from "./features/auth/auth.module.js";
 import { CampaignsModule } from "./features/campaigns/campaigns.module.js";
 import { CharactersModule } from "./features/characters/characters.module.js";
 import { DiceModule } from "./features/dice/dice.module.js";
+import { MapsModule } from "./features/maps/maps.module.js";
 import { SrdModule } from "./features/srd/srd.module.js";
 import { TableModule } from "./features/table/table.module.js";
 import { ConfigModule } from "./shared/config/config.module.js";
@@ -23,6 +24,7 @@ import { RealtimeModule } from "./shared/realtime/realtime.module.js";
     CampaignsModule,
     SrdModule,
     CharactersModule,
+    MapsModule,
     TableModule.withCharacters(),
     DiceModule,
   ],

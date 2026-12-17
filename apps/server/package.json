@@ -12,7 +12,8 @@
     "test": "vitest run",
     "test:watch": "vitest watch",
     "measure:sync": "vitest run --config vitest.measure.config.ts sync-latency",
-    "measure:line-of-sight": "vitest run --config vitest.measure.config.ts line-of-sight"
+    "measure:line-of-sight": "vitest run --config vitest.measure.config.ts line-of-sight",
+    "measure:map-images": "vitest run --config vitest.measure.config.ts map-image"
   },
   "dependencies": {
     "@epiquest/db": "workspace:*",
@@ -28,6 +29,7 @@
     "pdfkit": "^0.17.2",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
+    "sharp": "^0.35.5",
     "socket.io": "^4.8.4",
     "zod": "^4.6.7"
   },
