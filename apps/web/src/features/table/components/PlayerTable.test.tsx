@@ -30,6 +30,21 @@ describe("PlayerTable", () => {
     expect(screen.getByText("Wall between columns 1 and 2, row 1")).toBeDefined();
   });
 
+  it("tells players whether a door is open, without letting them open it", () => {
+    const door = { orientation: "vertical", column: 2, row: 0, door: { isOpen: false } } as const;
+    render(
+      <PlayerTable
+        view={{ ...playerView, map: { ...playerView.map, walls: [door] } }}
+        status="connected"
+        refusal={null}
+        announcements={[]}
+        send={vi.fn()}
+      />,
+    );
+    expect(screen.getByText("Closed door between columns 2 and 3, row 1")).toBeDefined();
+    expect(screen.queryByRole("button", { name: /the door/ })).toBeNull();
+  });
+
   it("offers no control that changes the game besides the chat, pings and the dice roller", () => {
     renderView();
     fireEvent.click(screen.getByRole("button", { name: "Open the dice tray" }));

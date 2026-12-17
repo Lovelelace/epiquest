@@ -1,3 +1,4 @@
+import { wallKey } from "@epiquest/rules";
 import { playerTableViewSchema, tableStateSchema, type TableState } from "@epiquest/schemas";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -44,6 +45,17 @@ describe("projectForPlayers", () => {
     const sent = projectForPlayers(state).map.walls;
     expect(sent).not.toContainEqual({ orientation: "vertical", column: 7, row: 6 });
     expect(sent).not.toContainEqual({ orientation: "horizontal", column: 8, row: 5 });
+  });
+
+  it("sends a seen door and whether it is open, but not a door in the fog", () => {
+    const seen = { orientation: "vertical", column: 3, row: 0, door: { isOpen: true } } as const;
+    const hidden = { orientation: "vertical", column: 7, row: 6, door: { isOpen: false } } as const;
+    const walls = state.map.walls.map((wall) =>
+      wallKey(wall) === wallKey(seen) ? seen : wallKey(wall) === wallKey(hidden) ? hidden : wall,
+    );
+    const sent = projectForPlayers({ ...state, map: { ...state.map, walls } }).map.walls;
+    expect(sent).toContainEqual(seen);
+    expect(sent.filter((wall) => wall.door !== undefined)).toEqual([seen]);
   });
 
   it("sends no GM notes", () => {
