@@ -1,7 +1,13 @@
 "use client";
 
 import { CELL_SIDES, isInteriorWall, wallOnSide, type CellSide } from "@epiquest/rules";
-import { TABLE_EVENTS, type GridPosition, type TableAck, type TableState } from "@epiquest/schemas";
+import {
+  TABLE_EVENTS,
+  type FogMode,
+  type GridPosition,
+  type TableAck,
+  type TableState,
+} from "@epiquest/schemas";
 import { useId, useState, type FormEvent, type KeyboardEvent } from "react";
 import { CELL_SIDE_LABELS, describePosition } from "../labels";
 import { ConditionToggles } from "./ConditionToggles";
@@ -228,6 +234,26 @@ export function GmMapControls({ state, send }: { state: TableState; send: SendAc
         Map controls
       </h2>
       <Feedback text={feedback} />
+      <fieldset className="space-y-1">
+        <legend className="font-medium">Fog mode</legend>
+        {FOG_MODES.map((mode) => (
+          <label key={mode.value} className="flex items-start gap-2">
+            <input
+              type="radio"
+              name={`${ids}-fog-mode`}
+              value={mode.value}
+              checked={state.fogMode === mode.value}
+              onChange={() =>
+                void run(TABLE_EVENTS.setFogMode, { mode: mode.value }, mode.announcement)
+              }
+              className="mt-1"
+            />
+            <span>
+              <span className="font-medium">{mode.label}</span>: {mode.description}
+            </span>
+          </label>
+        ))}
+      </fieldset>
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -339,6 +365,22 @@ export function GmMapControls({ state, send }: { state: TableState; send: SendAc
     </section>
   );
 }
+
+const FOG_MODES: { value: FogMode; label: string; description: string; announcement: string }[] = [
+  {
+    value: "manual",
+    label: "By hand",
+    description: "you reveal and cover cells yourself.",
+    announcement: "Fog by hand: reveal cells yourself.",
+  },
+  {
+    value: "automatic",
+    label: "Automatic",
+    description:
+      "the cells the characters see are revealed as they move or a door opens, and stay revealed.",
+    announcement: "Automatic fog: what the characters see is revealed.",
+  },
+];
 
 /** Every cell of the rectangle between two corners, given in any order. */
 export function rectangle(first: GridPosition, second: GridPosition): GridPosition[] {

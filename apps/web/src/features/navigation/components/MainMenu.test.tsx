@@ -14,7 +14,7 @@ afterEach(() => {
 });
 
 describe("Main menu", () => {
-  it("lists the sections and flags the upcoming ones", () => {
+  it("lists the sections", () => {
     render(<MainMenu />);
     const menu = screen.getByRole("navigation", { name: "Main menu" });
     expect(within(menu).getByRole("link", { name: "Dice" }).getAttribute("href")).toBe("/dice");
@@ -24,7 +24,7 @@ describe("Main menu", () => {
     expect(within(menu).getByRole("link", { name: "Encounters" }).getAttribute("href")).toBe(
       "/encounters",
     );
-    expect(within(menu).getByRole("link", { name: /^Maps\s*\(soon\)$/ })).toBeDefined();
+    expect(within(menu).getByRole("link", { name: "Maps" }).getAttribute("href")).toBe("/maps");
   });
 
   it("gives access to sign-in and sign-up", () => {
