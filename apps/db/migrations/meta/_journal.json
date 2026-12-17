@@ -92,6 +92,13 @@
       "when": 1797433673552,
       "tag": "0012_campaigns",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797537298214,
+      "tag": "0013_maps",
+      "breakpoints": true
     }
   ]
 }
