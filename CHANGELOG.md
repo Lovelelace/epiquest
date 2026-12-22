@@ -96,6 +96,7 @@ All notable changes are recorded here. The format follows
 
 ### Changed
 
+- Ready-made clerics and wizards, on the web and in the mobile app, get all their 1st-level spells: only one was chosen, and the summary asked for the others.
 - The "strongest point buy" advice is computed about 200 times faster, with the same result: it was slow enough to be felt on a phone.
 - The game table moves to the "tavern" style (ARCH-21), for the GM and the players: dark wood panels, gold tabs and tools, parchment map with colors of its own in `globals.css` (cells, fog, token shapes, health bars, areas), and the shared buttons and fields everywhere (new `controlClasses` for compact fields, and a shared `Dialog`). The player's token list marks their own tokens "(yours)".
 - Table rolls (GM) made by the dice engine: the full notation (`2d20kh1 + 5`, `4d6kh3`, `2d6ro2`…), detail of each die in the roll log, precise message for an invalid expression. The `table:roll` message sends `expression` instead of `notation`.
