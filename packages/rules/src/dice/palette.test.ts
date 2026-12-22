@@ -1,4 +1,3 @@
-import type { DiceGroupRoll } from "@epiquest/schemas";
 import { describe, expect, it } from "vitest";
 import {
   EMPTY_POOL,
@@ -10,7 +9,8 @@ import {
   physicalResults,
   plannedGroups,
   type DicePool,
-} from "./palette";
+} from "./palette.js";
+import type { DiceGroupRoll } from "./evaluate.js";
 
 const pool = (dice: Partial<DicePool>): DicePool => ({ ...EMPTY_POOL, ...dice });
 

@@ -27,11 +27,12 @@ Prerequisites: Node 22, pnpm, and [Expo Go](https://expo.dev/go) on an Android p
 
 ```bash
 docker compose watch                      # API on port 3000, in a first terminal
-pnpm --filter @epiquest/mobile dev        # Metro, in a second one: scan the QR code with Expo Go
+pnpm --filter "@epiquest/mobile^..." build # in a second one: compiles the shared packages the app reads
+pnpm --filter @epiquest/mobile dev        # Metro: scan the QR code with Expo Go
 ```
 
 The app calls the API on the computer that serves it, whose address is in the QR code: there is
-nothing to configure. The home screen says whether the server answers and which address it tried.
+nothing to configure. Run the `build` line again when a shared package changes (`git pull`). The home screen says whether the server answers and which address it tried.
 
 | Problem                           | What to do                                                                                                              |
 | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
@@ -51,6 +52,18 @@ The mobile app does not run in Docker.
 | `pnpm --filter @epiquest/mobile dev`       | Metro development server           |
 | `pnpm --filter @epiquest/mobile test`      | Tests (jest-expo, Testing Library) |
 | `pnpm --filter @epiquest/mobile typecheck` | Type checking                      |
+
+## The 3D dice
+
+The tray is drawn with three.js in a native OpenGL view (`expo-gl`), not in a web view. The web
+computes the physics of each roll; a phone would take seconds for many dice. The app therefore
+replays real throws, recorded once with the same physics engine and settings, and turns each die
+beforehand so that it lands on the value rolled by the server.
+
+| Command                                      | Output, committed                                             |
+| -------------------------------------------- | ------------------------------------------------------------- |
+| `pnpm --filter @epiquest/mobile dice:record` | `src/features/dice/tray/throws.json`: the recorded throws     |
+| `pnpm --filter @epiquest/mobile dice:digits` | `src/features/dice/tray/digits.json`: the numbers of the dice |
 
 ## Building the APK
 
