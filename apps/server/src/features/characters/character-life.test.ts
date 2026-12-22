@@ -38,6 +38,22 @@ describe("Character life", () => {
     expect(long.body.state).toMatchObject({ currentHitPoints: 8, hitDiceRemaining: 1 });
   });
 
+  it("uses and gives back spell slots, within what the character has", async () => {
+    const id = await createWizard(testApp);
+    const cast = { type: "spell-slot", slot: 1, change: "spend" };
+    await act(id, cast).expect(200);
+    const spent = await act(id, cast).expect(200);
+    expect(spent.body.state.spellSlotsUsed).toEqual([2]);
+    const refused = await act(id, cast);
+    expect(refused.status).toBe(422);
+    expect(refused.body.code).toBe("NO_SPELL_SLOT_LEFT");
+    const back = await act(id, { ...cast, change: "recover" }).expect(200);
+    expect(back.body.state.spellSlotsUsed).toEqual([1]);
+    const { body: history } = await http().get(`/characters/${id}/history`);
+    expect(history[0].summary).toBe("Got back a level 1 spell slot.");
+    expect((await act(id, { type: "long-rest" })).body.state.spellSlotsUsed).toEqual([0]);
+  });
+
   it("recomputes carried weight when the inventory changes", async () => {
     const id = await createWizard(testApp);
     const before = await http().get(`/characters/${id}`);

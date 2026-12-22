@@ -3,6 +3,7 @@ import {
   addItem,
   applyDamage,
   changeMoney,
+  changeSpellSlot,
   equipItem,
   grantTemporaryHitPoints,
   heal,
@@ -110,6 +111,31 @@ describe("money", () => {
 
   it("refuses spending more than the purse holds", () => {
     expect(() => changeMoney(coins({ gp: 1 }), { gp: -2 })).toThrow(LifeRuleError);
+  });
+});
+
+describe("spell slots", () => {
+  const fresh = { spellSlotsUsed: [0], pactSlotsUsed: 0 };
+
+  it("spends a slot of its level, then gives it back", () => {
+    const available = { slots: [4, 2], pact: null };
+    const spent = changeSpellSlot(fresh, available, 2, "spend");
+    expect(spent.spellSlotsUsed).toEqual([0, 1]);
+    expect(changeSpellSlot(spent, available, 2, "recover").spellSlotsUsed).toEqual([0, 0]);
+  });
+
+  it("counts Pact Magic apart", () => {
+    const available = { slots: [], pact: { count: 1, slotLevel: 1 } };
+    const spent = changeSpellSlot(fresh, available, "pact", "spend");
+    expect(spent.pactSlotsUsed).toBe(1);
+    expect(() => changeSpellSlot(spent, available, "pact", "spend")).toThrow(LifeRuleError);
+  });
+
+  it("refuses a slot the character does not have, or has not spent", () => {
+    const available = { slots: [2], pact: null };
+    expect(() => changeSpellSlot(fresh, available, 3, "spend")).toThrow(LifeRuleError);
+    expect(() => changeSpellSlot(fresh, available, "pact", "spend")).toThrow(LifeRuleError);
+    expect(() => changeSpellSlot(fresh, available, 1, "recover")).toThrow(LifeRuleError);
   });
 });
 

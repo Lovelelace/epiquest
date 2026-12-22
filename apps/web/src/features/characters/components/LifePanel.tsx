@@ -1,24 +1,11 @@
 "use client";
 
+import { COIN_NAMES, ENCUMBRANCE_LABELS, spellSlotCounts } from "@epiquest/character-guide";
 import { COIN_VALUES_IN_COPPER, COINS, totalInCopper, type Coin } from "@epiquest/rules";
 import type { Character, CharacterAction, CharacterHistoryEntry } from "@epiquest/schemas";
 import { useEffect, useState, type FormEvent } from "react";
 import { ApiError } from "@/shared/lib/http";
 import { actOnCharacter, getHistory, searchItems, type SrdOption } from "../api";
-
-const COIN_NAMES: Record<Coin, string> = {
-  cp: "copper pieces (cp)",
-  sp: "silver pieces (sp)",
-  ep: "electrum pieces (ep)",
-  gp: "gold pieces (gp)",
-  pp: "platinum pieces (pp)",
-};
-const ENCUMBRANCE_LABELS = {
-  none: "not encumbered",
-  encumbered: "encumbered (speed −10 feet)",
-  "heavily-encumbered": "heavily encumbered (speed −20 feet)",
-  overloaded: "overloaded (speed 5 feet)",
-};
 
 interface LifePanelProps {
   character: Character;
@@ -61,6 +48,7 @@ export function LifePanel({ character, onChange }: LifePanelProps) {
     setStatus(items.length > 0 ? `${items.length} items found.` : "No items found.");
   }
 
+  const slots = spellSlotCounts(character);
   const goldTotal = totalInCopper(state.money) / COIN_VALUES_IN_COPPER.gp;
   return (
     <section aria-labelledby="life-title" className="grid gap-6">
@@ -148,6 +136,46 @@ export function LifePanel({ character, onChange }: LifePanelProps) {
           </button>
         </div>
       </fieldset>
+
+      {slots.length > 0 && (
+        <fieldset className="grid gap-2">
+          <legend className="text-lg font-semibold">Spell slots</legend>
+          <ul className="grid gap-2">
+            {slots.map(({ slot, label, total, left }) => (
+              <li key={slot} className="flex flex-wrap items-center gap-2">
+                <span>
+                  {label}: {left} of {total} left
+                </span>
+                <button
+                  type="button"
+                  aria-label={`Use a slot: ${label}`}
+                  disabled={left === 0}
+                  className="rounded border border-slate-500 px-3 py-1 disabled:opacity-50"
+                  onClick={() =>
+                    void act({ type: "spell-slot", slot, change: "spend" }, `${label}: slot used.`)
+                  }
+                >
+                  Use
+                </button>
+                <button
+                  type="button"
+                  aria-label={`Get a slot back: ${label}`}
+                  disabled={left === total}
+                  className="rounded border border-slate-500 px-3 py-1 disabled:opacity-50"
+                  onClick={() =>
+                    void act(
+                      { type: "spell-slot", slot, change: "recover" },
+                      `${label}: slot recovered.`,
+                    )
+                  }
+                >
+                  Get back
+                </button>
+              </li>
+            ))}
+          </ul>
+        </fieldset>
+      )}
 
       <section aria-labelledby="inventory-title" className="grid gap-2">
         <h3 id="inventory-title" className="text-lg font-semibold">

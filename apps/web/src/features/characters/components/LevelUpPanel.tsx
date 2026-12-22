@@ -1,36 +1,23 @@
 "use client";
 
-import {
-  ABILITIES,
-  type Ability,
-  abilityModifier,
-  classProgression,
-  MAX_SUPPORTED_LEVEL,
-  type Skill,
-} from "@epiquest/rules";
+import { ABILITIES, type Ability, MAX_SUPPORTED_LEVEL, type Skill } from "@epiquest/rules";
 import type { Character, LevelUpOptions } from "@epiquest/schemas";
 import { useEffect, useState, type FormEvent } from "react";
 import { ApiError } from "@/shared/lib/http";
-import { ABILITY_NAMES } from "@epiquest/character-guide";
+import {
+  ABILITY_NAMES,
+  type ImprovementMode,
+  improvementBonuses,
+  maxSpellsAfterLevelUp,
+  refusalDetails,
+} from "@epiquest/character-guide";
 import { getLevelUpOptions, levelUp } from "../api";
 import { SKILL_NAMES } from "../skill-names";
 import { CheckboxGroup } from "./CheckboxGroup";
 
-type ImprovementMode = "single" | "pair";
-
 interface LevelUpPanelProps {
   character: Character;
   onChange: (character: Character) => void;
-}
-
-/** Ability Score Improvement choice: +2 to one, or +1 to two different ones. */
-function improvementBonuses(mode: ImprovementMode, first: Ability, second: Ability) {
-  return mode === "single"
-    ? [{ ability: first, amount: 2 }]
-    : [
-        { ability: first, amount: 1 },
-        { ability: second, amount: 1 },
-      ];
 }
 
 /**
@@ -78,17 +65,7 @@ export function LevelUpPanel({ character, onChange }: LevelUpPanelProps) {
     ? improvementBonuses(mode, first, second)
     : [];
   const spellcasting = character.statistics.spellcasting;
-  // Prepared spells: the increased modifier grants extra spells; the server checks it again.
-  const preparedBonus =
-    spellcasting && classProgression(character.class.slug).spellcasting?.spells.kind === "prepared"
-      ? improvements
-          .filter((bonus) => bonus.ability === spellcasting.ability)
-          .reduce((total, bonus) => {
-            const score = character.statistics.abilityScores[bonus.ability];
-            return total + abilityModifier(score + bonus.amount) - abilityModifier(score);
-          }, 0)
-      : 0;
-  const maxSpells = (options?.maxSpells ?? 0) + preparedBonus;
+  const maxSpells = options ? maxSpellsAfterLevelUp(character, options, improvements) : 0;
   const knownCantrips = new Set(character.cantrips.map((spell) => spell.slug));
   const proficientSkills = Object.entries(character.statistics.skills)
     .filter(([, check]) => check.proficiency === "proficient")
@@ -109,16 +86,9 @@ export function LevelUpPanel({ character, onChange }: LevelUpPanelProps) {
       onChange(leveled);
       setStatus(`${leveled.name} reaches level ${leveled.level}.`);
     } catch (error) {
-      const details =
-        error instanceof ApiError && Array.isArray(error.details)
-          ? error.details
-              .map((detail) => (detail as { message?: string }).message)
-              .filter(Boolean)
-              .join(" ")
-          : "";
       setStatus(
         error instanceof ApiError
-          ? `${error.message} ${details}`.trim()
+          ? `${error.message} ${refusalDetails(error.details)}`.trim()
           : "Leveling up failed. Try again.",
       );
     }
