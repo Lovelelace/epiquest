@@ -1,9 +1,13 @@
 import {
+  type Character,
   characterDraftSchema,
   type CharacterDraft,
   type CharacterDraftUpdate,
   type CreationOptions,
+  characterSchema,
   creationOptionsSchema,
+  type CreationPreview,
+  creationPreviewSchema,
   srdDetailExtension,
   srdPageSchema,
   srdSummarySchemas,
@@ -64,4 +68,18 @@ export async function listOptions(entity: OriginEntity): Promise<SrdOption[]> {
 
 export function getOption(entity: OriginEntity, slug: string): Promise<SrdOptionDetail> {
   return apiRequest(srdSummarySchemas[entity].extend(srdDetailExtension), `/srd/${entity}/${slug}`);
+}
+
+export function getCharacter(id: string): Promise<Character> {
+  return apiRequest(characterSchema, `/characters/${id}`);
+}
+
+/** Remaining errors and statistics, before the character is created. */
+export function getCreationPreview(draftId: string): Promise<CreationPreview> {
+  return apiRequest(creationPreviewSchema, `/character-drafts/${draftId}/preview`);
+}
+
+/** Creates the character from the draft; refused (422) if a rule is not met. */
+export function createCharacter(draftId: string): Promise<Character> {
+  return apiRequest(characterSchema, `/character-drafts/${draftId}/character`, { method: "POST" });
 }

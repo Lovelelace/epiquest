@@ -110,7 +110,7 @@ function Wizard({ editor }: { editor: DraftEditor }): React.JSX.Element {
         <QuickStart editor={editor} />
       ) : null}
       <StepGuide key={`guide-${step.id}`} step={step.id} editor={editor} />
-      {STEP_FORMS[step.id](editor, setFormReason)}
+      {STEP_FORMS[step.id](editor, setFormReason, goTo)}
     </Screen>
   );
 }
