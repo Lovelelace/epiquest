@@ -6,6 +6,7 @@ import {
   clearedChoices,
   CREATION_STEPS,
   firstIncompleteStep,
+  reviewRows,
 } from "./index.js";
 import { draftWith, WIZARD_OPTIONS } from "./test-data.js";
 
@@ -64,19 +65,47 @@ describe("choices cleared by a change of origin", () => {
 });
 
 describe("ready-made character", () => {
-  it("saves the origin first, then every other step from what it allows", async () => {
+  it("saves the origin, then the scores, then every other step from what they allow", async () => {
     const updateDraft = vi.fn(async () => draftWith());
-    const getCreationOptions = vi.fn(async () => WIZARD_OPTIONS);
+    const { spellcasting } = WIZARD_OPTIONS;
+    // As the server does: without scores, a wizard prepares a single spell.
+    const getCreationOptions = vi
+      .fn(async () => WIZARD_OPTIONS)
+      .mockResolvedValueOnce({
+        ...WIZARD_OPTIONS,
+        spellcasting: spellcasting && { ...spellcasting, maxSpells: 1 },
+      });
     const mage = CHARACTER_PRESETS.find((preset) => preset.id === "mage")!;
     await applyPreset({ updateDraft, getCreationOptions }, "draft", mage);
-    expect(updateDraft).toHaveBeenCalledTimes(2);
+    expect(updateDraft).toHaveBeenCalledTimes(3);
     expect(updateDraft).toHaveBeenNthCalledWith(1, "draft", {
       choices: { ...origin, abilityMethod: "point-buy" },
     });
-    expect(updateDraft).toHaveBeenNthCalledWith(
-      2,
-      "draft",
-      expect.objectContaining({ step: "summary" }),
+    expect(updateDraft).toHaveBeenNthCalledWith(2, "draft", {
+      choices: { baseAbilityScores: expect.objectContaining({ int: 15 }) },
+    });
+    expect(updateDraft).toHaveBeenNthCalledWith(3, "draft", {
+      step: "summary",
+      choices: expect.objectContaining({ spells: [expect.any(String), expect.any(String)] }),
+    });
+  });
+});
+
+describe("summary of the choices", () => {
+  it("writes each choice with its name, and leaves the missing ones empty", () => {
+    const names = { wizard: "Wizard", "high-elf": "High Elf" };
+    const rows = Object.fromEntries(
+      reviewRows(draftWith({ ...complete, spells: [], cantrips: [] }), WIZARD_OPTIONS, names).map(
+        ({ step, value }) => [step, value],
+      ),
     );
+    expect(rows).toMatchObject({
+      species: "High Elf",
+      class: "Wizard",
+      background: "acolyte",
+      skills: "Arcana, History",
+      equipment: "1 × Quarterstaff",
+      spells: null,
+    });
   });
 });

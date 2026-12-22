@@ -9,7 +9,7 @@ import {
   type RollMode,
 } from "@epiquest/rules";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Body, Button, Card, SectionTitle } from "../../../shared/components";
+import { Body, Button, Card, SectionTitle, Stepper } from "../../../shared/components";
 import { colors, fonts, TOUCH_TARGET } from "../../../shared/theme";
 import { DieShape } from "./DieShape";
 
@@ -31,7 +31,7 @@ interface DicePaletteProps {
 
 /** Choice of dice to roll: one button per die, the bonus, and advantage for a single d20. */
 export function DicePalette(props: DicePaletteProps): React.JSX.Element {
-  const { pool, mode, disabled, onPoolChange, onModeChange } = props;
+  const { pool, bonus, mode, disabled, onPoolChange, onBonusChange, onModeChange } = props;
   const isFull = PALETTE_DICE.every((die) => !canAddDie(pool, die, mode));
   return (
     <Card>
@@ -76,48 +76,18 @@ export function DicePalette(props: DicePaletteProps): React.JSX.Element {
           onModeChange("normal");
         }}
       />
-      <Bonus {...props} />
+      <Stepper
+        label="Bonus"
+        name="the bonus"
+        value={bonus}
+        text={bonus > 0 ? `+${bonus}` : String(bonus).replace("-", "−")}
+        min={-MAX_BONUS}
+        max={MAX_BONUS}
+        isDisabled={disabled}
+        onChange={onBonusChange}
+      />
       <Mode {...props} />
     </Card>
-  );
-}
-
-function Bonus({ bonus, disabled, onBonusChange }: DicePaletteProps): React.JSX.Element {
-  const step = (change: 1 | -1, name: string, sign: string) => {
-    const isDisabled = disabled || Math.abs(bonus + change) > MAX_BONUS;
-    return (
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={name}
-        accessibilityState={{ disabled: isDisabled }}
-        disabled={isDisabled}
-        onPress={() => onBonusChange(bonus + change)}
-        style={({ pressed }) => [
-          styles.control,
-          styles.step,
-          pressed && styles.pressed,
-          isDisabled && styles.disabled,
-        ]}
-      >
-        <Text style={styles.sign}>{sign}</Text>
-      </Pressable>
-    );
-  };
-  return (
-    <View style={styles.bonus}>
-      <Body tone="strong" style={styles.grow}>
-        Bonus
-      </Body>
-      {step(-1, "Decrease the bonus", "−")}
-      <Text
-        accessibilityLiveRegion="polite"
-        accessibilityLabel={`Bonus ${bonus}`}
-        style={styles.bonusValue}
-      >
-        {bonus > 0 ? `+${bonus}` : String(bonus).replace("-", "−")}
-      </Text>
-      {step(1, "Increase the bonus", "+")}
-    </View>
   );
 }
 
@@ -186,17 +156,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors["gold-400"],
   },
   countText: { fontFamily: fonts.bodyStrong, fontSize: 14, color: colors.ink },
-  bonus: { flexDirection: "row", alignItems: "center", gap: 8 },
-  grow: { flex: 1 },
-  step: { width: TOUCH_TARGET },
-  sign: { fontFamily: fonts.bodyStrong, fontSize: 22, color: colors["parchment-100"] },
-  bonusValue: {
-    minWidth: 56,
-    textAlign: "center",
-    fontFamily: fonts.bodyStrong,
-    fontSize: 22,
-    color: colors["parchment-50"],
-  },
   group: { gap: 8 },
   modes: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   mode: { flexGrow: 1, paddingHorizontal: 10 },

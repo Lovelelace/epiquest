@@ -1,6 +1,11 @@
 export { Alert, type AlertTone } from "./Alert";
 export { Button, type ButtonVariant } from "./Button";
 export { Card } from "./Card";
+export { CheckList, type Choice, RadioList } from "./Choices";
+export { Disclosure } from "./Disclosure";
+export { Facts } from "./Facts";
+export { LoadError } from "./LoadError";
 export { Screen } from "./Screen";
+export { Stepper } from "./Stepper";
 export { Body, type BodyTone, SectionTitle, Title } from "./Text";
 export { TextField } from "./TextField";

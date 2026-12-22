@@ -1,25 +1,10 @@
 import { ABILITIES } from "@epiquest/rules";
 import type { DerivedStatisticsContract } from "@epiquest/schemas";
-import { ABILITY_NAMES, formatModifier } from "@epiquest/character-guide";
-
-function signed(value: number): string {
-  return value >= 0 ? `+${value}` : `−${Math.abs(value)}`;
-}
+import { ABILITY_NAMES, formatModifier, mainStatistics, signed } from "@epiquest/character-guide";
 
 /** Main statistics computed by the rules engine. */
 export function StatisticsSummary({ statistics }: { statistics: DerivedStatisticsContract }) {
-  const facts: [string, string][] = [
-    ["Armor Class", String(statistics.armorClass)],
-    ["Hit points", String(statistics.hitPointMaximum)],
-    ["Initiative", signed(statistics.initiative)],
-    ["Speed", `${statistics.speed} feet`],
-    ["Proficiency bonus", signed(statistics.proficiencyBonus)],
-    ["Passive Perception", String(statistics.passivePerception)],
-  ];
-  if (statistics.spellcasting) {
-    facts.push(["Spell save DC", String(statistics.spellcasting.saveDc)]);
-    facts.push(["Spell attack", signed(statistics.spellcasting.attackBonus)]);
-  }
+  const facts = mainStatistics(statistics);
   return (
     <div className="grid gap-4">
       <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">

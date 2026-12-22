@@ -42,6 +42,12 @@ describe("suggestions", () => {
     expect(scores.int).toBe(15);
   });
 
+  it("finds the same split as trying them all", () => {
+    const scores = strongestPointBuy(CLASS_GUIDES.fighter!, { str: 2 });
+    // Result of the exhaustive search, too slow for a phone, that this one replaced.
+    expect(scores).toEqual({ str: 14, dex: 14, con: 14, int: 8, wis: 12, cha: 10 });
+  });
+
   it("places each given value once", () => {
     const scores = strongestAssignment(wizard, [15, 14, 13, 12, 10, 8], {});
     expect(Object.values(scores).sort((a, b) => b - a)).toEqual([15, 14, 13, 12, 10, 8]);
