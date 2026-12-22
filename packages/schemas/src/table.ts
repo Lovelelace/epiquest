@@ -840,6 +840,8 @@ export const tableErrorCodeSchema = z.enum([
   "NOT_YOUR_TURN",
   "NOT_ENOUGH_MOVEMENT",
   "OWNER_NOT_A_PLAYER",
+  "TOKEN_CANNOT_MOVE",
+  "CELL_IN_FOG",
 ]);
 
 export const tableErrorSchema = z.strictObject({

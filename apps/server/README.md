@@ -229,7 +229,11 @@ with `tokenId`). In combat, a token gets its movement back at the start of its t
 A player walks their token with `table:move-own-token { campaignId, tokenId, position }`, checked
 in this order: the game allows it (lobby setting "players move their own tokens", read with the
 members; always on in the demo) or `PLAYERS_CANNOT_MOVE`; the token is theirs or `NOT_YOUR_TOKEN`;
-in a started combat, a combatant walks on its own turn only (`NOT_YOUR_TURN`); then the shortest
+in a started combat, a combatant walks on its own turn only (`NOT_YOUR_TURN`); a grappled,
+restrained, paralyzed, petrified, stunned or unconscious token, or one at 0 HP, does not move
+(`TOKEN_CANNOT_MOVE`, `immobilizedBy` in `@epiquest/rules`, and its movement left is 0); the target
+must be revealed (`CELL_IN_FOG`) and the walk stays on revealed cells, so that answers never depend
+on the walls in the fog (ADR 0004); then the shortest
 walk (`movementCost` in `@epiquest/rules`: 5 ft a cell, diagonals included, no wall, closed door or
 cut corner crossed) must fit in the movement left (`NOT_ENOUGH_MOVEMENT`, or `BLOCKED_BY_WALL` when
 no walk gets there). The GM's own moves (`table:move-token`) stay free.

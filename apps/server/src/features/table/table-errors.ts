@@ -36,6 +36,9 @@ const MESSAGES: Record<TableErrorCode, string> = {
   NOT_YOUR_TURN: "Wait for this token's turn to move it.",
   NOT_ENOUGH_MOVEMENT: "This token does not have enough movement left to go there.",
   OWNER_NOT_A_PLAYER: "A token can only be given to a player of this game.",
+  TOKEN_CANNOT_MOVE:
+    "This token cannot move: it is grappled, restrained, paralyzed, petrified, stunned, unconscious or at 0 HP.",
+  CELL_IN_FOG: "Your token can only walk on revealed cells.",
 };
 
 /** Error in the uniform format; `message` refines the code's default message. */

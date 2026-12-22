@@ -224,7 +224,12 @@ at a time.
 
 Every cell costs 1.5 m (5 ft), diagonals included, as on a grid in the SRD rules. Walls and closed
 doors block the way, and a diagonal cannot cut a corner that a wall touches. A token cannot walk
-further than its speed:
+further than its speed, and only walks on revealed cells: the fog stays the GM's to open. A token
+that is grappled, restrained, paralyzed, petrified, stunned, unconscious or at 0 hit points cannot
+move at all; its movement left shows 0. Prone or incapacitated alone still lets it move (crawling
+is left to the GM).
+
+Outside and in combat:
 
 - **Outside combat**, the GM gives everyone their movement back with "New round" in the "Tokens"
   tab, or one token with "Give … its movement back".

@@ -143,6 +143,15 @@ describe("Table of a real game", () => {
       ],
     });
     const [tokenId] = (placed as { tokenIds: string[] }).tokenIds;
+    // A new table is all fog: a player only walks on revealed cells.
+    await emitWithAck(gmSocket, TABLE_EVENTS.setFog, {
+      campaignId: game.id,
+      cells: [
+        { column: 1, row: 1 },
+        { column: 2, row: 1 },
+      ],
+      isRevealed: true,
+    });
     // Tom is not in the game: the token cannot be his.
     expect(
       await emitWithAck(gmSocket, TABLE_EVENTS.setTokenOwner, {
@@ -170,6 +179,25 @@ describe("Table of a real game", () => {
     // The players at the table learn it at once.
     expect((await allowed).playersMoveTokens).toBe(true);
     expect(await walk()).toEqual({ ok: true });
+  });
+
+  it("leaves players on the last value when the GM switches the setting on and off quickly", async () => {
+    const { socket } = await join(lea, "players");
+    const views: PlayerTableView[] = [];
+    socket.on(TABLE_EVENTS.playerView, (view: PlayerTableView) => views.push(view));
+    const setTo = (playersMoveTokens: boolean) =>
+      test
+        .http()
+        .patch(`/campaigns/${game.id}`)
+        .set("Cookie", gm.cookie)
+        .send({ playersMoveTokens })
+        .expect(200);
+    await Promise.all([setTo(true), setTo(false)]);
+    await setTo(true);
+    await setTo(false);
+    await expect.poll(() => views.at(-1)?.playersMoveTokens).toBe(false);
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(views.at(-1)?.playersMoveTokens).toBe(false);
   });
 
   it("puts out of the table a player the GM removes", async () => {

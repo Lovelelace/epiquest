@@ -4,7 +4,7 @@ import { CELL_SIDES, isInteriorWall, wallOnSide, type CellSide } from "@epiquest
 import { TABLE_EVENTS, type GridPosition, type TableAck, type TableState } from "@epiquest/schemas";
 import { useId, useState, type FormEvent, type KeyboardEvent } from "react";
 import { CELL_SIDE_LABELS, describePosition } from "../labels";
-import { describeDistance, feetToMetres, metresToFeet } from "../movement";
+import { describeDistance, feetToMetres, gmMovement, metresToFeet } from "../movement";
 import type { TablePlayer } from "../players";
 import { ConditionToggles } from "./ConditionToggles";
 import { buttonClasses, controlClasses } from "@/shared/components";
@@ -103,7 +103,7 @@ export function GmTokenControls({
   }
 
   if (selected === undefined) return <p>No tokens on the map.</p>;
-  const left = Math.max(0, selected.speed + selected.extraMovement - selected.movementUsed);
+  const { left, stuck } = gmMovement(selected);
   const ownerName = (ownerId: string | null) =>
     ownerId === null
       ? "nobody"
@@ -233,7 +233,7 @@ export function GmTokenControls({
           {selected.extraMovement > 0
             ? `, plus ${describeDistance(selected.extraMovement)} from Dashing`
             : ""}
-          .
+          {stuck === null ? "" : ` (cannot move: ${stuck})`}.
         </p>
         <div className="flex flex-wrap gap-2">
           <button

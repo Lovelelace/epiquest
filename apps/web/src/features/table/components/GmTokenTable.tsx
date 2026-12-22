@@ -1,6 +1,6 @@
 import type { TableToken } from "@epiquest/schemas";
 import { describeConditions, describePosition, TOKEN_KIND_LABELS } from "../labels";
-import { describeDistance } from "../movement";
+import { describeDistance, gmMovement } from "../movement";
 import type { TablePlayer } from "../players";
 
 /** Text alternative to the map for the GM: everything, including what is hidden. */
@@ -77,10 +77,8 @@ export function GmTokenTable({
                     "A former player")}
               </td>
               <td className="py-1 pr-3 whitespace-nowrap">
-                {describeDistance(
-                  Math.max(0, token.speed + token.extraMovement - token.movementUsed),
-                )}{" "}
-                of {describeDistance(token.speed)}
+                {describeDistance(gmMovement(token).left)} of {describeDistance(token.speed)}
+                {gmMovement(token).stuck === null ? "" : ` (${gmMovement(token).stuck})`}
               </td>
               <td className="py-1 text-sm">{token.gmNotes === "" ? "—" : token.gmNotes}</td>
             </tr>

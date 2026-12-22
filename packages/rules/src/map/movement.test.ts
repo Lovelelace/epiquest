@@ -56,3 +56,19 @@ describe("reachableCells", () => {
     ]);
   });
 });
+
+describe("walking only where allowed", () => {
+  it("keeps the walk inside the allowed cells, corners included", () => {
+    // Only row 0 is allowed: (2,0) is two steps away, and (1,1) cannot be reached.
+    const rowZero = (cell: { row: number }) => cell.row === 0;
+    expect(movementCost([], size, at(0, 0), at(2, 0), 6, rowZero)).toBe(2);
+    expect(movementCost([], size, at(0, 0), at(1, 1), 6, rowZero)).toBeNull();
+  });
+
+  it("does not let a diagonal pass by a cell it may not enter", () => {
+    const notCorner = (cell: { column: number; row: number }) =>
+      !(cell.column === 1 && cell.row === 0);
+    expect(movementCost([], size, at(0, 0), at(1, 1), 1, notCorner)).toBeNull();
+    expect(movementCost([], size, at(0, 0), at(1, 1), 2, notCorner)).toBe(2);
+  });
+});

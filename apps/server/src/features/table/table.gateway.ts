@@ -880,7 +880,6 @@ export class TableGateway
    */
   private async recheckAccess(campaignId: CampaignId): Promise<void> {
     try {
-      const couldMove = this.membership.playersMoveTokens(campaignId);
       await this.membership.load(campaignId);
       for (const audience of ["gm", "players"] as const) {
         const room = tableRoom(campaignId, audience);
@@ -901,11 +900,12 @@ export class TableGateway
           socket.emit(TABLE_EVENTS.accessLost, notice);
         }
       }
-      // After the removals: only those still at the table learn the new setting.
+      // After the removals, those still at the table get their view again, every time: a lobby
+      // change may have turned the "players move their own token" setting on or off, and two
+      // quick changes must not leave anyone on a stale value. A lobby change is seen by all, so
+      // this resend tells nothing about the table.
       const state = this.store.get(campaignId);
-      if (state !== undefined && couldMove !== this.membership.playersMoveTokens(campaignId)) {
-        this.resendPlayerViews(state);
-      }
+      if (state !== undefined) this.resendPlayerViews(state);
     } catch (error) {
       this.logger.warn(`Table ${campaignId}: could not check its members (${String(error)})`);
     }

@@ -149,9 +149,17 @@ describe("PlayerTable", () => {
 
   describe("walking one's own token", () => {
     const lyra = { ...playerView.tokens[0]!, isMine: true, movement: { speed: 30, left: 10 } };
+    const everyCell = Array.from(
+      { length: playerView.map.columns * playerView.map.rows },
+      (_, i) => ({
+        column: i % playerView.map.columns,
+        row: Math.floor(i / playerView.map.columns),
+      }),
+    );
     const myView = {
       ...playerView,
       tokens: [lyra, ...playerView.tokens.slice(1)],
+      revealedCells: everyCell,
       playersMoveTokens: true,
     };
     const renderMine = (send = vi.fn(() => Promise.resolve<TableAck>({ ok: true }))) => {
@@ -180,6 +188,40 @@ describe("PlayerTable", () => {
         position: { column: 0, row: 2 },
       });
       expect(await screen.findByText("Lyra walked to column 1, row 3.")).toBeDefined();
+    });
+
+    it("does not offer the fog, nor a move to a token that cannot move", () => {
+      const send = vi.fn(() => Promise.resolve<TableAck>({ ok: true }));
+      const { rerender } = render(
+        <PlayerTable
+          view={{
+            ...myView,
+            revealedCells: [
+              { column: 0, row: 0 },
+              { column: 0, row: 1 },
+            ],
+          }}
+          status="connected"
+          refusal={null}
+          announcements={[]}
+          send={send}
+        />,
+      );
+      fireEvent.click(screen.getByTestId("cell-0-0"));
+      expect(screen.getByTestId("cell-0-1").dataset.reachable).toBe("true");
+      expect(screen.getByTestId("cell-0-2").dataset.reachable).toBeUndefined();
+      const grappled = { ...lyra, conditions: ["grappled" as const] };
+      rerender(
+        <PlayerTable
+          view={{ ...myView, tokens: [grappled, ...myView.tokens.slice(1)] }}
+          status="connected"
+          refusal={null}
+          announcements={[]}
+          send={send}
+        />,
+      );
+      expect(screen.getAllByText("Lyra cannot move: grappled.").length).toBeGreaterThan(0);
+      expect(screen.getByTestId("cell-0-1").dataset.reachable).toBeUndefined();
     });
 
     it("keeps measuring with a click anywhere else", () => {

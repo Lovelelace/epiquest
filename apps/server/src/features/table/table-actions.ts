@@ -1,5 +1,6 @@
 import {
   FEET_PER_CELL,
+  immobilizedBy,
   isInteriorWall,
   isMoveBlocked,
   movementCost,
@@ -54,6 +55,11 @@ export function moveToken(
  * Its owner walks a token (the caller checked that the game allows it and whose turn it is):
  * walls and closed doors block, and the shortest way there (every cell 5 ft, diagonals included)
  * must fit in the movement left. The GM's own moves (`moveToken`) are free.
+ *
+ * The walk stays on revealed cells (the start aside, for a token in the fog): a walk into or
+ * through the fog would let a player probe the hidden walls cell by cell from the answers
+ * (ADR 0004). Every wall between two revealed cells is one players already see, so telling
+ * "blocked by a wall" from "not enough movement" gives nothing away.
  */
 export function moveOwnToken(
   state: TableState,
@@ -64,12 +70,17 @@ export function moveOwnToken(
   if (!isInsideMap(state, position)) return { ok: false, code: "OUT_OF_MAP" };
   return updateToken(state, tokenId, (token) => {
     if (token.ownerId !== userId) return { ok: false, code: "NOT_YOUR_TOKEN" };
+    if (isImmobilized(token)) return { ok: false, code: "TOKEN_CANNOT_MOVE" };
+    const revealed = new Set(state.revealedCells.map((cell) => `${cell.column}:${cell.row}`));
+    const isRevealed = (cell: GridPosition) => revealed.has(`${cell.column}:${cell.row}`);
+    if (!isRevealed(position)) return { ok: false, code: "CELL_IN_FOG" };
     const leftCells = Math.floor(movementLeft(token) / FEET_PER_CELL);
     const { walls } = state.map;
-    const cells = movementCost(walls, state.map, token.position, position, leftCells);
+    const from = token.position;
+    const cells = movementCost(walls, state.map, from, position, leftCells, isRevealed);
     if (cells === null) {
       const anyLength = state.map.columns * state.map.rows;
-      const reachable = movementCost(walls, state.map, token.position, position, anyLength);
+      const reachable = movementCost(walls, state.map, from, position, anyLength, isRevealed);
       return { ok: false, code: reachable === null ? "BLOCKED_BY_WALL" : "NOT_ENOUGH_MOVEMENT" };
     }
     const movementUsed = token.movementUsed + cells * FEET_PER_CELL;
@@ -77,9 +88,18 @@ export function moveOwnToken(
   });
 }
 
-/** Feet a token may still walk: its speed, plus its Dashes, minus what it walked. */
+/**
+ * Feet a token may still walk: its speed, plus its Dashes, minus what it walked; none while a
+ * condition or 0 HP keeps it from moving.
+ */
 export function movementLeft(token: TableToken): number {
+  if (isImmobilized(token)) return 0;
   return Math.max(0, token.speed + token.extraMovement - token.movementUsed);
+}
+
+/** Grappled, restrained, paralyzed, petrified, stunned, unconscious, or at 0 HP (SRD 5.1). */
+export function isImmobilized(token: TableToken): boolean {
+  return immobilizedBy(token.conditions, token.hitPoints?.current ?? null) !== null;
 }
 
 /** Gives a token to a player, or takes it back (`null`). The caller checks the player. */

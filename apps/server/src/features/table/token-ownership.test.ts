@@ -29,8 +29,15 @@ const brann = demo.tokens.find((token) => token.name === "Brann")!;
 const goblin = demo.tokens.find((token) => token.name === "Goblin Scout")!;
 const byId = (state: TableState, id: string) => state.tokens.find((token) => token.id === id)!;
 
-/** The demo without walls: Lyra, Player 1's, at (1,1) with 30 ft (6 cells). */
-const open: TableState = { ...demo, map: { ...demo.map, walls: [] } };
+/** The demo without walls nor fog: Lyra, Player 1's, at (1,1) with 30 ft (6 cells). */
+const open: TableState = {
+  ...demo,
+  map: { ...demo.map, walls: [] },
+  revealedCells: Array.from({ length: demo.map.columns * demo.map.rows }, (_, index) => ({
+    column: index % demo.map.columns,
+    row: Math.floor(index / demo.map.columns),
+  })),
+};
 
 describe("moveOwnToken", () => {
   it("moves the owner's token and counts the cells, diagonals at 5 ft", () => {
@@ -86,6 +93,110 @@ describe("moveOwnToken", () => {
       ok: false,
       code: "OUT_OF_MAP",
     });
+  });
+});
+
+describe("moveOwnToken in the fog", () => {
+  /** Lyra's surroundings revealed: columns 0 to 3 of rows 0 to 3. */
+  const revealed = [0, 1, 2, 3].flatMap((row) => [0, 1, 2, 3].map((column) => ({ column, row })));
+  const foggy: TableState = { ...open, revealedCells: revealed };
+
+  it("refuses a cell in the fog, whatever lies there", () => {
+    expect(moveOwnToken(foggy, lyra.id, { column: 5, row: 1 }, PLAYER)).toMatchObject({
+      ok: false,
+      code: "CELL_IN_FOG",
+    });
+  });
+
+  it("answers the same with or without walls hidden in the fog", () => {
+    // A ring of walls in the fog around (6,6): it must change no answer about revealed cells.
+    const hidden = (["north", "south", "east", "west"] as const).map((side) =>
+      wallOnSide({ column: 6, row: 6 }, side),
+    );
+    const withHidden: TableState = { ...foggy, map: { ...foggy.map, walls: hidden } };
+    for (const target of [
+      { column: 3, row: 3 },
+      { column: 6, row: 6 },
+      { column: 4, row: 0 },
+    ]) {
+      const plain = moveOwnToken(foggy, lyra.id, target, PLAYER);
+      const walled = moveOwnToken(withHidden, lyra.id, target, PLAYER);
+      expect(walled.ok).toBe(plain.ok);
+      if (!plain.ok && !walled.ok) expect(walled.code).toBe(plain.code);
+    }
+  });
+
+  it("walks around the fog, not through it", () => {
+    // Only row 1 and column 3 revealed: an L-shaped corridor from (1,1) to (3,3).
+    const corridor: TableState = {
+      ...open,
+      revealedCells: [
+        { column: 1, row: 1 },
+        { column: 2, row: 1 },
+        { column: 3, row: 1 },
+        { column: 3, row: 2 },
+        { column: 3, row: 3 },
+      ],
+    };
+    const state = ok(moveOwnToken(corridor, lyra.id, { column: 3, row: 3 }, PLAYER));
+    // Two steps east, two south: the diagonal through the fog does not count.
+    expect(byId(state, lyra.id).movementUsed).toBe(20);
+  });
+
+  it("lets a token given in the fog step out onto revealed cells", () => {
+    const lost: TableState = {
+      ...foggy,
+      tokens: foggy.tokens.map((token) =>
+        token.id === lyra.id ? { ...token, position: { column: 4, row: 1 } } : token,
+      ),
+    };
+    ok(moveOwnToken(lost, lyra.id, { column: 3, row: 1 }, PLAYER));
+  });
+});
+
+describe("tokens that cannot move", () => {
+  const withLyra = (changes: Partial<TableState["tokens"][number]>): TableState => ({
+    ...open,
+    tokens: open.tokens.map((token) => (token.id === lyra.id ? { ...token, ...changes } : token)),
+  });
+
+  it("refuses a grappled, restrained, paralyzed, petrified, stunned or unconscious token", () => {
+    for (const condition of [
+      "grappled",
+      "restrained",
+      "paralyzed",
+      "petrified",
+      "stunned",
+      "unconscious",
+    ] as const) {
+      const state = withLyra({ conditions: [condition] });
+      expect(moveOwnToken(state, lyra.id, { column: 2, row: 1 }, PLAYER)).toMatchObject({
+        ok: false,
+        code: "TOKEN_CANNOT_MOVE",
+      });
+      expect(movementLeft(byId(state, lyra.id))).toBe(0);
+    }
+  });
+
+  it("refuses a token at 0 HP, and shows its owner no movement left", () => {
+    const state = withLyra({ hitPoints: { current: 0, maximum: 12 } });
+    expect(moveOwnToken(state, lyra.id, { column: 2, row: 1 }, PLAYER)).toMatchObject({
+      ok: false,
+      code: "TOKEN_CANNOT_MOVE",
+    });
+    const seen = projectForPlayers(state, PLAYER).tokens.find((token) => token.id === lyra.id);
+    expect(seen?.movement).toEqual({ speed: 30, left: 0 });
+  });
+
+  it("still lets a prone or incapacitated token move", () => {
+    ok(
+      moveOwnToken(
+        withLyra({ conditions: ["prone", "incapacitated"] }),
+        lyra.id,
+        { column: 2, row: 1 },
+        PLAYER,
+      ),
+    );
   });
 });
 
