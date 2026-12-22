@@ -7,7 +7,7 @@ import {
   type TableAck,
   type TableState,
 } from "@epiquest/schemas";
-import { describeChanges } from "../announcements";
+import { describeChanges } from "@epiquest/schemas";
 import { gmState, playerView } from "../test-fixtures";
 import { GmCombatPanel } from "./GmCombatPanel";
 import { PlayerCombatPanel } from "./PlayerCombatPanel";

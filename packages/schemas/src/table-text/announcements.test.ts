@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { describeChanges } from "./announcements";
-import { playerView } from "./test-fixtures";
+import { describeChanges } from "./announcements.js";
+import { playerView } from "../fixtures/player-view.js";
 
 describe("describeChanges", () => {
   it("announces that the table has loaded", () => {

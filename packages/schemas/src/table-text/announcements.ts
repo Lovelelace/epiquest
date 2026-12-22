@@ -1,7 +1,7 @@
-import type { PlayerTableView } from "@epiquest/schemas";
-import { describeArea } from "./areas";
-import { describeCombat } from "./combat-labels";
-import { describeHealth, describePosition } from "./labels";
+import type { PlayerTableView } from "../table.js";
+import { describeArea } from "./areas.js";
+import { describeCombat } from "./combat.js";
+import { describeHealth, describePosition } from "./labels.js";
 
 /**
  * Sentences to announce to screen readers when the player view changes (A11Y-10).

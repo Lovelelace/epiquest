@@ -7,22 +7,26 @@ import { colors } from "../theme";
  * A screen of the app: the dark ground and a column that scrolls, so that large text sizes
  * never cut anything (A11Y-18), and that stays above the keyboard.
  * - `hasHeader`: the navigation bar is above it, with the title.
+ * - `top`: stays visible above the column (the game table's map).
  * - `footer`: stays visible under the column, for the screen's main action.
  */
 export function Screen({
   children,
   hasHeader = false,
+  top,
   footer,
   scrollRef,
 }: {
   children: ReactNode;
   hasHeader?: boolean;
+  top?: ReactNode;
   footer?: ReactNode;
   scrollRef?: Ref<ComponentRef<typeof ScrollView>>;
 }): React.JSX.Element {
   const insets = useSafeAreaInsets();
   return (
     <KeyboardAvoidingView behavior="padding" style={styles.ground}>
+      {top}
       <ScrollView
         {...(scrollRef ? { ref: scrollRef } : {})}
         keyboardShouldPersistTaps="handled"

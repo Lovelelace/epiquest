@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import axe from "axe-core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TABLE_EVENTS, type TableAck, type TableState } from "@epiquest/schemas";
-import { describeChanges } from "../announcements";
+import { describeChanges } from "@epiquest/schemas";
 import { describeArea } from "../areas";
 import { gmState, playerView } from "../test-fixtures";
 import { AreaList } from "./AreaList";

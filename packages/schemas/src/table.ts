@@ -401,7 +401,7 @@ export const playerTableViewSchema = z.strictObject({
 
 /**
  * Demo user named when connecting to Socket.IO (handshake `auth`), accepted at the demo table only.
- * Every other game identifies the connection by its session cookie.
+ * Every other game identifies the connection by its session (a cookie, or the app's token).
  */
 export const tableHandshakeSchema = z.strictObject({
   userId: z.string().trim().min(1).max(64),
