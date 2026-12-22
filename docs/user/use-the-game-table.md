@@ -297,3 +297,19 @@ Everything on the table works with the keyboard alone:
 
 The map itself is a picture for screen readers: its text equivalent is the token table and the
 wall list.
+
+## In the mobile app
+
+In a game's lobby, "Join the table" shows the map live, as the players see it: what the GM
+reveals, the tokens you can see, the walls, the doors and the areas. Your own tokens have a star.
+
+- **Move** the map with one finger and **zoom** with two, or use the buttons under it: "Zoom out",
+  "Zoom in" and "Whole map".
+- Under the map, "On the map" lists the tokens with their position, health and conditions. **Tap
+  one** to find it on the map. The areas of effect, the walls and the doors are listed below.
+- During a combat, the round and whose turn it is are shown, and that token has a gold ring.
+- With TalkBack, the changes (moves, turns, rolls, messages) are read as they happen.
+- The phone does not lock itself while the table is open. If the connection is lost, the map stays
+  and comes back up to date by itself.
+
+Moving your token, rolling dice and chatting are on the website for now, and so are the GM's tools.

@@ -21,11 +21,29 @@ export const colors = {
   /** Main actions and links; `ink` is the text drawn on gold. */
   "gold-300": "#ffd58a",
   "gold-400": "#f0b85a",
+  "gold-500": "#d99a35",
   "gold-700": "#8a5a1c",
   ink: "#1d1209",
   "danger-300": "#ff9a85",
   "danger-600": "#a3402f",
   "success-300": "#9fd39a",
+  /** The game table's map: light cells, dark edges, a color and a shape per kind of token. */
+  "map-revealed": "#efe2c4",
+  "map-line": "#b9a27c",
+  "token-character": "#bfdcf0",
+  "token-character-edge": "#1d4d6b",
+  "token-creature": "#f0c2b8",
+  "token-creature-edge": "#7a2416",
+  "token-object": "#ead9a8",
+  "token-object-edge": "#5a4430",
+  "health-high": "#3f8f4a",
+  "health-mid": "#d99a35",
+  "health-low": "#b3372a",
+  "area-1": "#f97316",
+  "area-2": "#8b5cf6",
+  "area-3": "#0ea5e9",
+  "area-4": "#e11d48",
+  "area-5": "#16a34a",
 } as const;
 
 /** The dice tray: the wood and the felt of the web's 3D tray, which has no token for them. */

@@ -137,6 +137,11 @@ function Lobby({
       <Body tone="muted">{isGm ? "You are the GM of this game." : "You are a player."}</Body>
       {game.description ? <Body>{game.description}</Body> : null}
       {error ? <LoadError message={errorMessage(error)} onRetry={refresh} /> : null}
+      <Button
+        label={isGm ? "Open the player view" : "Join the table"}
+        onPress={() => router.push({ pathname: "/table/[id]", params: { id } })}
+      />
+      {isGm ? <Body tone="muted">The GM's tools for the table are on the website.</Body> : null}
 
       <MemberList
         game={game}
@@ -184,7 +189,6 @@ function Lobby({
           />
         </Disclosure>
       ) : null}
-      <Body tone="muted">The game table opens on the website for now.</Body>
       <Button
         label={isGm ? "Delete the game" : "Leave the game"}
         variant="quiet"

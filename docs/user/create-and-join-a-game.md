@@ -57,4 +57,6 @@ The **Games** tab does the same, with the same account:
   "See the invitation" shows the game, then "Join the game";
 - "Create a game" and the lobby work as above. "Share the invitation" sends it with the phone's
   apps; as GM, "Manage" under a player's name shows what you can do;
-- the game table itself opens on the website for now.
+- "Join the table" opens the live map (see
+  [Using the game table](use-the-game-table.md#in-the-mobile-app)). The GM runs the game from the
+  website: their phone opens the player view.
