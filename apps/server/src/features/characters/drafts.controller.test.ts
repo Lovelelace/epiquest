@@ -1,4 +1,3 @@
-import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { mergeChoices } from "./drafts.service.js";
 import { createTestApp, type TestApp } from "./test-app.js";
@@ -6,7 +5,7 @@ import { EMPTY_DRAFT_CHOICES } from "@epiquest/schemas";
 
 describe("Character drafts API", () => {
   let testApp: TestApp;
-  const http = () => request(testApp.app.getHttpServer());
+  const http = () => testApp.http();
 
   beforeAll(async () => {
     testApp = await createTestApp();

@@ -419,15 +419,16 @@ describe("TableGateway: characters and attacks", () => {
   beforeEach(async () => {
     written = [];
     table = await startTableTestApp({
-      changeHitPoints: (characterId, change) => {
+      changeHitPoints: (_campaignId, characterId, change) => {
         written.push({ characterId, change });
         return Promise.resolve();
       },
-      find: (id) =>
+      find: (_campaignId, id) =>
         Promise.resolve(
           id === SHEET_ID
             ? {
                 id: SHEET_ID,
+                ownerId: DEMO_USERS.firstPlayer,
                 name: "Mira",
                 hitPoints: { current: 9, maximum: 11 },
                 armorClass: 17,
@@ -479,8 +480,9 @@ describe("TableGateway: characters and attacks", () => {
       position: { column: 0, row: 2 },
       health: { type: "exact", current: 9, maximum: 11 },
       conditions: [],
-      isMine: false,
-      movement: null,
+      // Its player brought it: the token is theirs at once.
+      isMine: true,
+      movement: { speed: 25, left: 25 },
     });
   });
 

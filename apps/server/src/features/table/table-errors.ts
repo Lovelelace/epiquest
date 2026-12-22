@@ -29,7 +29,7 @@ const MESSAGES: Record<TableErrorCode, string> = {
   TOO_FAST: "Wait a moment before pointing again.",
   TOO_MANY_TEMPLATES: "This map already shows as many areas as it can. Erase one first.",
   TEMPLATE_NOT_FOUND: "This area is no longer on the map.",
-  CHARACTER_NOT_FOUND: "No character has this id. Check the link to the character sheet.",
+  CHARACTER_NOT_FOUND: "This character is not in the game: its player chooses it in the lobby.",
   NO_SUCH_ATTACK: "This token has no such attack.",
   NOT_YOUR_TOKEN: "You can only move the tokens the GM gave you.",
   PLAYERS_CANNOT_MOVE: "In this game, only the GM moves the tokens.",

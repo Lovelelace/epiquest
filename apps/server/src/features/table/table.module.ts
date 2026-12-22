@@ -106,9 +106,12 @@ export class TableModule {
         },
         {
           provide: CHARACTER_SHEETS,
-          inject: [CharactersService, CharacterLifeService],
-          useFactory: (characters: CharactersService, life: CharacterLifeService) =>
-            new CharactersServiceSheets(characters, life),
+          inject: [CharactersService, CharacterLifeService, CampaignsService],
+          useFactory: (
+            characters: CharactersService,
+            life: CharacterLifeService,
+            campaigns: CampaignsService,
+          ) => new CharactersServiceSheets(characters, life, campaigns),
         },
       ],
     };

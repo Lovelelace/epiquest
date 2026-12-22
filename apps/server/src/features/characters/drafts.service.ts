@@ -9,7 +9,7 @@ import {
 } from "@epiquest/schemas";
 import { type RollDie, rollAbilityScores } from "@epiquest/rules";
 import { ConflictException, Inject, Injectable, NotFoundException } from "@nestjs/common";
-import { eq } from "drizzle-orm";
+import { and, eq, isNull, or } from "drizzle-orm";
 import { ROLL_DIE } from "../../shared/random/random.module.js";
 import { SrdService } from "../srd/srd.service.js";
 import { CHARACTER_DATABASE } from "./character-database.js";
@@ -55,6 +55,14 @@ function toDraft(row: DraftRow): CharacterDraft {
   });
 }
 
+export const draftNotFound = () =>
+  new NotFoundException({ code: "DRAFT_NOT_FOUND", message: "This draft does not exist." });
+
+/**
+ * Drafts of the creation wizard. A visitor may start one without an account: it opens for whoever
+ * has its address (a random identifier). A draft started by an account opens for that account
+ * only; for anyone else it does not exist (SEC-07). `userId` is `null` for a visitor.
+ */
 @Injectable()
 export class DraftsService {
   constructor(
@@ -63,23 +71,27 @@ export class DraftsService {
     @Inject(ROLL_DIE) private readonly rollDie: RollDie,
   ) {}
 
-  async create(): Promise<CharacterDraft> {
+  async create(userId: string | null): Promise<CharacterDraft> {
     const [row] = await this.db
       .insert(characterDrafts)
-      .values({ choices: EMPTY_DRAFT_CHOICES })
+      .values({ choices: EMPTY_DRAFT_CHOICES, ownerId: userId })
       .returning();
     if (!row) throw new Error("Draft creation returned no row");
     return toDraft(row);
   }
 
-  async get(id: string): Promise<CharacterDraft> {
-    const [row] = await this.db.select().from(characterDrafts).where(eq(characterDrafts.id, id));
-    if (!row) {
-      throw new NotFoundException({
-        code: "DRAFT_NOT_FOUND",
-        message: "This draft does not exist.",
-      });
-    }
+  async get(id: string, userId: string | null): Promise<CharacterDraft> {
+    const isOpen = isNull(characterDrafts.ownerId);
+    const [row] = await this.db
+      .select()
+      .from(characterDrafts)
+      .where(
+        and(
+          eq(characterDrafts.id, id),
+          userId === null ? isOpen : or(isOpen, eq(characterDrafts.ownerId, userId)),
+        ),
+      );
+    if (!row) throw draftNotFound();
     return toDraft(row);
   }
 
@@ -90,8 +102,12 @@ export class DraftsService {
     if (update.background) await this.srd.get("backgrounds", update.background);
   }
 
-  async update(id: string, update: CharacterDraftUpdate): Promise<CharacterDraft> {
-    const current = await this.get(id);
+  async update(
+    id: string,
+    userId: string | null,
+    update: CharacterDraftUpdate,
+  ): Promise<CharacterDraft> {
+    const current = await this.get(id, userId);
     const choicesUpdate = update.choices ?? {};
     await this.checkReferences(choicesUpdate);
     const choices = draftChoicesSchema.parse(mergeChoices(current.choices, choicesUpdate));
@@ -104,11 +120,7 @@ export class DraftsService {
       })
       .where(eq(characterDrafts.id, id))
       .returning();
-    if (!row)
-      throw new NotFoundException({
-        code: "DRAFT_NOT_FOUND",
-        message: "This draft does not exist.",
-      });
+    if (!row) throw draftNotFound();
     return toDraft(row);
   }
 
@@ -117,8 +129,8 @@ export class DraftsService {
    * no rerolling until good values come up. The rolls stay stored in the draft, then in the
    * character's history when it is created.
    */
-  async rollAbilities(id: string): Promise<CharacterDraft> {
-    const current = await this.get(id);
+  async rollAbilities(id: string, userId: string | null): Promise<CharacterDraft> {
+    const current = await this.get(id, userId);
     if (current.abilityRolls) {
       throw new ConflictException({
         code: "ABILITIES_ALREADY_ROLLED",
@@ -136,11 +148,7 @@ export class DraftsService {
       .set({ abilityRolls, choices, updatedAt: new Date() })
       .where(eq(characterDrafts.id, id))
       .returning();
-    if (!row)
-      throw new NotFoundException({
-        code: "DRAFT_NOT_FOUND",
-        message: "This draft does not exist.",
-      });
+    if (!row) throw draftNotFound();
     return toDraft(row);
   }
 }

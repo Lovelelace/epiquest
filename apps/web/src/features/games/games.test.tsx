@@ -177,11 +177,18 @@ describe("Lobby", () => {
       myRole: "player",
       bans: null,
       members: [
-        { userId: LEA_ID, displayName: "Léa", role: "gm", joinedAt: "2026-12-02T10:00:00.000Z" },
+        {
+          userId: LEA_ID,
+          displayName: "Léa",
+          role: "gm",
+          character: null,
+          joinedAt: "2026-12-02T10:00:00.000Z",
+        },
         {
           userId: TEST_ACCOUNT.id,
           displayName: "Morgane",
           role: "player",
+          character: null,
           joinedAt: "2026-12-03T10:00:00.000Z",
         },
       ],

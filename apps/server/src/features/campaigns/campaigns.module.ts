@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 import { AuthModule } from "../auth/auth.module.js";
+import { CharactersModule } from "../characters/characters.module.js";
 import { CampaignEvents } from "./campaign-events.js";
 import { CAMPAIGN_LIMITERS, createCampaignLimiters } from "./campaign-limits.js";
 import { campaignsDatabaseProvider } from "./campaigns-database.js";
@@ -11,7 +12,7 @@ import { LobbyGateway } from "./lobby.gateway.js";
 
 /** Games (campaigns), their settings, members and invitations, and the lobby's real time. */
 @Module({
-  imports: [AuthModule],
+  imports: [AuthModule, CharactersModule],
   controllers: [CampaignsController, InvitationsController],
   providers: [
     CampaignsService,

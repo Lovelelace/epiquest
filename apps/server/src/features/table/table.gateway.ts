@@ -365,7 +365,7 @@ export class TableGateway
   ): Promise<TableAck> {
     const parsed = addCharacterMessageSchema.safeParse(body);
     if (!parsed.success) return tableError("INVALID_MESSAGE");
-    const sheet = await this.sheets.find(parsed.data.characterId);
+    const sheet = await this.sheets.find(parsed.data.campaignId, parsed.data.characterId);
     if (sheet === null) return tableError("CHARACTER_NOT_FOUND");
     const tokenId = randomUUID();
     const ack = this.runGmAction(client, parsed.data, addCharacterMessageSchema, (state, message) =>
@@ -386,7 +386,7 @@ export class TableGateway
           conditions: [],
           conditionRounds: [],
           saves: sheet.saves,
-          ownerId: null,
+          ownerId: sheet.ownerId,
           speed: sheet.speed,
           movementUsed: 0,
           extraMovement: 0,
@@ -865,7 +865,7 @@ export class TableGateway
   private writeSheets(previous: TableState, next: TableState): void {
     for (const { characterId, change } of hitPointChanges(previous, next)) {
       this.sheetWrites = this.sheetWrites
-        .then(() => this.sheets.changeHitPoints(characterId, change))
+        .then(() => this.sheets.changeHitPoints(next.campaignId, characterId, change))
         .catch((error: unknown) =>
           this.logger.warn(
             `Could not write ${change.type} ${change.amount} on character ${characterId}: ${String(error)}`,

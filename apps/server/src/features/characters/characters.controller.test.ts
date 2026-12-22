@@ -1,11 +1,10 @@
-import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createTestApp, type TestApp } from "./test-app.js";
 import { draftWith as createDraft, WIZARD_CHOICES } from "./test-characters.js";
 
 describe("Creating a character from the wizard", () => {
   let testApp: TestApp;
-  const http = () => request(testApp.app.getHttpServer());
+  const http = () => testApp.http();
 
   beforeAll(async () => {
     testApp = await createTestApp();
