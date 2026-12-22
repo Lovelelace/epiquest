@@ -206,3 +206,9 @@ export {
 } from "./table-text/areas.js";
 export { orderedCombatants, describeCombat, type OrderedCombatant } from "./table-text/combat.js";
 export { describeChanges } from "./table-text/announcements.js";
+export {
+  describeDistance,
+  reachableFrom,
+  walkPermission,
+  type WalkPermission,
+} from "./table-movement.js";

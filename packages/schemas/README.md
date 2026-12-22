@@ -12,6 +12,7 @@ Each schema is written with [zod](https://zod.dev); TypeScript types are inferre
   `@epiquest/schemas`.
 - `src/table-text/`: the game table's wording (labels, areas, combat, announcements for screen
   readers), pure functions shared by the web and the mobile app.
+- `src/table-movement.ts`: where a player's token may walk, from the view they receive.
 - A schema change goes through a dedicated PR (DATA-03).
 
 ## Effects format
