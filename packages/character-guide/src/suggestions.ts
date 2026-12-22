@@ -44,34 +44,41 @@ function withBonuses(
   return finals;
 }
 
-/** The strongest point buy for the class, species bonuses included (every 8 to 15 split). */
+/**
+ * The strongest point buy for the class, species bonuses included.
+ *
+ * Each ability counts on its own in `buildValue`, so the best split is built ability by ability:
+ * for each number of points left, the best score of this ability and what the next ones make of
+ * the rest. Trying every split takes too long on a phone, at each change of the draft.
+ */
 export function strongestPointBuy(
   guide: ClassGuide,
   bonuses: Partial<Record<Ability, number>>,
 ): AbilityScores {
-  const values = Object.keys(POINT_BUY_COSTS).map(Number);
-  let best: AbilityScores | null = null;
-  let bestValue = -Infinity;
-  const current = {} as AbilityScores;
-  const explore = (index: number, spent: number) => {
-    const ability = ABILITIES[index];
-    if (!ability) {
-      const value = buildValue(guide, withBonuses(current, bonuses));
-      if (value > bestValue) {
-        bestValue = value;
-        best = { ...current };
+  const options = Object.entries(POINT_BUY_COSTS).map(([score, cost]) => [Number(score), cost]);
+  /** Best scores of the abilities already seen, by number of points left for them. */
+  let best = Array.from({ length: POINT_BUY_BUDGET + 1 }, () => ({
+    value: 0,
+    scores: {} as AbilityScores,
+  }));
+  for (const ability of [...ABILITIES].reverse()) {
+    const weight = RANK_WEIGHTS[guide.abilityPriority.indexOf(ability)] ?? 0;
+    best = best.map((_, left) => {
+      let found = { value: -Infinity, scores: {} as AbilityScores };
+      for (const [score, cost] of options as [number, number][]) {
+        const rest = best[left - cost];
+        if (!rest) continue;
+        const final = score + (bonuses[ability] ?? 0);
+        const value = rest.value + weight * (abilityModifier(final) + final / 1000);
+        // A tiny margin: rounding must not decide between two equal splits.
+        if (value > found.value + 1e-9) {
+          found = { value, scores: { ...rest.scores, [ability]: score } };
+        }
       }
-      return;
-    }
-    for (const score of values) {
-      const cost = spent + (POINT_BUY_COSTS[score] ?? Infinity);
-      if (cost > POINT_BUY_BUDGET) continue;
-      current[ability] = score;
-      explore(index + 1, cost);
-    }
-  };
-  explore(0, 0);
-  return best ?? suggestedScores(guide);
+      return found;
+    });
+  }
+  return best[POINT_BUY_BUDGET]!.scores;
 }
 
 /** The strongest way to place fixed values (standard array or rolls), bonuses included. */

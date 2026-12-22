@@ -1,0 +1,85 @@
+import {
+  type Character,
+  characterDraftSchema,
+  type CharacterDraft,
+  type CharacterDraftUpdate,
+  type CreationOptions,
+  characterSchema,
+  creationOptionsSchema,
+  type CreationPreview,
+  creationPreviewSchema,
+  srdDetailExtension,
+  srdPageSchema,
+  srdSummarySchemas,
+} from "@epiquest/schemas";
+import { apiRequest } from "../../shared/api";
+
+/** Starts a draft: every choice is saved on the server, as on the website. */
+export function createDraft(): Promise<CharacterDraft> {
+  return apiRequest(characterDraftSchema, "/character-drafts", { method: "POST" });
+}
+
+export function getDraft(id: string): Promise<CharacterDraft> {
+  return apiRequest(characterDraftSchema, `/character-drafts/${id}`);
+}
+
+export function updateDraft(id: string, update: CharacterDraftUpdate): Promise<CharacterDraft> {
+  return apiRequest(characterDraftSchema, `/character-drafts/${id}`, {
+    method: "PATCH",
+    body: update,
+  });
+}
+
+/** Has the server roll 4d6 six times; only once per draft. */
+export function rollAbilities(id: string): Promise<CharacterDraft> {
+  return apiRequest(characterDraftSchema, `/character-drafts/${id}/ability-rolls`, {
+    method: "POST",
+  });
+}
+
+/** What the species, class and background allow for the next steps. */
+export function getCreationOptions(id: string): Promise<CreationOptions> {
+  return apiRequest(creationOptionsSchema, `/character-drafts/${id}/options`);
+}
+
+export type OriginEntity = "species" | "classes" | "backgrounds";
+
+export interface SrdOption {
+  slug: string;
+  name: string;
+}
+
+export interface SrdOptionDetail extends SrdOption {
+  description: string;
+  data: Record<string, unknown>;
+}
+
+/** Options of an origin. Subspecies are left out: they are offered with their species. */
+export async function listOptions(entity: OriginEntity): Promise<SrdOption[]> {
+  const page = await apiRequest(
+    srdPageSchema(srdSummarySchemas[entity]),
+    `/srd/${entity}?pageSize=100`,
+  );
+  // Only a species has a speed: a subspecies takes it from its species.
+  return entity === "species"
+    ? page.items.filter((item) => "speed" in item && item.speed !== null)
+    : page.items;
+}
+
+export function getOption(entity: OriginEntity, slug: string): Promise<SrdOptionDetail> {
+  return apiRequest(srdSummarySchemas[entity].extend(srdDetailExtension), `/srd/${entity}/${slug}`);
+}
+
+export function getCharacter(id: string): Promise<Character> {
+  return apiRequest(characterSchema, `/characters/${id}`);
+}
+
+/** Remaining errors and statistics, before the character is created. */
+export function getCreationPreview(draftId: string): Promise<CreationPreview> {
+  return apiRequest(creationPreviewSchema, `/character-drafts/${draftId}/preview`);
+}
+
+/** Creates the character from the draft; refused (422) if a rule is not met. */
+export function createCharacter(draftId: string): Promise<Character> {
+  return apiRequest(characterSchema, `/character-drafts/${draftId}/character`, { method: "POST" });
+}

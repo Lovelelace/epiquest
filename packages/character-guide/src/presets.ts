@@ -86,8 +86,8 @@ export interface DraftApi {
 
 /**
  * Fills a draft with the strongest build for a species and class: the origin first (the
- * server clears the choices that depend on it), then the optimized point buy and the
- * suggested choices the origin allows. Ends on the summary, where the player checks
+ * server clears the choices that depend on it), then the optimized point buy, then the
+ * suggested choices they allow. Ends on the summary, where the player checks
  * everything and gives a name.
  */
 export async function applyBuild(
@@ -105,11 +105,15 @@ export async function applyBuild(
       abilityMethod: "point-buy",
     },
   });
+  // The scores go first: they set how many spells a cleric or a wizard prepares.
+  const origin = await getCreationOptions(draftId);
+  await updateDraft(draftId, {
+    choices: { baseAbilityScores: strongestPointBuy(guide, bonusesFrom(origin)) },
+  });
   const options = await getCreationOptions(draftId);
   return updateDraft(draftId, {
     step: "summary",
     choices: {
-      baseAbilityScores: strongestPointBuy(guide, bonusesFrom(options)),
       ...suggestedSkills(guide, options),
       equipment: suggestedEquipment(guide, options),
       ...suggestedSpells(guide, options, spellsToChoose(options)),

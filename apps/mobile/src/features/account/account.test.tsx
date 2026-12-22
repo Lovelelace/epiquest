@@ -4,7 +4,12 @@ import type { ReactElement } from "react";
 import { setSessionToken } from "../../shared/api";
 import { AccountProvider, AccountScreen, SignInScreen, SignUpScreen } from ".";
 
-const mockRouter = { push: jest.fn(), replace: jest.fn(), dismissTo: jest.fn() };
+const mockRouter = {
+  push: jest.fn(),
+  replace: jest.fn(),
+  back: jest.fn(),
+  canGoBack: jest.fn(() => true),
+};
 jest.mock("expo-router", () => ({ useRouter: () => mockRouter }));
 jest.mock("expo-secure-store", () => ({
   getItemAsync: jest.fn(),
@@ -94,7 +99,7 @@ describe("Session kept on the phone", () => {
 });
 
 describe("Sign in", () => {
-  it("stores the token and goes back to the account", async () => {
+  it("stores the token and goes back to where the player was", async () => {
     await show(<SignInScreen />);
     await fireEvent.changeText(screen.getByLabelText("Email address"), " Lea@example.com ");
     await fireEvent.changeText(screen.getByLabelText("Password"), "correct horse battery");
@@ -106,7 +111,7 @@ describe("Sign in", () => {
       body: { email: "lea@example.com", password: "correct horse battery" },
     });
     expect(SecureStore.setItemAsync).toHaveBeenCalledWith("epiquest_session", "new-token");
-    expect(mockRouter.dismissTo).toHaveBeenCalledWith("/account");
+    expect(mockRouter.back).toHaveBeenCalled();
   });
 
   it("points at the fields in error without calling the server", async () => {

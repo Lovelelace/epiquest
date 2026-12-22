@@ -34,6 +34,7 @@ jobs:
     env:
       # Written in the app when it is built: a public address, never a secret.
       EXPO_PUBLIC_API_URL: ${{ inputs.api_url || vars.MOBILE_API_URL }}
+      EXPO_PUBLIC_WEB_URL: ${{ vars.MOBILE_WEB_URL }}
       ANDROID_VERSION_CODE: ${{ github.run_number }}
     steps:
       - uses: actions/checkout@v7

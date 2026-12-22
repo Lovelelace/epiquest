@@ -75,6 +75,9 @@ importers:
 
   apps/mobile:
     dependencies:
+      '@epiquest/character-guide':
+        specifier: workspace:*
+        version: link:../../packages/character-guide
       '@epiquest/rules':
         specifier: workspace:*
         version: link:../../packages/rules
@@ -138,6 +141,9 @@ importers:
       react-native-svg:
         specifier: 15.16.0
         version: 15.16.0(react-native@0.88.1(@babel/core@7.29.13)(@react-native/metro-config@0.88.1(@babel/core@7.29.13))(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)
+      socket.io-client:
+        specifier: ^4.8.4
+        version: 4.8.4
       three:
         specifier: ^0.187.0
         version: 0.187.0
