@@ -92,6 +92,7 @@ All notable changes are recorded here. The format follows
 
 ### Changed
 
+- The dice tray and the `/dice` page move to the "tavern" style (ARCH-21): palette, odds, result and history use the theme's colors and the shared buttons and fields. The odds' table of values can be scrolled from the keyboard. Rolls work as before.
 - The game table moves to the "tavern" style (ARCH-21), for the GM and the players: dark wood panels, gold tabs and tools, parchment map with colors of its own in `globals.css` (cells, fog, token shapes, health bars, areas), and the shared buttons and fields everywhere (new `controlClasses` for compact fields, and a shared `Dialog`). The player's token list marks their own tokens "(yours)".
 - Table rolls (GM) made by the dice engine: the full notation (`2d20kh1 + 5`, `4d6kh3`, `2d6ro2`…), detail of each die in the roll log, precise message for an invalid expression. The `table:roll` message sends `expression` instead of `notation`.
 - GM view: the roll form is replaced by the 3D dice roller (palette, dice tray, odds), with the choice between a public roll and a secret roll.

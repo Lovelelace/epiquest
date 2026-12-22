@@ -14,6 +14,7 @@ import {
 } from "../palette";
 import { RollRefusedError, type DiceHistoryQuery } from "../api";
 import type { PaletteSetup } from "../history";
+import { Button, controlClasses } from "@/shared/components";
 import { DiceHistory } from "./DiceHistory";
 import { DiceOdds } from "./DiceOdds";
 import { DicePalette } from "./DicePalette";
@@ -135,8 +136,8 @@ export function DiceRoller({ roll, onRolled, initialPool = ONE_D20, history }: D
     // The roller fills the frame given by its host view. Its layout follows that frame's width
     // (container queries), not the screen's.
     <div className="@container h-full w-full">
-      <div className="flex h-full min-h-0 flex-col overflow-y-auto bg-[#15181d] text-slate-50 @3xl:flex-row @3xl:overflow-hidden">
-        <aside className="relative flex shrink-0 flex-col gap-4 p-4 @3xl:w-80 @3xl:overflow-y-auto @3xl:border-r @3xl:border-slate-800">
+      <div className="flex h-full min-h-0 flex-col overflow-y-auto bg-tavern-950 font-body text-parchment-100 @3xl:flex-row @3xl:overflow-hidden">
+        <aside className="relative flex shrink-0 flex-col gap-4 p-4 @3xl:w-80 @3xl:overflow-y-auto @3xl:border-r @3xl:border-tavern-700">
           <DicePalette
             pool={pool}
             bonus={bonus}
@@ -166,14 +167,17 @@ export function DiceRoller({ roll, onRolled, initialPool = ONE_D20, history }: D
               value={label}
               maxLength={100}
               onChange={(event) => setLabel(event.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-600 bg-slate-800 px-3 py-2 text-slate-50"
+              className={`mt-1 min-h-11 w-full ${controlClasses}`}
             />
           </div>
-          <p className="text-slate-300">
+          <p className="text-parchment-300">
             {expression === "" ? "No dice chosen." : `Roll: ${expression}`}
           </p>
           {failure ? (
-            <p role="alert" className="rounded-lg bg-red-950 px-3 py-2 text-red-100">
+            <p
+              role="alert"
+              className="rounded-lg border border-danger-600 bg-tavern-800 px-3 py-2 text-danger-300"
+            >
               {failure}
             </p>
           ) : null}
@@ -185,11 +189,7 @@ export function DiceRoller({ roll, onRolled, initialPool = ONE_D20, history }: D
               : ""}
           </p>
 
-          {result ? (
-            <div className="rounded-xl bg-white text-slate-900">
-              <RollResult roll={result} />
-            </div>
-          ) : null}
+          {result ? <RollResult roll={result} /> : null}
         </aside>
 
         <DiceTray ref={tray} kinds={kinds} sound={sound} className="min-h-[360px] flex-1">
@@ -201,7 +201,7 @@ export function DiceRoller({ roll, onRolled, initialPool = ONE_D20, history }: D
                 setSound(!sound);
                 saveSound(!sound);
               }}
-              className="flex min-h-11 items-center gap-2 rounded-xl bg-black/60 px-3 text-sm font-semibold text-slate-50 hover:bg-black/75"
+              className="flex min-h-11 items-center gap-2 rounded-xl border border-tavern-600 bg-tavern-night/80 px-3 text-sm font-semibold text-parchment-50 hover:border-gold-400"
             >
               <svg
                 width="20"
@@ -229,7 +229,7 @@ export function DiceRoller({ roll, onRolled, initialPool = ONE_D20, history }: D
                 type="button"
                 aria-expanded={historyOpen}
                 onClick={() => (historyOpen ? closeHistory() : setHistoryOpen(true))}
-                className="flex min-h-11 items-center rounded-xl bg-black/60 px-3 text-sm font-semibold text-slate-50 hover:bg-black/75"
+                className="flex min-h-11 items-center rounded-xl border border-tavern-600 bg-tavern-night/80 px-3 text-sm font-semibold text-parchment-50 hover:border-gold-400"
               >
                 History
               </button>
@@ -242,25 +242,24 @@ export function DiceRoller({ roll, onRolled, initialPool = ONE_D20, history }: D
             // The total in large type, over the tray. Screen readers already have the announcement.
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute right-4 top-4 rounded-2xl bg-black/60 px-6 py-3 text-right"
+              className="pointer-events-none absolute right-4 top-4 rounded-2xl border border-tavern-600 bg-tavern-night/80 px-6 py-3 text-right"
             >
-              <p className="text-sm font-semibold uppercase tracking-wide text-amber-200">
+              <p className="text-sm font-semibold uppercase tracking-wide text-gold-300">
                 {result.label ?? "Total"}
               </p>
-              <p className="font-serif text-6xl font-bold leading-none text-amber-400 @3xl:text-7xl">
+              <p className="font-display text-6xl font-bold leading-none text-gold-400 @3xl:text-7xl">
                 {result.total}
               </p>
             </div>
           ) : null}
           <div className="pointer-events-none absolute inset-x-0 bottom-6 flex justify-center">
-            <button
-              type="button"
-              onClick={launch}
+            <Button
+              onClick={() => void launch()}
               disabled={!canRoll}
-              className="pointer-events-auto min-h-14 rounded-xl bg-amber-400 px-8 font-serif text-xl font-bold text-stone-900 shadow-lg shadow-black/40 disabled:cursor-not-allowed disabled:bg-slate-500 disabled:text-slate-100"
+              className="pointer-events-auto min-h-14 px-8 font-display text-xl"
             >
               {rolling ? "Rolling…" : "Roll the dice"}
-            </button>
+            </Button>
           </div>
         </DiceTray>
       </div>

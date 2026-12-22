@@ -58,6 +58,9 @@
   --color-area-4: #e11d48;
   --color-area-5: #16a34a;
 
+  /* Dice odds chart: what misses the target, beside the gold of what reaches it. */
+  --color-chart-muted: #8a7456;
+
   /* States. */
   --color-danger-300: #ff9a85;
   --color-danger-500: #b3372a;

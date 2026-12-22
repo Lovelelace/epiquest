@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from "react";
 import { formatChance, monotonePath, oddsShape } from "../odds/odds";
+import { controlClasses } from "@/shared/components";
 import { OddsCalculator } from "../odds/run-odds";
 
 /** Chart dimensions (`viewBox` units); it stretches to the column width. */
@@ -21,9 +22,9 @@ const PLOT_W = WIDTH - MARGIN.left - MARGIN.right;
 const PLOT_H = HEIGHT - MARGIN.top - MARGIN.bottom;
 const BASELINE = MARGIN.top + PLOT_H;
 
-/** Mark colors: the accent for what reaches the target value, a gray for the rest. */
-const ACCENT = "#fbbf24";
-const MUTED = "#64748b";
+/** Mark colors: the accent for what reaches the target value, a muted brown for the rest. */
+const ACCENT = "var(--color-gold-400)";
+const MUTED = "var(--color-chart-muted)";
 
 export interface DiceOddsProps {
   /** Expression of the roll built in the palette (`2d20kh1 + 5`). Empty: nothing to compute. */
@@ -89,16 +90,16 @@ export function DiceOdds({ expression }: DiceOddsProps) {
   return (
     <section
       aria-labelledby={`${id}-title`}
-      className="flex flex-col gap-3 rounded-2xl border border-slate-700 bg-slate-900 p-5 text-slate-50"
+      className="flex flex-col gap-3 rounded-xl border border-tavern-600 bg-linear-to-b from-tavern-750 to-tavern-850 p-5 text-parchment-100"
     >
-      <h2 id={`${id}-title`} className="font-serif text-xl font-semibold">
+      <h2 id={`${id}-title`} className="font-display text-xl font-bold text-parchment-50">
         Odds
       </h2>
 
       {expression === "" ? (
-        <p className="text-sm text-slate-300">Choose dice to see their odds.</p>
+        <p className="text-sm text-parchment-300">Choose dice to see their odds.</p>
       ) : !odds ? (
-        <p className="text-sm text-slate-300">
+        <p className="text-sm text-parchment-300">
           {computing ? "Computing…" : "Cannot compute the odds."}
         </p>
       ) : (
@@ -125,14 +126,14 @@ export function DiceOdds({ expression }: DiceOddsProps) {
                 value={target}
                 placeholder="AC, DC…"
                 onChange={(event) => setTarget(event.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-600 bg-slate-800 px-3 py-2 text-slate-50"
+                className={`mt-1 min-h-11 w-full ${controlClasses}`}
               />
             </div>
             <p aria-live="polite" className="min-w-24 pb-2 text-right">
               {chance === null ? null : (
                 <>
                   <span className="sr-only">Chance to reach {validGoal}: </span>
-                  <span className="font-serif text-2xl font-bold text-amber-300">
+                  <span className="font-display text-2xl font-bold text-gold-300">
                     {formatChance(chance)}
                   </span>
                 </>
@@ -141,20 +142,25 @@ export function DiceOdds({ expression }: DiceOddsProps) {
           </div>
 
           {odds.exact ? null : (
-            <p className="text-sm text-slate-300">
+            <p className="text-sm text-parchment-300">
               Roll too large for an exact calculation: estimated by simulation.
             </p>
           )}
 
           <details onToggle={(event) => setTableOpen(event.currentTarget.open)}>
-            <summary className="cursor-pointer text-sm text-amber-200 underline-offset-4 hover:underline">
+            <summary className="cursor-pointer text-sm text-gold-300 underline-offset-4 hover:underline">
               Table of values
             </summary>
             {tableOpen ? (
-              <div className="mt-2 max-h-64 overflow-y-auto rounded-lg bg-white text-slate-900">
+              <div
+                role="region"
+                aria-label="Table of values, scrolls"
+                tabIndex={0}
+                className="mt-2 max-h-64 overflow-y-auto rounded-lg border border-tavern-600 bg-tavern-900 text-parchment-100"
+              >
                 <table className="w-full text-sm">
                   <caption className="sr-only">Odds of each total of {expression}</caption>
-                  <thead className="sticky top-0 bg-slate-100">
+                  <thead className="sticky top-0 bg-tavern-750">
                     <tr>
                       <th scope="col" className="px-2 py-1 text-left">
                         Total
@@ -169,7 +175,7 @@ export function DiceOdds({ expression }: DiceOddsProps) {
                   </thead>
                   <tbody>
                     {odds.distribution.map(({ value, probability }) => (
-                      <tr key={value} className="border-t border-slate-200">
+                      <tr key={value} className="border-t border-tavern-700">
                         <th scope="row" className="px-2 py-1 text-left font-mono font-normal">
                           {value}
                         </th>
@@ -281,7 +287,7 @@ function Chart({ id, odds, goal, hover, onHover, atLeast }: ChartProps) {
             cy={y(hovered.probability)}
             r={4}
             fill={ACCENT}
-            stroke="#0f172a"
+            stroke="var(--color-tavern-900)"
             strokeWidth={2}
           />
         ) : null}
@@ -315,13 +321,25 @@ function Chart({ id, odds, goal, hover, onHover, atLeast }: ChartProps) {
           x2={WIDTH - MARGIN.right}
           y1={MARGIN.top}
           y2={MARGIN.top}
-          stroke="#334155"
+          stroke="var(--color-tavern-600)"
           strokeWidth={1}
         />
-        <text x={MARGIN.left - 4} y={MARGIN.top + 4} textAnchor="end" fontSize={10} fill="#cbd5e1">
+        <text
+          x={MARGIN.left - 4}
+          y={MARGIN.top + 4}
+          textAnchor="end"
+          fontSize={10}
+          fill="var(--color-parchment-300)"
+        >
           {formatChance(peak)}
         </text>
-        <text x={MARGIN.left - 4} y={BASELINE} textAnchor="end" fontSize={10} fill="#cbd5e1">
+        <text
+          x={MARGIN.left - 4}
+          y={BASELINE}
+          textAnchor="end"
+          fontSize={10}
+          fill="var(--color-parchment-300)"
+        >
           0
         </text>
         {marks}
@@ -330,7 +348,7 @@ function Chart({ id, odds, goal, hover, onHover, atLeast }: ChartProps) {
           x2={WIDTH - MARGIN.right}
           y1={BASELINE}
           y2={BASELINE}
-          stroke="#475569"
+          stroke="var(--color-tavern-500)"
           strokeWidth={1}
         />
         {goalX !== null ? (
@@ -339,12 +357,12 @@ function Chart({ id, odds, goal, hover, onHover, atLeast }: ChartProps) {
             x2={goalX}
             y1={MARGIN.top}
             y2={BASELINE}
-            stroke="#e2e8f0"
+            stroke="var(--color-parchment-200)"
             strokeWidth={1}
           />
         ) : null}
         {goalX === null || goalX - MARGIN.left > 22 ? (
-          <text x={MARGIN.left} y={HEIGHT - 6} fontSize={10} fill="#cbd5e1">
+          <text x={MARGIN.left} y={HEIGHT - 6} fontSize={10} fill="var(--color-parchment-300)">
             {min}
           </text>
         ) : null}
@@ -354,7 +372,7 @@ function Chart({ id, odds, goal, hover, onHover, atLeast }: ChartProps) {
             y={HEIGHT - 6}
             textAnchor="end"
             fontSize={10}
-            fill="#cbd5e1"
+            fill="var(--color-parchment-300)"
           >
             {max}
           </text>
@@ -365,7 +383,7 @@ function Chart({ id, odds, goal, hover, onHover, atLeast }: ChartProps) {
             y={HEIGHT - 6}
             textAnchor="middle"
             fontSize={10}
-            fill="#f8fafc"
+            fill="var(--color-parchment-50)"
             fontWeight={600}
           >
             {goal}
@@ -375,14 +393,11 @@ function Chart({ id, odds, goal, hover, onHover, atLeast }: ChartProps) {
       {hovered && hoverX !== null ? (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute top-0 max-w-full -translate-x-1/2 whitespace-nowrap rounded-md bg-slate-50 px-2 py-1 text-xs text-slate-900 shadow"
+          className="pointer-events-none absolute top-0 max-w-full -translate-x-1/2 whitespace-nowrap rounded-md bg-parchment-50 px-2 py-1 text-xs text-ink shadow"
           style={{ left: `${Math.min(80, Math.max(20, (hoverX / WIDTH) * 100))}%` }}
         >
           <strong>{hovered.value}</strong>: {formatChance(hovered.probability)}
-          <span className="text-slate-600">
-            {" "}
-            · at least: {formatChance(atLeast.get(hovered.value) ?? 0)}
-          </span>
+          <span> · at least: {formatChance(atLeast.get(hovered.value) ?? 0)}</span>
         </div>
       ) : null}
     </div>

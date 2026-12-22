@@ -4,6 +4,7 @@ import type { DiceRoll, DiceRollsPage } from "@epiquest/schemas";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import type { DiceHistoryQuery } from "../api";
 import { paletteSetupFor, type PaletteSetup } from "../history";
+import { Button } from "@/shared/components";
 import { RollResult } from "./RollResult";
 
 /** Rolls loaded per page. */
@@ -105,24 +106,20 @@ export function DiceHistory({ load, latest, onReroll, onClose }: DiceHistoryProp
       role="dialog"
       aria-labelledby={`${id}-title`}
       onKeyDown={onKeyDown}
-      className="absolute inset-y-0 right-0 z-10 flex w-full max-w-sm flex-col border-l border-slate-700 bg-slate-900 text-slate-50 shadow-2xl shadow-black/60"
+      className="absolute inset-y-0 right-0 z-10 flex w-full max-w-sm flex-col border-l border-tavern-600 bg-tavern-850 font-body text-parchment-100 shadow-2xl shadow-black/60"
     >
-      <div className="flex items-center justify-between gap-2 border-b border-slate-700 p-4">
+      <div className="flex items-center justify-between gap-2 border-b border-tavern-700 p-4">
         <h2
           id={`${id}-title`}
           ref={titleRef}
           tabIndex={-1}
-          className="font-serif text-xl font-semibold"
+          className="font-display text-xl font-bold text-parchment-50"
         >
           Roll history
         </h2>
-        <button
-          type="button"
-          onClick={onClose}
-          className="min-h-11 rounded-lg border border-slate-600 px-3 hover:border-amber-400"
-        >
+        <Button variant="quiet" onClick={onClose}>
           Close
-        </button>
+        </Button>
       </div>
 
       <div
@@ -131,15 +128,14 @@ export function DiceHistory({ load, latest, onReroll, onClose }: DiceHistoryProp
       >
         {status === "loading" ? <p>Loading…</p> : null}
         {status === "error" ? (
-          <div role="alert" className="mb-3 rounded-lg bg-red-950 px-3 py-2 text-red-100">
+          <div
+            role="alert"
+            className="mb-3 rounded-lg border border-danger-600 bg-tavern-800 px-3 py-2 text-danger-300"
+          >
             <p>The history could not be loaded.</p>
-            <button
-              type="button"
-              onClick={() => setAttempt((n) => n + 1)}
-              className="mt-2 min-h-11 rounded-lg border border-red-300 px-3"
-            >
+            <Button variant="quiet" className="mt-2" onClick={() => setAttempt((n) => n + 1)}>
               Try again
-            </button>
+            </Button>
           </div>
         ) : null}
         {status !== "loading" && status !== "error" && rolls.length === 0 ? (
@@ -151,41 +147,39 @@ export function DiceHistory({ load, latest, onReroll, onClose }: DiceHistoryProp
             const expanded = open === roll.id;
             const setup = expanded ? paletteSetupFor(roll.expression) : null;
             return (
-              <li key={roll.id} className="rounded-xl bg-slate-800">
+              <li key={roll.id} className="rounded-xl border border-tavern-700 bg-tavern-800">
                 <button
                   type="button"
                   aria-expanded={expanded}
                   aria-controls={`${id}-${roll.id}`}
                   onClick={() => setOpen(expanded ? null : roll.id)}
-                  className="flex min-h-14 w-full items-center gap-3 rounded-xl px-3 py-2 text-left hover:bg-slate-700"
+                  className="flex min-h-14 w-full items-center gap-3 rounded-xl px-3 py-2 text-left hover:bg-tavern-750"
                 >
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold">
                       {roll.label ?? roll.expression}
                     </span>
-                    <span className="block text-sm text-slate-300">
+                    <span className="block text-sm text-parchment-300">
                       {roll.label ? `${roll.expression} · ` : ""}
                       {when(roll.rolledAt)}
                     </span>
                   </span>
-                  <span className="font-serif text-2xl font-bold text-amber-400">{roll.total}</span>
+                  <span className="font-display text-2xl font-bold text-gold-400">
+                    {roll.total}
+                  </span>
                 </button>
                 {expanded ? (
                   <div id={`${id}-${roll.id}`} className="flex flex-col gap-3 px-3 pb-3">
-                    <div className="rounded-xl bg-white text-slate-900">
-                      <RollResult roll={roll} heading="h3" />
-                    </div>
-                    <button
-                      type="button"
+                    <RollResult roll={roll} heading="h3" />
+                    <Button
                       disabled={setup === null}
                       aria-describedby={setup === null ? `${id}-${roll.id}-why` : undefined}
                       onClick={() => setup && onReroll(setup)}
-                      className="min-h-11 rounded-lg bg-amber-400 px-4 font-semibold text-stone-900 disabled:cursor-not-allowed disabled:bg-slate-600 disabled:text-slate-200"
                     >
                       Roll again
-                    </button>
+                    </Button>
                     {setup === null ? (
-                      <p id={`${id}-${roll.id}-why`} className="text-sm text-slate-300">
+                      <p id={`${id}-${roll.id}-why`} className="text-sm text-parchment-300">
                         The palette cannot rebuild this roll (reroll, subtracted dice,
                         multiplication…).
                       </p>
@@ -198,14 +192,14 @@ export function DiceHistory({ load, latest, onReroll, onClose }: DiceHistoryProp
         </ul>
 
         {cursor !== null && status !== "loading" ? (
-          <button
-            type="button"
-            onClick={more}
+          <Button
+            variant="quiet"
+            className="mt-3 w-full"
+            onClick={() => void more()}
             disabled={status === "more"}
-            className="mt-3 min-h-11 w-full rounded-lg border border-slate-600 hover:border-amber-400 disabled:opacity-60"
           >
             {status === "more" ? "Loading…" : "Show more"}
-          </button>
+          </Button>
         ) : null}
       </div>
     </div>
