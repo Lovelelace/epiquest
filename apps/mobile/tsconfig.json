@@ -3,7 +3,7 @@
   "compilerOptions": {
     "declaration": false,
     "sourceMap": false,
-    "types": ["jest"]
+    "types": ["jest", "node"]
   },
-  "include": ["src", ".expo/types/**/*.ts", "expo-env.d.ts"]
+  "include": ["src", "jest.setup.ts", ".expo/types/**/*.ts", "expo-env.d.ts"]
 }
