@@ -10,6 +10,7 @@ import {
   Card,
   CheckboxField,
   ConfirmDialog,
+  Dialog,
   PageHeader,
   SectionTitle,
   SelectField,
@@ -157,6 +158,31 @@ describe("ConfirmDialog", () => {
     expect((screen.getByRole("button", { name: "Cancel" }) as HTMLButtonElement).disabled).toBe(
       true,
     );
+  });
+});
+
+describe("Dialog", () => {
+  it("opens with its title, focuses its first field and closes with Escape", async () => {
+    const onClose = vi.fn();
+    const { container } = render(
+      <Dialog open title="New token" onClose={onClose}>
+        <TextField label="Name" />
+      </Dialog>,
+    );
+    expect(screen.getByRole("dialog", { name: "New token" })).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByLabelText("Name"));
+    fireEvent(screen.getByRole("dialog"), new Event("cancel", { cancelable: true }));
+    expect(onClose).toHaveBeenCalled();
+    await expectAccessible(container);
+  });
+
+  it("keeps its content out of the page while closed", () => {
+    render(
+      <Dialog open={false} title="New token" onClose={() => undefined}>
+        <TextField label="Name" />
+      </Dialog>,
+    );
+    expect(screen.queryByLabelText("Name")).toBeNull();
   });
 });
 

@@ -4,6 +4,7 @@ import { TABLE_EVENTS, type GridPosition, type TablePing } from "@epiquest/schem
 import { useId, useState, type FormEvent } from "react";
 import { describePosition } from "../labels";
 import type { SendAction } from "./GmControls";
+import { buttonClasses, controlClasses } from "@/shared/components";
 
 /** Sends a ping and says how it went. */
 export async function sendPing(
@@ -46,7 +47,7 @@ export function PingPanel({
 
   return (
     <div className="text-sm">
-      <p className="text-amber-200">Shift+click a cell to point at it for the whole table.</p>
+      <p className="text-gold-300">Shift+click a cell to point at it for the whole table.</p>
       <div aria-live="polite" className="sr-only">
         {latest === undefined
           ? ""
@@ -71,7 +72,7 @@ export function PingPanel({
               max={map.columns}
               defaultValue={1}
               required
-              className="w-20 rounded border border-slate-500 px-2 py-1 text-slate-900"
+              className={`w-20 ${controlClasses}`}
             />
           </label>
           <label className="flex flex-col gap-1">
@@ -83,13 +84,10 @@ export function PingPanel({
               max={map.rows}
               defaultValue={1}
               required
-              className="w-20 rounded border border-slate-500 px-2 py-1 text-slate-900"
+              className={`w-20 ${controlClasses}`}
             />
           </label>
-          <button
-            type="submit"
-            className="min-h-6 rounded border-2 border-amber-300 px-3 py-1 font-semibold text-amber-200 hover:bg-slate-800"
-          >
+          <button type="submit" className={buttonClasses("quiet", "sm")}>
             Ping
           </button>
         </form>

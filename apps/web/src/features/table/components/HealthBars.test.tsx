@@ -29,7 +29,7 @@ describe("health bars", () => {
     );
     const bar = screen.getByTestId(`health-${lyra!.id}`);
     expect(bar.style.width).toBe("25%");
-    expect(bar.className).toContain("bg-red-600");
+    expect(bar.className).toContain("bg-health-low");
     expect(screen.getByTestId(`down-${goblin!.id}`)).toBeDefined();
     expect(screen.queryByTestId(`health-${goblin!.id}`)).toBeNull();
   });

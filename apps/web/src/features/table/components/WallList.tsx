@@ -1,6 +1,7 @@
 import type { Wall } from "@epiquest/schemas";
 import { useId } from "react";
 import { describeWall, wallKind } from "../labels";
+import { buttonClasses } from "@/shared/components";
 
 /**
  * Text alternative to the map's walls and doors (A11Y-11). Collapsed by default: a map can have
@@ -15,7 +16,7 @@ export function WallList({
   onDoorToggle?: (door: Wall) => void;
 }) {
   const titleId = useId();
-  if (walls.length === 0) return <p className="text-sm text-slate-700">No visible walls.</p>;
+  if (walls.length === 0) return <p className="text-sm text-parchment-300">No visible walls.</p>;
   return (
     <details className="text-sm">
       <summary id={titleId} className="cursor-pointer font-medium">
@@ -30,7 +31,7 @@ export function WallList({
                 type="button"
                 onClick={() => onDoorToggle(wall)}
                 aria-label={`${wall.door.isOpen ? "Close" : "Open"} the door ${describeWall(wall)}`}
-                className="ml-2 min-h-6 rounded border border-slate-700 px-2 text-xs font-medium hover:bg-slate-100 focus-visible:outline-3 focus-visible:outline-amber-500"
+                className={`ml-2 ${buttonClasses("quiet", "sm")}`}
               >
                 {wall.door.isOpen ? "Close" : "Open"}
               </button>

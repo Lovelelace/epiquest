@@ -19,10 +19,10 @@ export function PlayerDiceRoller({
   const id = useId();
   return (
     <section aria-labelledby={`${id}-title`} className="space-y-3">
-      <h2 id={`${id}-title`} className="text-lg font-semibold">
+      <h2 id={`${id}-title`} className="font-display text-lg font-bold text-parchment-50">
         Roll the dice
       </h2>
-      <p className="text-sm text-slate-700">{PLAYER_ROLL_NOTE}</p>
+      <p className="text-sm text-parchment-300">{PLAYER_ROLL_NOTE}</p>
       <TrayToggle isOpen={isTrayOpen} onToggle={onToggleTray} toggleRef={toggleRef} />
     </section>
   );

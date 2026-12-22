@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { attackReasons, combineRollModes, isAutomaticCritical, saveEffect } from "./conditions.js";
+import {
+  attackReasons,
+  combineRollModes,
+  immobilizedBy,
+  isAutomaticCritical,
+  saveEffect,
+} from "./conditions.js";
 
 describe("attackReasons", () => {
   it("gives disadvantage to a poisoned or prone attacker", () => {
@@ -58,5 +64,18 @@ describe("saveEffect", () => {
   it("gives disadvantage on Dexterity saves to a restrained creature", () => {
     expect(saveEffect(["restrained"], "dex")).toMatchObject({ type: "roll", mode: "disadvantage" });
     expect(saveEffect(["restrained"], "str")).toMatchObject({ mode: "normal" });
+  });
+});
+
+describe("immobilizedBy", () => {
+  it("names the condition that leaves no movement, or 0 hit points", () => {
+    expect(immobilizedBy(["prone", "grappled"], 10)).toBe("grappled");
+    expect(immobilizedBy(["unconscious"], 0)).toBe("unconscious");
+    expect(immobilizedBy([], 0)).toBe("0 hit points");
+  });
+
+  it("lets an incapacitated, prone or exhausted creature move, and an object without HP", () => {
+    expect(immobilizedBy(["incapacitated", "prone", "exhaustion"], 5)).toBeNull();
+    expect(immobilizedBy([], null)).toBeNull();
   });
 });

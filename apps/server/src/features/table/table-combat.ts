@@ -1,4 +1,4 @@
-import { countDownConditions } from "./table-actions.js";
+import { countDownConditions, freshMovement } from "./table-actions.js";
 import { initiativeOrder } from "@epiquest/rules";
 import type { CombatAction, TableCombat, TableState, TableToken } from "@epiquest/schemas";
 import type { ActionResult } from "./table-actions.js";
@@ -85,7 +85,11 @@ export function startCombat(state: TableState): ActionResult {
   }
   const order = initiativeOrder(combat.combatants);
   const first = order.find((combatant) => !isOut(state, combatant.tokenId)) ?? order[0]!;
-  return withCombat(state, { ...combat, round: 1, currentTokenId: first.tokenId });
+  return withCombat(startTurn(state, first.tokenId), {
+    ...combat,
+    round: 1,
+    currentTokenId: first.tokenId,
+  });
 }
 
 /**
@@ -105,7 +109,18 @@ export function changeTurn(state: TableState, step: 1 | -1): ActionResult {
   if (step === -1 && wrapped && combat.round === 1) return withCombat(state, combat);
   // Ending a turn (forward only) counts down the timed conditions of the token whose turn ends.
   const counted = step === 1 ? countDownConditions(state, combat.currentTokenId).state : state;
-  return withCombat(counted, { ...combat, round, currentTokenId: next });
+  // Starting a turn (forward only) gives the token its movement back; going back to undo a
+  // mistake leaves it as it was.
+  const started = step === 1 && next !== null ? startTurn(counted, next) : counted;
+  return withCombat(started, { ...combat, round, currentTokenId: next });
+}
+
+/** Start of a token's turn: it gets its whole movement back (speed, no Dash yet). */
+function startTurn(state: TableState, tokenId: string): TableState {
+  return {
+    ...state,
+    tokens: state.tokens.map((token) => (token.id === tokenId ? freshMovement(token) : token)),
+  };
 }
 
 /** The next combatant able to act, in turn order, or the current one if no other can. */

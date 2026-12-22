@@ -8,6 +8,7 @@ import {
 } from "@epiquest/schemas";
 import { useId, useState, type FormEvent, type KeyboardEvent } from "react";
 import type { SendAction } from "./GmControls";
+import { buttonClasses, controlClasses } from "@/shared/components";
 
 /**
  * Message box of the chat. Players choose between the whole table and a whisper to the GM; the GM
@@ -70,7 +71,7 @@ export function ChatComposer({
 
   return (
     <form onSubmit={onSubmit} className="space-y-2" aria-labelledby={`${ids}-title`}>
-      <h2 id={`${ids}-title`} className="text-lg font-semibold">
+      <h2 id={`${ids}-title`} className="font-display text-lg font-bold text-parchment-50">
         Chat
       </h2>
       <label className="flex flex-col gap-1">
@@ -82,10 +83,10 @@ export function ChatComposer({
           maxLength={CHAT_MESSAGE_MAX_LENGTH}
           rows={2}
           aria-describedby={`${ids}-hint`}
-          className="rounded border border-slate-500 px-2 py-1"
+          className={controlClasses}
         />
       </label>
-      <p id={`${ids}-hint`} className="text-sm text-slate-700">
+      <p id={`${ids}-hint`} className="text-sm text-parchment-300">
         Enter sends, Shift+Enter starts a new line.
       </p>
       <div className="flex flex-wrap items-end gap-3">
@@ -95,7 +96,7 @@ export function ChatComposer({
             <select
               value={speaker}
               onChange={(event) => setSpeaker(event.target.value)}
-              className="rounded border border-slate-500 px-2 py-1"
+              className={controlClasses}
             >
               <option value="">Yourself</option>
               {speakers.map((token) => (
@@ -112,7 +113,7 @@ export function ChatComposer({
               <input
                 type="radio"
                 name={`${ids}-to`}
-                className="h-5 w-5"
+                className="h-5 w-5 accent-gold-400"
                 checked={to === "everyone"}
                 onChange={() => setTo("everyone")}
               />
@@ -122,7 +123,7 @@ export function ChatComposer({
               <input
                 type="radio"
                 name={`${ids}-to`}
-                className="h-5 w-5"
+                className="h-5 w-5 accent-gold-400"
                 checked={to === "gm"}
                 onChange={() => setTo("gm")}
               />
@@ -133,7 +134,7 @@ export function ChatComposer({
         <button
           type="submit"
           disabled={busy || text.trim() === ""}
-          className="min-h-6 rounded border-2 border-slate-900 bg-slate-900 px-3 py-1 font-semibold text-white hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+          className={buttonClasses("primary", "sm")}
         >
           Send
         </button>

@@ -1,6 +1,6 @@
 import { wallOnSide, type CellSide } from "@epiquest/rules";
 import { tableStateSchema, type GridPosition, type TableState, type Wall } from "@epiquest/schemas";
-import { DEMO_CAMPAIGN_ID } from "./campaign-membership.js";
+import { DEMO_CAMPAIGN_ID, DEMO_USERS } from "./campaign-membership.js";
 
 /** Area revealed at the start: the entrance to the clearing, top left. */
 const INITIAL_REVEALED_COLUMNS = 5;
@@ -53,6 +53,7 @@ export function createDemoTableState(): TableState {
         id: "0d1e2f3a-4b5c-4d6e-8f70-81a2b3c4d5e1",
         name: "Lyra",
         kind: "character",
+        ownerId: DEMO_USERS.firstPlayer,
         position: { column: 1, row: 1 },
         isVisibleToPlayers: true,
         hitPoints: { current: 12, maximum: 12 },
@@ -69,6 +70,8 @@ export function createDemoTableState(): TableState {
         id: "0d1e2f3a-4b5c-4d6e-8f70-81a2b3c4d5e2",
         name: "Brann",
         kind: "character",
+        ownerId: DEMO_USERS.secondPlayer,
+        speed: 25,
         position: { column: 2, row: 2 },
         isVisibleToPlayers: true,
         hitPoints: { current: 14, maximum: 14 },

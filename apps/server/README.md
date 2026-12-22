@@ -217,6 +217,32 @@ public and broadcast to everyone; it is refused to a connection that has not joi
 campaign's table or whose user is no longer a member. Each roll carries its author
 (`author: { id, name }`), whose name is the member's display name.
 
+Players walk the tokens the GM gives them. A token has an owner (`ownerId`, a player of the game
+or `null`), a walking speed in feet (`speed`, 30 by default; a character's from its sheet, a
+monster's from its stat block) and the movement used since it was last given back
+(`movementUsed`, `extraMovement`). The GM gives a token with `table:set-token-owner` (refused with
+`OWNER_NOT_A_PLAYER` for anyone but a player of the game, or with `table:add-tokens`), sets its
+speed with `table:set-token-speed`, grants a Dash with `table:dash` (the token's speed added until
+the next reset) and gives movement back outside combat with `table:new-round` (every token, or one
+with `tokenId`). In combat, a token gets its movement back at the start of its turn.
+
+A player walks their token with `table:move-own-token { campaignId, tokenId, position }`, checked
+in this order: the game allows it (lobby setting "players move their own tokens", read with the
+members; always on in the demo) or `PLAYERS_CANNOT_MOVE`; the token is theirs or `NOT_YOUR_TOKEN`;
+in a started combat, a combatant walks on its own turn only (`NOT_YOUR_TURN`); a grappled,
+restrained, paralyzed, petrified, stunned or unconscious token, or one at 0 HP, does not move
+(`TOKEN_CANNOT_MOVE`, `immobilizedBy` in `@epiquest/rules`, and its movement left is 0); the target
+must be revealed (`CELL_IN_FOG`) and the walk stays on revealed cells, so that answers never depend
+on the walls in the fog (ADR 0004); then the shortest
+walk (`movementCost` in `@epiquest/rules`: 5 ft a cell, diagonals included, no wall, closed door or
+cut corner crossed) must fit in the movement left (`NOT_ENOUGH_MOVEMENT`, or `BLOCKED_BY_WALL` when
+no walk gets there). The GM's own moves (`table:move-token`) stay free.
+
+Each player gets their own projection (`projectForPlayers(state, viewerId)`): the tokens the GM gave
+them are always shown to them, hidden or in the fog, with exact hit points and
+`movement: { speed, left }`; every other token says `isMine: false` and `movement: null`, so nobody
+learns whose another token is. A player who owns no token gets the view shared by the room.
+
 Who belongs to which game comes from the games feature: `CampaignDirectory` reads a game's members
 (`CampaignsService.tableMembersOf`) when a connection joins its table and whenever they change,
 so that every action still checks roles synchronously. When a game's members change, the gateway

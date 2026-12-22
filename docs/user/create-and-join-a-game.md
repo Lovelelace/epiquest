@@ -9,8 +9,9 @@ offers to sign in or create one, and the demo game stays open to everyone.
 
 - a **name** (80 characters at most) and an optional **description**;
 - the **maximum number of players**, from 1 to 8, the GM not counted;
-- whether **players move their own token**. The setting is saved now; it will apply once
-  characters are tied to the game.
+- whether **players move their own token**: at the table, a player then walks the tokens you give
+  them, within their speed (see [Using the game table](use-the-game-table.md)). You can change it
+  later in the lobby; players at the table see the change at once.
 
 You become the game's GM and land in its **lobby**.
 

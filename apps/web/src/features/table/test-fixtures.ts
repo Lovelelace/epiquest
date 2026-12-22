@@ -21,6 +21,8 @@ export const playerView: PlayerTableView = {
       position: { column: 0, row: 0 },
       health: { type: "exact", current: 9, maximum: 12 },
       conditions: [],
+      isMine: false,
+      movement: null,
     },
     {
       id: "0d1e2f3a-4b5c-4d6e-8f70-81a2b3c4d5e3",
@@ -29,6 +31,8 @@ export const playerView: PlayerTableView = {
       position: { column: 1, row: 1 },
       health: { type: "approximate", status: "bloodied" },
       conditions: [],
+      isMine: false,
+      movement: null,
     },
   ],
   revealedCells: [
@@ -63,6 +67,7 @@ export const playerView: PlayerTableView = {
   chat: [],
   templates: [],
   handouts: [],
+  playersMoveTokens: false,
 };
 
 export const gmState: TableState = {
@@ -93,6 +98,10 @@ export const gmState: TableState = {
       saves: { str: 0, dex: 3, con: 1, int: 0, wis: 0, cha: -1 },
       conditions: [],
       conditionRounds: [],
+      ownerId: null,
+      speed: 30,
+      movementUsed: 0,
+      extraMovement: 0,
     },
     {
       id: "0d1e2f3a-4b5c-4d6e-8f70-81a2b3c4d5e4",
@@ -110,6 +119,10 @@ export const gmState: TableState = {
       saves: { str: 0, dex: 3, con: 1, int: 0, wis: 0, cha: -1 },
       conditions: [],
       conditionRounds: [],
+      ownerId: null,
+      speed: 30,
+      movementUsed: 0,
+      extraMovement: 0,
     },
   ],
   revealedCells: playerView.revealedCells,

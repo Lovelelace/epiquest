@@ -2,6 +2,7 @@
 
 import type { TableRollVisibility } from "@epiquest/schemas";
 import { useId, type Ref } from "react";
+import { buttonClasses } from "@/shared/components";
 
 export const VISIBILITY_NOTES: Record<TableRollVisibility, string> = {
   public: "Public: players see the result",
@@ -29,7 +30,7 @@ export function GmDiceRoller({
   const id = useId();
   return (
     <section aria-labelledby={`${id}-title`} className="space-y-3">
-      <h2 id={`${id}-title`} className="text-lg font-semibold">
+      <h2 id={`${id}-title`} className="font-display text-lg font-bold text-parchment-50">
         Roll the dice
       </h2>
       <fieldset className="flex flex-wrap items-center gap-x-4">
@@ -42,7 +43,7 @@ export function GmDiceRoller({
               value={value}
               checked={visibility === value}
               onChange={() => onVisibilityChange(value)}
-              className="h-5 w-5"
+              className="h-5 w-5 accent-gold-400"
             />
             {VISIBILITY_NOTES[value]}
           </label>
@@ -69,7 +70,7 @@ export function TrayToggle({
       type="button"
       aria-expanded={isOpen}
       onClick={onToggle}
-      className="min-h-11 rounded-xl bg-amber-400 px-5 font-serif text-lg font-bold text-stone-900 hover:bg-amber-300"
+      className={buttonClasses("primary")}
     >
       {isOpen ? "Close the dice tray" : "Open the dice tray"}
     </button>

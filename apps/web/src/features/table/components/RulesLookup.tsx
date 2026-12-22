@@ -9,10 +9,10 @@ import {
   type RuleType,
 } from "@/features/rules";
 import { getSrdEntry, searchSrd } from "@/shared/lib/srd";
+import { buttonClasses, controlClasses } from "@/shared/components";
 
-const FIELD = "rounded border border-slate-500 px-2 py-1";
-const BUTTON =
-  "min-h-6 rounded border-2 border-slate-900 bg-white px-3 py-1 font-medium hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50";
+const FIELD = controlClasses;
+const BUTTON = buttonClasses("quiet", "sm");
 
 interface Result {
   slug: string;
@@ -77,7 +77,7 @@ export function RulesLookup() {
 
   return (
     <section aria-labelledby={`${ids}-title`} className="space-y-4">
-      <h2 id={`${ids}-title`} className="text-lg font-semibold">
+      <h2 id={`${ids}-title`} className="font-display text-lg font-bold text-parchment-50">
         Rules
       </h2>
       <form
@@ -129,7 +129,7 @@ export function RulesLookup() {
                   if (element === null) resultButtons.current.delete(result.slug);
                   else resultButtons.current.set(result.slug, element);
                 }}
-                className="text-left text-blue-800 underline"
+                className="text-left text-gold-300 underline hover:text-gold-400"
                 onClick={() => void open(result, results.type)}
               >
                 {result.name}
