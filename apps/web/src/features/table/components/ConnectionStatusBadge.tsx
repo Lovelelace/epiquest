@@ -5,19 +5,23 @@ const STATUS_TEXT: Record<ConnectionStatus, { symbol: string; label: string; cla
     connecting: {
       symbol: "…",
       label: "Connecting",
-      className: "border-slate-400 bg-slate-100",
+      className: "border-tavern-500 bg-tavern-800",
     },
     connected: {
       symbol: "●",
       label: "Connected, syncing live",
-      className: "border-emerald-700 bg-emerald-50",
+      className: "border-success-300/60 bg-tavern-800 text-success-300",
     },
     reconnecting: {
       symbol: "↻",
       label: "Connection lost, reconnecting…",
-      className: "border-amber-700 bg-amber-50",
+      className: "border-gold-500 bg-tavern-800 text-gold-300",
     },
-    refused: { symbol: "✕", label: "Access denied", className: "border-rose-700 bg-rose-50" },
+    refused: {
+      symbol: "✕",
+      label: "Access denied",
+      className: "border-danger-600 bg-tavern-800 text-danger-300",
+    },
   };
 
 /** Real-time connection status, conveyed by text and a symbol, not only by color. */
@@ -32,7 +36,7 @@ export function ConnectionStatusBadge({
   return (
     <p
       role="status"
-      className={`inline-flex items-center gap-2 rounded border px-3 py-1 text-sm text-slate-900 ${className}`}
+      className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-sm text-parchment-100 ${className}`}
     >
       <span aria-hidden="true">{symbol}</span>
       <span>

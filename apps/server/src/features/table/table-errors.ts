@@ -31,6 +31,14 @@ const MESSAGES: Record<TableErrorCode, string> = {
   TEMPLATE_NOT_FOUND: "This area is no longer on the map.",
   CHARACTER_NOT_FOUND: "No character has this id. Check the link to the character sheet.",
   NO_SUCH_ATTACK: "This token has no such attack.",
+  NOT_YOUR_TOKEN: "You can only move the tokens the GM gave you.",
+  PLAYERS_CANNOT_MOVE: "In this game, only the GM moves the tokens.",
+  NOT_YOUR_TURN: "Wait for this token's turn to move it.",
+  NOT_ENOUGH_MOVEMENT: "This token does not have enough movement left to go there.",
+  OWNER_NOT_A_PLAYER: "A token can only be given to a player of this game.",
+  TOKEN_CANNOT_MOVE:
+    "This token cannot move: it is grappled, restrained, paralyzed, petrified, stunned, unconscious or at 0 HP.",
+  CELL_IN_FOG: "Your token can only walk on revealed cells.",
 };
 
 /** Error in the uniform format; `message` refines the code's default message. */

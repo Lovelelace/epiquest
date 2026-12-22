@@ -11,8 +11,9 @@ import { useId, useState, type FormEvent } from "react";
 import { tokensInArea } from "../areas";
 import { rollNote } from "./GmAttackPanel";
 import type { SendAction } from "./GmControls";
+import { buttonClasses, controlClasses } from "@/shared/components";
 
-const FIELD = "rounded border border-slate-500 px-2 py-1";
+const FIELD = controlClasses;
 
 export const ABILITY_LABELS: Record<Ability, string> = {
   str: "Strength",
@@ -132,9 +133,9 @@ export function GmSavePanel({ state, send }: { state: TableState; send: SendActi
   return (
     <section
       aria-labelledby={`${ids}-title`}
-      className="space-y-3 rounded border-2 border-slate-300 p-3"
+      className="space-y-3 rounded border-2 border-tavern-700 p-3"
     >
-      <h2 id={`${ids}-title`} className="text-lg font-semibold">
+      <h2 id={`${ids}-title`} className="font-display text-lg font-bold text-parchment-50">
         Saving throw
       </h2>
       <form onSubmit={(event) => void onSubmit(event)} className="space-y-3">
@@ -162,7 +163,7 @@ export function GmSavePanel({ state, send }: { state: TableState; send: SendActi
               <label key={token.id} className="flex items-center gap-2">
                 <input
                   type="checkbox"
-                  className="h-5 w-5"
+                  className="h-5 w-5 accent-gold-400"
                   checked={selected.has(token.id)}
                   onChange={(event) => toggle(token.id, event.target.checked)}
                 />
@@ -230,7 +231,7 @@ export function GmSavePanel({ state, send }: { state: TableState; send: SendActi
             />
           </label>
         </div>
-        <p id={`${ids}-damage`} className="text-sm text-slate-700">
+        <p id={`${ids}-damage`} className="text-sm text-parchment-300">
           Dice such as 8d6, rolled once for everyone. Empty for a save without damage.
         </p>
         <fieldset className="flex flex-wrap gap-3">
@@ -239,7 +240,7 @@ export function GmSavePanel({ state, send }: { state: TableState; send: SendActi
             <input
               type="radio"
               name={`${ids}-success`}
-              className="h-5 w-5"
+              className="h-5 w-5 accent-gold-400"
               checked={onSuccess === "half"}
               onChange={() => setOnSuccess("half")}
             />
@@ -249,7 +250,7 @@ export function GmSavePanel({ state, send }: { state: TableState; send: SendActi
             <input
               type="radio"
               name={`${ids}-success`}
-              className="h-5 w-5"
+              className="h-5 w-5 accent-gold-400"
               checked={onSuccess === "none"}
               onChange={() => setOnSuccess("none")}
             />
@@ -259,7 +260,7 @@ export function GmSavePanel({ state, send }: { state: TableState; send: SendActi
         <label className="flex items-center gap-2">
           <input
             type="checkbox"
-            className="h-5 w-5"
+            className="h-5 w-5 accent-gold-400"
             checked={applyDamage}
             onChange={(event) => setApplyDamage(event.target.checked)}
           />
@@ -268,17 +269,13 @@ export function GmSavePanel({ state, send }: { state: TableState; send: SendActi
         <label className="flex items-center gap-2">
           <input
             type="checkbox"
-            className="h-5 w-5"
+            className="h-5 w-5 accent-gold-400"
             checked={visibility === "gm"}
             onChange={(event) => setVisibility(event.target.checked ? "gm" : "public")}
           />
           Secret rolls (GM only)
         </label>
-        <button
-          type="submit"
-          disabled={busy}
-          className="min-h-6 rounded border-2 border-slate-900 bg-slate-900 px-3 py-1 font-semibold text-white hover:bg-slate-700 disabled:opacity-50"
-        >
+        <button type="submit" disabled={busy} className={buttonClasses("primary", "sm")}>
           {busy ? "Rolling…" : "Roll the saving throws"}
         </button>
       </form>

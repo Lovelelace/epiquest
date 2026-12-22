@@ -14,7 +14,7 @@ export function AreaList({
   if (areas.length === 0) return null;
   return (
     <section aria-labelledby="area-list-title" className="mt-4 space-y-2">
-      <h2 id="area-list-title" className="text-lg font-semibold">
+      <h2 id="area-list-title" className="font-display text-lg font-bold text-parchment-50">
         Areas of effect
       </h2>
       <ul className="list-disc space-y-1 pl-5">

@@ -373,6 +373,8 @@ describe("TableGateway: combat", () => {
       position: { column: 1, row: 0 },
       health: { type: "approximate", status: "unharmed" },
       conditions: [],
+      isMine: false,
+      movement: null,
     });
   });
 
@@ -430,6 +432,7 @@ describe("TableGateway: characters and attacks", () => {
                 hitPoints: { current: 9, maximum: 11 },
                 armorClass: 17,
                 initiativeBonus: 2,
+                speed: 25,
                 attacks: [
                   { name: "Mace", attackBonus: 4, damage: "1d6 + 2", damageType: "bludgeoning" },
                 ],
@@ -476,6 +479,8 @@ describe("TableGateway: characters and attacks", () => {
       position: { column: 0, row: 2 },
       health: { type: "exact", current: 9, maximum: 11 },
       conditions: [],
+      isMine: false,
+      movement: null,
     });
   });
 

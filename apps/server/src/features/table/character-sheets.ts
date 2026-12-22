@@ -1,4 +1,10 @@
-import type { Character, TableState, TokenAttack, TokenSaves } from "@epiquest/schemas";
+import {
+  MAX_TOKEN_SPEED_FEET,
+  type Character,
+  type TableState,
+  type TokenAttack,
+  type TokenSaves,
+} from "@epiquest/schemas";
 import { NotFoundException } from "@nestjs/common";
 import type { CharacterLifeService } from "../characters/character-life.service.js";
 import type { CharactersService } from "../characters/characters.service.js";
@@ -10,6 +16,8 @@ export interface TableCharacterSheet {
   hitPoints: { current: number; maximum: number };
   armorClass: number;
   initiativeBonus: number;
+  /** Walking speed in feet, a multiple of 5 within the table's bounds. */
+  speed: number;
   attacks: TokenAttack[];
   saves: TokenSaves;
 }
@@ -85,6 +93,7 @@ export function toTableSheet(character: Character): TableCharacterSheet {
     hitPoints: { current: Math.min(maximum, character.state.currentHitPoints), maximum },
     armorClass: Math.min(50, Math.max(0, character.statistics.armorClass)),
     initiativeBonus: Math.min(20, Math.max(-10, character.statistics.initiative)),
+    speed: tokenSpeed(character.statistics.speed),
     saves: {
       str: bounded(character.statistics.savingThrows.str.modifier),
       dex: bounded(character.statistics.savingThrows.dex.modifier),
@@ -100,6 +109,11 @@ export function toTableSheet(character: Character): TableCharacterSheet {
       damageType: attack.damageType.toLowerCase(),
     })),
   };
+}
+
+/** A sheet's speed as a token's: down to a whole cell (5 ft), within the table's bounds. */
+function tokenSpeed(feet: number): number {
+  return Math.min(MAX_TOKEN_SPEED_FEET, Math.max(0, Math.floor(feet / 5) * 5));
 }
 
 function bounded(bonus: number): number {

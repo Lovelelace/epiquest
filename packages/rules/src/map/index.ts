@@ -21,3 +21,4 @@ export type {
 } from "./walls.js";
 export { FEET_PER_CELL, METRES_PER_CELL, gridDistance } from "./distance.js";
 export * from "./areas.js";
+export { cellKey, movementCost, reachableCells } from "./movement.js";

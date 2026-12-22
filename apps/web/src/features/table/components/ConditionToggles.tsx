@@ -4,6 +4,7 @@ import { TABLE_CONDITIONS, TABLE_EVENTS, type TableToken } from "@epiquest/schem
 import { useId, useState } from "react";
 import { conditionLabel } from "../labels";
 import type { SendAction } from "./GmControls";
+import { controlClasses } from "@/shared/components";
 
 /** The GM puts a token under conditions or ends them; players see them on the map and in lists. */
 export function ConditionToggles({
@@ -68,10 +69,10 @@ export function ConditionToggles({
           inputMode="numeric"
           value={rounds}
           onChange={(event) => setRounds(event.target.value)}
-          className="w-20 rounded border border-slate-500 px-2 py-1"
+          className={`w-20 ${controlClasses}`}
         />
       </div>
-      <p className="text-sm text-slate-700">
+      <p className="text-sm text-parchment-300">
         A timed condition loses a round at the end of each of {token.name}&apos;s turns.
       </p>
       <fieldset className="mt-2 grid grid-cols-2 gap-1 sm:grid-cols-3">
@@ -80,13 +81,13 @@ export function ConditionToggles({
           <label key={condition} className="flex items-center gap-2">
             <input
               type="checkbox"
-              className="h-5 w-5"
+              className="h-5 w-5 accent-gold-400"
               checked={token.conditions.includes(condition)}
               onChange={(event) => void toggle(condition, event.target.checked)}
             />
             {conditionLabel(condition)}
             {roundsLeft(condition) === null ? null : (
-              <span className="text-sm text-slate-700">({roundsLeft(condition)} left)</span>
+              <span className="text-sm text-parchment-300">({roundsLeft(condition)} left)</span>
             )}
           </label>
         ))}

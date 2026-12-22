@@ -8,7 +8,7 @@ export function PlayerCombatPanel({ view }: { view: PlayerTableView }) {
   const tokens = new Map(view.tokens.map((token) => [token.id, token]));
   return (
     <section aria-labelledby="player-combat-title" className="space-y-3">
-      <h2 id="player-combat-title" className="text-lg font-semibold">
+      <h2 id="player-combat-title" className="font-display text-lg font-bold text-parchment-50">
         Combat
       </h2>
       <p className="font-medium">{describeCombat(view.combat, view.tokens)}</p>

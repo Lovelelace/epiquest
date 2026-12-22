@@ -127,6 +127,79 @@ describe("Table of a real game", () => {
     expect((await join(tom, "players")).ack).toEqual({ ok: true });
   });
 
+  it("lets a player walk the token the GM gave them only if the game allows it", async () => {
+    const { socket: gmSocket } = await join(gm, "gm");
+    const placed = await emitWithAck(gmSocket, TABLE_EVENTS.addTokens, {
+      campaignId: game.id,
+      tokens: [
+        {
+          name: "Léa's ranger",
+          kind: "character",
+          position: { column: 1, row: 1 },
+          isVisibleToPlayers: true,
+          hitPoints: { current: 10, maximum: 10 },
+          ownerId: lea.id,
+        },
+      ],
+    });
+    const [tokenId] = (placed as { tokenIds: string[] }).tokenIds;
+    // A new table is all fog: a player only walks on revealed cells.
+    await emitWithAck(gmSocket, TABLE_EVENTS.setFog, {
+      campaignId: game.id,
+      cells: [
+        { column: 1, row: 1 },
+        { column: 2, row: 1 },
+      ],
+      isRevealed: true,
+    });
+    // Tom is not in the game: the token cannot be his.
+    expect(
+      await emitWithAck(gmSocket, TABLE_EVENTS.setTokenOwner, {
+        campaignId: game.id,
+        tokenId,
+        ownerId: tom.id,
+      }),
+    ).toMatchObject({ ok: false, error: { code: "OWNER_NOT_A_PLAYER" } });
+
+    const { socket } = await join(lea, "players");
+    const walk = () =>
+      emitWithAck(socket, TABLE_EVENTS.moveOwnToken, {
+        campaignId: game.id,
+        tokenId,
+        position: { column: 2, row: 1 },
+      });
+    expect(await walk()).toMatchObject({ ok: false, error: { code: "PLAYERS_CANNOT_MOVE" } });
+    const allowed = nextMessage<PlayerTableView>(socket, TABLE_EVENTS.playerView);
+    await test
+      .http()
+      .patch(`/campaigns/${game.id}`)
+      .set("Cookie", gm.cookie)
+      .send({ playersMoveTokens: true })
+      .expect(200);
+    // The players at the table learn it at once.
+    expect((await allowed).playersMoveTokens).toBe(true);
+    expect(await walk()).toEqual({ ok: true });
+  });
+
+  it("leaves players on the last value when the GM switches the setting on and off quickly", async () => {
+    const { socket } = await join(lea, "players");
+    const views: PlayerTableView[] = [];
+    socket.on(TABLE_EVENTS.playerView, (view: PlayerTableView) => views.push(view));
+    const setTo = (playersMoveTokens: boolean) =>
+      test
+        .http()
+        .patch(`/campaigns/${game.id}`)
+        .set("Cookie", gm.cookie)
+        .send({ playersMoveTokens })
+        .expect(200);
+    await Promise.all([setTo(true), setTo(false)]);
+    await setTo(true);
+    await setTo(false);
+    await expect.poll(() => views.at(-1)?.playersMoveTokens).toBe(false);
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(views.at(-1)?.playersMoveTokens).toBe(false);
+  });
+
   it("puts out of the table a player the GM removes", async () => {
     const { socket } = await join(lea, "players");
     const lost = nextMessage<TableAccessLost>(socket, TABLE_EVENTS.accessLost);
