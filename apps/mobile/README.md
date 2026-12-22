@@ -53,6 +53,18 @@ The mobile app does not run in Docker.
 | `pnpm --filter @epiquest/mobile test`      | Tests (jest-expo, Testing Library) |
 | `pnpm --filter @epiquest/mobile typecheck` | Type checking                      |
 
+## The 3D dice
+
+The tray is drawn with three.js in a native OpenGL view (`expo-gl`), not in a web view. The web
+computes the physics of each roll; a phone would take seconds for many dice. The app therefore
+replays real throws, recorded once with the same physics engine and settings, and turns each die
+beforehand so that it lands on the value rolled by the server.
+
+| Command                                      | Output, committed                                             |
+| -------------------------------------------- | ------------------------------------------------------------- |
+| `pnpm --filter @epiquest/mobile dice:record` | `src/features/dice/tray/throws.json`: the recorded throws     |
+| `pnpm --filter @epiquest/mobile dice:digits` | `src/features/dice/tray/digits.json`: the numbers of the dice |
+
 ## Building the APK
 
 The "Mobile APK" workflow builds it on each change of the app in `develop`, or by hand (Actions →

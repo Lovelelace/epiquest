@@ -1,17 +1,19 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
+import { labelForValue, type DieKind } from "./palette.js";
 import {
-  labelForValue,
+  faceUp,
   labelsShowing,
   polyhedron,
   readsVertex,
+  rotate,
+  rotationsShowing,
   shapeOf,
   standardLabels,
   symmetries,
   upward,
-  type DieKind,
   type DieShape,
-} from "./polyhedra";
+} from "./polyhedra.js";
 
 const SHAPES: DieShape[] = [4, 6, 8, 10, 12, 20];
 const KINDS: DieKind[] = [4, 6, 8, 10, 12, 20, "pct"];
@@ -136,5 +138,41 @@ describe("upward", () => {
     const s = Math.sin(angle / 2);
     const q = [axis[0]! * s, axis[1]! * s, axis[2]! * s, Math.cos(angle / 2)] as const;
     expect(upward(4, q)).toEqual({ index: 0, alignment: expect.closeTo(1, 6) });
+  });
+});
+
+describe("rotationsShowing", () => {
+  const kinds: DieKind[] = [4, 6, 8, 10, 12, 20, "pct"];
+
+  it.each(kinds)("brings any number of a d%s to the top, without changing its outline", (kind) => {
+    const { vertices, faces } = polyhedron(shapeOf(kind));
+    const labels = standardLabels(kind);
+    const places = readsVertex(kind) ? vertices : faces.map((face) => face.normal);
+    for (const label of labels) {
+      for (let top = 0; top < labels.length; top++) {
+        const rotations = rotationsShowing(kind, top, label);
+        expect(rotations.length).toBeGreaterThan(0);
+        for (const q of rotations) {
+          rotate(q, places[labels.indexOf(label)]!).forEach((value, axis) =>
+            expect(value).toBeCloseTo(places[top]![axis]!, 4),
+          );
+          const [x, y, z] = rotate(q, vertices[1]!);
+          expect(vertices.some((v) => Math.hypot(v[0] - x, v[1] - y, v[2] - z) < 1e-4)).toBe(true);
+        }
+      }
+    }
+  });
+});
+
+describe("faceUp", () => {
+  it("lies in the plane of the face", () => {
+    for (const kind of KINDS) {
+      polyhedron(shapeOf(kind)).faces.forEach((face, index) => {
+        const up = faceUp(kind, index);
+        const dot = up[0] * face.normal[0] + up[1] * face.normal[1] + up[2] * face.normal[2];
+        expect(dot).toBeCloseTo(0);
+        expect(Math.hypot(...up)).toBeCloseTo(1);
+      });
+    }
   });
 });

@@ -55,3 +55,17 @@ export {
 export type { DicePool, DieKind, PaletteDie, PhysicalResult, PlannedGroup } from "./palette.js";
 export { paletteSetupFor } from "./palette-setup.js";
 export type { PaletteSetup } from "./palette-setup.js";
+export {
+  faceUp,
+  labelsShowing,
+  multiply,
+  polyhedron,
+  readsVertex,
+  rotate,
+  rotationsShowing,
+  shapeOf,
+  standardLabels,
+  symmetries,
+  upward,
+} from "./polyhedra.js";
+export type { DieShape, Face, Polyhedron, Quat, Symmetry, Vec3 } from "./polyhedra.js";

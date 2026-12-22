@@ -1,9 +1,11 @@
 import type { DieKind, PhysicalResult } from "@epiquest/rules";
-import { useEffect, useRef } from "react";
-import { StyleSheet, Text, View } from "react-native";
-import { colors, fonts, trayColors } from "../../../shared/theme";
-import { dieSize } from "./die-size";
-import { DieShape } from "./DieShape";
+import { type ExpoWebGLRenderingContext, GLView } from "expo-gl";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { StyleSheet, View } from "react-native";
+import { Body } from "../../../shared/components";
+import { colors } from "../../../shared/theme";
+import { useReducedMotion } from "../../../shared/use-reduced-motion";
+import { TrayScene } from "../tray/scene";
 
 export interface DiceTrayProps {
   /** The dice in the tray, in the order of the results. */
@@ -17,8 +19,10 @@ export interface DiceTrayProps {
 }
 
 /**
- * The dice on their tray. It only shows the values rolled by the server, and is hidden from
- * TalkBack: the screen writes the dice and the result.
+ * The dice in 3D on their tray, drawn natively (OpenGL): picked up while the server draws the
+ * values, then thrown back. It only shows the values rolled by the server, and is hidden from
+ * TalkBack: the screen writes the dice and the result. Without animations when the user asks for
+ * none (A11Y-15).
  */
 export function DiceTray({
   kinds,
@@ -26,62 +30,73 @@ export function DiceTray({
   results,
   onSettled,
 }: DiceTrayProps): React.JSX.Element {
+  const isReduced = useReducedMotion();
+  const [scene, setScene] = useState<TrayScene | null>(null);
+  const [isUnavailable, setIsUnavailable] = useState(false);
   const settled = useRef(onSettled);
   useEffect(() => {
     settled.current = onSettled;
   }, [onSettled]);
 
-  useEffect(() => {
-    if (results) settled.current();
-  }, [results]);
+  const start = useCallback((gl: ExpoWebGLRenderingContext) => {
+    try {
+      setScene(new TrayScene(gl));
+    } catch {
+      // The result is written under the tray: the roll works without the drawing.
+      setIsUnavailable(true);
+    }
+  }, []);
+  useEffect(() => () => scene?.dispose(), [scene]);
 
-  const size = dieSize(kinds.length);
+  // The dice wait on the tray: at first, after a change of dice, and after a roll that failed.
+  // `kinds` is a new array each time: `dice` tells whether the dice changed.
+  const dice = kinds.join();
+  const isWaiting = !isRolling && !results;
+  useEffect(() => {
+    if (isWaiting) scene?.setDice(kinds);
+  }, [scene, dice, isWaiting]);
+
+  useEffect(() => {
+    if (isRolling && !isReduced) scene?.pickUp();
+  }, [scene, isRolling, isReduced]);
+
+  useEffect(() => {
+    if (!results) return;
+    let isCurrent = true;
+    const settle = () => {
+      if (isCurrent) settled.current();
+    };
+    if (scene && !isReduced) void scene.throwDice(results).then(settle);
+    else {
+      scene?.showResults(results);
+      settle();
+    }
+    return () => {
+      isCurrent = false;
+    };
+  }, [scene, isReduced, results]);
+
   return (
     <View
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       style={styles.tray}
     >
-      {kinds.map((kind, index) => {
-        const result = results?.[index];
-        return (
-          <View key={index} style={[styles.die, result?.kept === false && styles.dropped]}>
-            <DieShape kind={kind} size={size} />
-            <Text
-              allowFontScaling={false}
-              style={[styles.value, { fontSize: size * 0.34, lineHeight: size }]}
-            >
-              {isRolling ? "" : (result?.label ?? "")}
-            </Text>
-          </View>
-        );
-      })}
+      {isUnavailable ? (
+        <Body tone="muted">The 3D tray is not available on this phone.</Body>
+      ) : (
+        <GLView style={styles.view} onContextCreate={start} />
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   tray: {
-    minHeight: 220,
-    flexDirection: "row",
-    flexWrap: "wrap",
+    height: 260,
     alignItems: "center",
-    alignContent: "center",
     justifyContent: "center",
-    gap: 10,
-    padding: 16,
-    borderRadius: 12,
-    borderWidth: 8,
-    borderColor: trayColors.wood,
-    backgroundColor: trayColors.felt,
-    overflow: "hidden",
+    backgroundColor: colors["tavern-950"],
   },
-  die: { alignItems: "center", justifyContent: "center" },
-  dropped: { opacity: 0.45 },
-  value: {
-    position: "absolute",
-    fontFamily: fonts.display,
-    textAlign: "center",
-    color: colors.ink,
-  },
+  view: { alignSelf: "stretch", flex: 1 },
 });

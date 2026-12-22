@@ -1,5 +1,6 @@
 import type { DiceRoll } from "@epiquest/schemas";
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import { AccessibilityInfo } from "react-native";
 import { DiceHistoryScreen, DiceScreen } from ".";
 
 const mockRouter = { push: jest.fn(), dismissTo: jest.fn() };
@@ -45,6 +46,8 @@ const press = (name: string | RegExp) => fireEvent.press(screen.getByRole("butto
 beforeEach(() => {
   jest.clearAllMocks();
   mockParams = {};
+  // The throw has its own tests (DiceTray.test.tsx).
+  jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
   fetch = jest.spyOn(globalThis, "fetch").mockRejectedValue(new TypeError("offline"));
 });
 afterEach(() => fetch.mockRestore());
