@@ -1,13 +1,12 @@
 "use client";
 
-import { loginRequestSchema } from "@epiquest/schemas";
+import { accountFieldErrors, type FieldErrors, loginRequestSchema } from "@epiquest/schemas";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
 import { ApiError } from "@/shared/lib/http";
 import { useAccount } from "../AccountProvider";
 import { login } from "../api";
-import { fieldErrors, type FieldErrors } from "../form-errors";
 import { nextQuery } from "../next-path";
 import { FormAlert } from "./FormAlert";
 import { TextField } from "./TextField";
@@ -38,7 +37,7 @@ export function SignInForm({ next = "/" }: { next?: string } = {}): React.JSX.El
     event.preventDefault();
     const parsed = loginRequestSchema.safeParse({ email, password });
     if (!parsed.success) {
-      setErrors(fieldErrors<Field>(parsed.error, LOGIN_MESSAGES));
+      setErrors(accountFieldErrors<Field>(parsed.error, LOGIN_MESSAGES));
       fail("The form contains errors. Fix the highlighted fields.");
       return;
     }

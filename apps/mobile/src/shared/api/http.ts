@@ -1,5 +1,6 @@
 import type { z } from "zod";
 import { API_URL } from "./api-url";
+import { expireSession, sessionToken } from "./session";
 
 /** Error returned by the API in the `{ code, message, details? }` format. */
 export class ApiError extends Error {
@@ -34,9 +35,11 @@ export async function apiRequest<T extends z.ZodType>(
   path: string,
   init: { method?: string; body?: unknown } = {},
 ): Promise<z.infer<T>> {
-  const response = await send(path, init);
+  const token = sessionToken();
+  const response = await send(path, init, token);
   const payload: unknown = await response.json().catch(() => null);
   if (!response.ok) {
+    if (response.status === 401 && token) expireSession(token);
     const error = (payload ?? {}) as ErrorBody; // the server's uniform error shape (CODE-17)
     throw new ApiError(
       response.status,
@@ -48,13 +51,20 @@ export async function apiRequest<T extends z.ZodType>(
   return schema.parse(payload);
 }
 
-async function send(path: string, init: { method?: string; body?: unknown }): Promise<Response> {
+async function send(
+  path: string,
+  init: { method?: string; body?: unknown },
+  token: string | null,
+): Promise<Response> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
     return await fetch(`${API_URL}${path}`, {
       method: init.method ?? "GET",
-      headers: init.body === undefined ? {} : { "Content-Type": "application/json" },
+      headers: {
+        ...(init.body === undefined ? {} : { "Content-Type": "application/json" }),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
       body: init.body === undefined ? null : JSON.stringify(init.body),
       // Android would keep the web's session cookie by itself: the app never uses it.
       credentials: "omit",

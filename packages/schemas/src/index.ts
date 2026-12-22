@@ -1,5 +1,6 @@
 export {
   accountSchema,
+  appSessionSchema,
   emailSchema,
   loginRequestSchema,
   MAX_DISPLAY_NAME_LENGTH,
@@ -9,7 +10,8 @@ export {
   passwordSchema,
   registerRequestSchema,
 } from "./auth.js";
-export type { Account, LoginRequest, RegisterRequest } from "./auth.js";
+export { accountFieldErrors, type FieldErrors } from "./auth-messages.js";
+export type { Account, AppSession, LoginRequest, RegisterRequest } from "./auth.js";
 export {
   banMemberRequestSchema,
   campaignBanSchema,

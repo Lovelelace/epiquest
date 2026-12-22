@@ -41,3 +41,14 @@ export const accountSchema = z.object({
 });
 
 export type Account = z.infer<typeof accountSchema>;
+
+/**
+ * Session opened from the mobile app (`POST /auth/app/login`, `POST /auth/app/register`). The web
+ * app never receives its token: it stays in an `HttpOnly` cookie.
+ */
+export const appSessionSchema = z.object({
+  token: z.string().min(1),
+  account: accountSchema,
+});
+
+export type AppSession = z.infer<typeof appSessionSchema>;
