@@ -1,6 +1,6 @@
 import { ABILITIES } from "@epiquest/rules";
 import type { DerivedStatisticsContract } from "@epiquest/schemas";
-import { ABILITY_NAMES, formatModifier } from "../abilities";
+import { ABILITY_NAMES, formatModifier } from "@epiquest/character-guide";
 
 function signed(value: number): string {
   return value >= 0 ? `+${value}` : `−${Math.abs(value)}`;

@@ -8,7 +8,7 @@ import {
   type Skill,
 } from "@epiquest/rules";
 import type { AbilityScores, CreationOptions, DraftChoices } from "@epiquest/schemas";
-import type { ClassGuide } from "./class-guides";
+import type { ClassGuide } from "./class-guides.js";
 
 /** The suggested items that are on offer, completed from the offer up to `count`. */
 function pick<T>(suggested: readonly T[], offered: readonly T[], count: number): T[] {

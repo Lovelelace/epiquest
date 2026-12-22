@@ -125,6 +125,8 @@ apps/server/       NestJS + Socket.IO API (the server is authoritative)
 apps/web/          Next.js web client (App Router, Tailwind): GM and player views
 apps/mobile/       Expo Android application (Expo Router)
 apps/db/           Database: Drizzle schema, migrations, seed, SRD import
+packages/character-guide/
+                   Help for creating a character, shared by web and mobile
 packages/rules/    Shared rules engine (pure TypeScript)
 packages/schemas/  zod contracts shared between server, web and mobile
 specs/             General development rules
