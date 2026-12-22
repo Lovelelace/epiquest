@@ -82,6 +82,20 @@ describe("MapEditor", () => {
     );
   });
 
+  it("asks before going back to the maps with unsaved changes", async () => {
+    await openEditor();
+    const confirm = vi.fn(() => false);
+    vi.stubGlobal("confirm", confirm);
+    fireEvent.click(
+      within(fillArea({ from: [1, 1], to: [1, 1], side: "east" })).getByRole("button", {
+        name: "Place walls",
+      }),
+    );
+    fireEvent.click(screen.getByRole("link", { name: "Back to the maps" }));
+    expect(confirm).toHaveBeenCalledWith("Leave the editor? Your unsaved changes will be lost.");
+    expect(screen.getByText("Unsaved changes")).toBeTruthy();
+  });
+
   it("has no accessibility violation", async () => {
     const { container } = await openEditor();
     const results = await axe.run(container);

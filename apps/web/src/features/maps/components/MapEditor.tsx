@@ -160,7 +160,18 @@ export function MapEditor({
             {isSaving ? "Saving…" : "Save the map"}
           </button>
           <span className="text-sm">{isDirty ? "Unsaved changes" : "Everything is saved"}</span>
-          <Link href={libraryHref} className="text-sm text-blue-800 underline">
+          <Link
+            href={libraryHref}
+            className="text-sm text-blue-800 underline"
+            onClick={(event) => {
+              if (
+                isDirty &&
+                !window.confirm("Leave the editor? Your unsaved changes will be lost.")
+              ) {
+                event.preventDefault();
+              }
+            }}
+          >
             Back to the maps
           </Link>
         </div>

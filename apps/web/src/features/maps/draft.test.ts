@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { placeEdges, removeEdges, resize, rowsForImage, setDoorOpen, wallAt } from "./draft";
+import { MAX_GRID_SIZE } from "@epiquest/schemas";
+import { placeEdges, removeEdges, resize, setDoorOpen, sizeForImage, wallAt } from "./draft";
 
 const empty = { name: "Crypt", columns: 6, rows: 4, walls: [], backgroundImageId: null };
 const edge = { orientation: "vertical", column: 2, row: 1 } as const;
@@ -23,7 +24,18 @@ describe("map draft", () => {
   });
 
   it("suggests the rows that keep the cells square over an image", () => {
-    expect(rowsForImage(20, { width: 2000, height: 1500 })).toBe(15);
-    expect(rowsForImage(3, { width: 3000, height: 10 })).toBe(1);
+    expect(sizeForImage(20, { width: 2000, height: 1500 })).toEqual({ columns: 20, rows: 15 });
+    expect(sizeForImage(3, { width: 3000, height: 10 })).toEqual({ columns: 3, rows: 1 });
+  });
+
+  it("takes columns away rather than go over the row limit", () => {
+    expect(sizeForImage(60, { width: 1000, height: 4000 })).toEqual({
+      columns: 25,
+      rows: MAX_GRID_SIZE,
+    });
+    expect(sizeForImage(40, { width: 1, height: 5000 })).toEqual({
+      columns: 1,
+      rows: MAX_GRID_SIZE,
+    });
   });
 });

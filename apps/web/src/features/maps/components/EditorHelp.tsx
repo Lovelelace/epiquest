@@ -20,7 +20,7 @@ export function EditorHelp({ startsOpen }: { startsOpen: boolean }) {
         <li>
           <strong>Picture</strong> (optional): a PNG, JPEG or WebP drawing of the place, up to 10
           MB. It is stretched over the whole grid; &quot;Fit the rows to the picture&quot; keeps the
-          squares square.
+          squares square, with fewer columns if the rows would pass 100.
         </li>
         <li>
           <strong>Walls</strong>: choose the Walls tool, then click a square near the edge where the

@@ -1,5 +1,11 @@
 import { isInteriorWall, wallKey } from "@epiquest/rules";
-import type { SavedMap, UpdateMapRequest, Wall, WallEdge } from "@epiquest/schemas";
+import {
+  MAX_GRID_SIZE,
+  type SavedMap,
+  type UpdateMapRequest,
+  type Wall,
+  type WallEdge,
+} from "@epiquest/schemas";
 
 /** The map being edited: what `PUT /maps/:id` receives. */
 export type MapDraft = UpdateMapRequest;
@@ -64,9 +70,20 @@ export function resize(draft: MapDraft, columns: number, rows: number): MapDraft
   };
 }
 
-/** Rows that keep the cells square over an image of this shape. */
-export function rowsForImage(columns: number, image: { width: number; height: number }): number {
-  return Math.max(1, Math.round((columns * image.height) / image.width));
+/**
+ * A grid that keeps the cells square over an image of this shape: the same columns and the rows
+ * it needs, or fewer columns when the rows would go over the limit.
+ */
+export function sizeForImage(
+  columns: number,
+  image: { width: number; height: number },
+): { columns: number; rows: number } {
+  const rows = Math.max(1, Math.round((columns * image.height) / image.width));
+  if (rows <= MAX_GRID_SIZE) return { columns, rows };
+  return {
+    columns: Math.max(1, Math.round((MAX_GRID_SIZE * image.width) / image.height)),
+    rows: MAX_GRID_SIZE,
+  };
 }
 
 /** Every cell of the rectangle between two corners, given in any order. */

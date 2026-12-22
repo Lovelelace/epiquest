@@ -2,7 +2,7 @@ import { MAP_IMAGE_MEDIA_TYPES, MAX_MAP_IMAGE_BYTES, type MapImage } from "@epiq
 import { useId, useState, type ChangeEvent } from "react";
 import { ApiError } from "@/shared/lib/http";
 import type { MapLibrary } from "@/shared/lib/maps";
-import { resize, rowsForImage, type MapDraft } from "../draft";
+import { resize, sizeForImage, type MapDraft } from "../draft";
 import { BUTTON } from "../styles";
 
 /** The picture under the grid: pick one of the campaign's, send a new one, or none. */
@@ -117,11 +117,9 @@ export function BackgroundPicker({
           type="button"
           className={BUTTON}
           onClick={() => {
-            const rows = rowsForImage(draft.columns, selected);
-            onChange(resize(draft, draft.columns, rows));
-            onAnnounce(
-              `The map is now ${draft.columns} by ${rows} squares, the shape of the picture.`,
-            );
+            const { columns, rows } = sizeForImage(draft.columns, selected);
+            onChange(resize(draft, columns, rows));
+            onAnnounce(`The map is now ${columns} by ${rows} squares, the shape of the picture.`);
           }}
         >
           Fit the rows to the picture
