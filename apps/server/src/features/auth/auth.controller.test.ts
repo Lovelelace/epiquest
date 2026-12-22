@@ -206,3 +206,43 @@ describe("GET /auth/me and POST /auth/logout", () => {
     expect((await http().post("/auth/logout")).status).toBe(204);
   });
 });
+
+describe("Sessions of the mobile app", () => {
+  const bearer = (token: string) => http().get("/auth/me").set("Authorization", `Bearer ${token}`);
+
+  it("returns the token without setting a cookie, then accepts it as a bearer token", async () => {
+    const created = await http().post("/auth/app/register").send(lea);
+    expect(created.status).toBe(201);
+    expect(created.headers["set-cookie"]).toBeUndefined();
+    expect(created.body.account.email).toBe("lea@example.com");
+    expect((await bearer(created.body.token)).body).toEqual(created.body.account);
+
+    const opened = await http()
+      .post("/auth/app/login")
+      .send({ email: lea.email, password: lea.password });
+    expect(opened.status).toBe(200);
+    expect(opened.headers["set-cookie"]).toBeUndefined();
+    expect((await bearer(opened.body.token)).status).toBe(200);
+  });
+
+  it("closes the session of the bearer token only", async () => {
+    const { token } = (await http().post("/auth/app/register").send(lea)).body;
+    const web = sessionCookie(await login({ email: lea.email, password: lea.password }));
+    await http().post("/auth/logout").set("Authorization", `Bearer ${token}`).expect(204);
+    expect((await bearer(token)).status).toBe(401);
+    expect((await me(web)).status).toBe(200);
+  });
+
+  it("counts its attempts with the web's (SEC-06)", async () => {
+    await register();
+    const wrong = { email: lea.email, password: "not the password" };
+    let last = await login(wrong);
+    for (let attempt = 0; attempt < 20 && last.status === 401; attempt++) last = await login(wrong);
+    expect(last.status).toBe(429);
+    expect((await http().post("/auth/app/login").send(wrong)).status).toBe(429);
+  });
+
+  it("never returns the token to the web app", async () => {
+    expect((await register()).body).not.toHaveProperty("token");
+  });
+});

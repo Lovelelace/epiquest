@@ -38,6 +38,7 @@ export default function TabsLayout(): React.JSX.Element {
       }}
     >
       <Tabs.Screen name="index" options={{ title: "Home", tabBarIcon: icon("home-variant") }} />
+      <Tabs.Screen name="account" options={{ title: "Account", tabBarIcon: icon("account") }} />
       <Tabs.Screen name="about" options={{ title: "About", tabBarIcon: icon("information") }} />
     </Tabs>
   );

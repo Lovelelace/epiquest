@@ -2,7 +2,7 @@ import type { z } from "zod";
 
 export type FieldErrors<Field extends string> = Partial<Record<Field, string>>;
 
-/** Messages for the account form fields, by field and error type. */
+/** Messages for the account form fields, on the web and in the mobile app, by field and error type. */
 const MESSAGES: Record<string, Partial<Record<string, string>>> = {
   email: {
     default: "Enter a valid email address, for example name@example.com.",
@@ -19,7 +19,7 @@ const MESSAGES: Record<string, Partial<Record<string, string>>> = {
 };
 
 /** First error of each field, as a readable message. `overrides` replaces messages for one form. */
-export function fieldErrors<Field extends string>(
+export function accountFieldErrors<Field extends string>(
   error: z.ZodError,
   overrides: Record<string, Partial<Record<string, string>>> = {},
 ): FieldErrors<Field> {

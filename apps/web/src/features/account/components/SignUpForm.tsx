@@ -1,6 +1,8 @@
 "use client";
 
 import {
+  accountFieldErrors,
+  type FieldErrors,
   MAX_DISPLAY_NAME_LENGTH,
   MAX_PASSWORD_LENGTH,
   MIN_PASSWORD_LENGTH,
@@ -12,7 +14,6 @@ import { useRef, useState, type FormEvent } from "react";
 import { ApiError } from "@/shared/lib/http";
 import { useAccount } from "../AccountProvider";
 import { register } from "../api";
-import { fieldErrors, type FieldErrors } from "../form-errors";
 import { nextQuery } from "../next-path";
 import { FormAlert } from "./FormAlert";
 import { TextField } from "./TextField";
@@ -41,7 +42,7 @@ export function SignUpForm({ next = "/" }: { next?: string } = {}): React.JSX.El
     event.preventDefault();
     const parsed = registerRequestSchema.safeParse({ email, displayName, password });
     if (!parsed.success) {
-      setErrors(fieldErrors<Field>(parsed.error));
+      setErrors(accountFieldErrors<Field>(parsed.error));
       fail("The form contains errors. Fix the highlighted fields.");
       return;
     }

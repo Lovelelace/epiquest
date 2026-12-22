@@ -39,7 +39,8 @@ usable by the mobile application (#111).
   at the table, password hash. Password of 10 to 128 characters, with no composition rule
   (NIST SP 800-63B recommendation).
 - **Session**: `sessions` table (`id`, `user_id`, `token_hash`, `created_at`, `expires_at`).
-  Lasts 30 days, with no automatic extension. The plain-text token only exists in the cookie.
+  Lasts 30 days, with no automatic extension. The plain-text token only exists in the cookie
+  (or, for the mobile app, in the phone's secure storage).
 - **Cookie** `epiquest_session`: `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`, `Max-Age`
   equal to the session duration. Chrome and Firefox accept a `Secure` cookie on
   `http://localhost`; for another host over HTTP (development only),
@@ -66,8 +67,12 @@ usable by the mobile application (#111).
   cross-site request forgery (CSRF): no write route accepts `GET`.
 - Attempt counters reset on restart and are not shared between instances: move them to
   PostgreSQL or Redis when the API runs on several instances.
-- Mobile will be able to send the same token in an `Authorization: Bearer` header (to be
-  decided with #111); the `sessions` table does not change.
+- The mobile app uses the same sessions, without a cookie: `POST /auth/app/register` and
+  `POST /auth/app/login` return the token in the response, the app keeps it in the phone's secure
+  storage (`expo-secure-store`, encrypted by the Android Keystore) and sends it in an
+  `Authorization: Bearer` header. The web routes still never return the token, so a script on the
+  page cannot read it. A browser never adds this header by itself: these requests are not exposed
+  to CSRF. The `sessions` table does not change.
 - The table's Socket.IO connection and the character sheet rolls will read the user from the
   session in separate issues. Until then, the demo users stay in place.
 - `SESSION_SECRET` (`.env.example`) is not used: an opaque token needs no signature. It is
