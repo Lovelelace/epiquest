@@ -37,3 +37,21 @@ export type {
   DiceProbabilitiesOptions,
   ValueProbability,
 } from "./probabilities.js";
+export { formatChance } from "./format-chance.js";
+export {
+  buildExpression,
+  canAddDie,
+  canUseAdvantage,
+  effectiveMode,
+  EMPTY_POOL,
+  labelForValue,
+  MAX_BONUS,
+  MAX_TRAY_DICE,
+  PALETTE_DICE,
+  physicalKinds,
+  physicalResults,
+  plannedGroups,
+} from "./palette.js";
+export type { DicePool, DieKind, PaletteDie, PhysicalResult, PlannedGroup } from "./palette.js";
+export { paletteSetupFor } from "./palette-setup.js";
+export type { PaletteSetup } from "./palette-setup.js";

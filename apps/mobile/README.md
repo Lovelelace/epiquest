@@ -27,11 +27,12 @@ Prerequisites: Node 22, pnpm, and [Expo Go](https://expo.dev/go) on an Android p
 
 ```bash
 docker compose watch                      # API on port 3000, in a first terminal
-pnpm --filter @epiquest/mobile dev        # Metro, in a second one: scan the QR code with Expo Go
+pnpm --filter "@epiquest/mobile^..." build # in a second one: compiles the shared packages the app reads
+pnpm --filter @epiquest/mobile dev        # Metro: scan the QR code with Expo Go
 ```
 
 The app calls the API on the computer that serves it, whose address is in the QR code: there is
-nothing to configure. The home screen says whether the server answers and which address it tried.
+nothing to configure. Run the `build` line again when a shared package changes (`git pull`). The home screen says whether the server answers and which address it tried.
 
 | Problem                           | What to do                                                                                                              |
 | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |

@@ -10,12 +10,13 @@
  * on its own.
  */
 
+import type { DieKind } from "@epiquest/rules";
+
 export type Vec3 = readonly [number, number, number];
 /** Quaternion `[x, y, z, w]`, as in the physics engine and three.js. */
 export type Quat = readonly [number, number, number, number];
 
-/** Physical dice in the tray. A d100 is thrown as two d10s: `"pct"` (tens) and `10` (units). */
-export type DieKind = 4 | 6 | 8 | 10 | 12 | 20 | "pct";
+export { labelForValue, type DieKind } from "@epiquest/rules";
 export type DieShape = 4 | 6 | 8 | 10 | 12 | 20;
 
 export interface Face {
@@ -286,13 +287,6 @@ export function standardLabels(kind: DieKind): string[] {
     high -= 1;
   });
   return labels;
-}
-
-/** Text expected on top of the physical die for a rolled value. */
-export function labelForValue(kind: DieKind, value: number): string {
-  if (kind === "pct") return text(kind, Math.floor((value % 100) / 10) * 10);
-  if (kind === 10) return String(value % 10);
-  return String(value);
 }
 
 /**

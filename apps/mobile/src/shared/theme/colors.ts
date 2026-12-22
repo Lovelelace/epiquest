@@ -27,3 +27,6 @@ export const colors = {
   "danger-600": "#a3402f",
   "success-300": "#9fd39a",
 } as const;
+
+/** The dice tray: the wood and the felt of the web's 3D tray, which has no token for them. */
+export const trayColors = { wood: "#6b4423", felt: "#0b5738" } as const;

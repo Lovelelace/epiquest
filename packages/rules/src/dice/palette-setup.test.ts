@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { paletteSetupFor } from "./history";
-import { EMPTY_POOL, buildExpression } from "./palette";
+import { paletteSetupFor } from "./palette-setup.js";
+import { EMPTY_POOL, buildExpression } from "./palette.js";
 
 describe("paletteSetupFor", () => {
   it("rebuilds the dice and bonus of a palette roll", () => {
