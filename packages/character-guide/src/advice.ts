@@ -16,6 +16,7 @@ import {
   TIER_NAMES,
 } from "./meta-advice.js";
 import { bonusesFrom } from "./presets.js";
+import { signed } from "./statistics.js";
 import {
   spellNames,
   spellsToChoose,
@@ -35,10 +36,6 @@ export interface Advice {
   action?: { label: string; updates: CharacterDraftUpdate[] };
   /** Applies a whole build instead of updates. */
   build?: { label: string; species: string };
-}
-
-function signed(value: number): string {
-  return value >= 0 ? `+${value}` : `−${Math.abs(value)}`;
 }
 
 function scoreReasons(

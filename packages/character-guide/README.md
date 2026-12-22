@@ -11,7 +11,8 @@ drafts and options of `@epiquest/schemas`, which already depends on the rules.
 Everything goes through `src/index.ts`.
 
 - **Steps**: `CREATION_STEPS` (order, name, what is `missing`), `firstIncompleteStep`,
-  `STEP_GUIDES` (why a step matters, tips for new players).
+  `STEP_GUIDES` (why a step matters, tips for new players), `reviewRows` (every choice, for the
+  summary).
 - **Classes**: `classGuide(slug)`, `DIFFICULTY_NAMES`.
 - **Advice**: `adviceFor(step, draft, options)` gives the strongest choice, its reasons and the
   updates that apply it.
@@ -19,6 +20,7 @@ Everything goes through `src/index.ts`.
   `applyBuild(api, draftId, build)`. The app passes its own API calls (`DraftApi`).
 - **Ability scores**: `isValidAssignment`, `pointsLeft`, `remainingValues`…
 - **Dependent choices**: `choicesClearedBy` before a change, `clearedChoices` after it.
+- **Statistics**: `mainStatistics` (label and value), `signed`.
 - **SRD details**: `detailFacts`, `subspecies`.
 
 The server stays authoritative: these checks guide the player, `POST /character-drafts/:id/character`

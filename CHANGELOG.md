@@ -8,6 +8,7 @@ All notable changes are recorded here. The format follows
 
 ### Added
 
+- Character creation in the mobile app, first steps: species and subspecies, class (each one described for new players), background and ability scores (point buy, standard array or 4d6 rolled by the server). Every choice is saved on the server, and the draft in progress is found again after closing the app. Ready-made characters, tips and strongest choices are the same as on the website.
 - Dice in the mobile app: choose the dice, the bonus and advantage, roll them on the server, read the total and its detail, see the chance to reach a value, and find past rolls to use their dice again. The dice are thrown in 3D on the tray, drawn natively, and land on the server's values. The palette's logic moves from the web app to `@epiquest/rules`, shared by both; nothing changes on the web.
 - APK of the mobile app built by the CI ("Mobile APK" workflow) and kept as an artifact of the run, with the app's icon, splash screen and Android identifier (`com.epiquest.app`). The API address comes from the `MOBILE_API_URL` variable or from the workflow's form.
 - Accounts in the mobile app: create an account, sign in, sign out, and stay signed in between launches, with the same accounts as the website. The session token is kept in the phone's secure storage and sent as `Authorization: Bearer`; new routes `POST /auth/app/register` and `POST /auth/app/login` return it (ADR 0005). Without a connection, the app keeps the session and offers to try again.
@@ -94,6 +95,7 @@ All notable changes are recorded here. The format follows
 
 ### Changed
 
+- The "strongest point buy" advice is computed about 200 times faster, with the same result: it was slow enough to be felt on a phone.
 - The game table moves to the "tavern" style (ARCH-21), for the GM and the players: dark wood panels, gold tabs and tools, parchment map with colors of its own in `globals.css` (cells, fog, token shapes, health bars, areas), and the shared buttons and fields everywhere (new `controlClasses` for compact fields, and a shared `Dialog`). The player's token list marks their own tokens "(yours)".
 - Table rolls (GM) made by the dice engine: the full notation (`2d20kh1 + 5`, `4d6kh3`, `2d6ro2`…), detail of each die in the roll log, precise message for an invalid expression. The `table:roll` message sends `expression` instead of `notation`.
 - GM view: the roll form is replaced by the 3D dice roller (palette, dice tray, odds), with the choice between a public roll and a secret roll.

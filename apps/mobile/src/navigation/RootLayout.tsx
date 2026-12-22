@@ -35,6 +35,7 @@ export default function RootLayout(): React.JSX.Element | null {
       <StatusBar style="light" />
       <Stack screenOptions={{ contentStyle: ground, ...header }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="character-draft/[id]" options={{ title: "New character" }} />
         <Stack.Screen name="dice-history" options={{ title: "Roll history" }} />
         <Stack.Screen name="sign-in" options={{ title: "Sign in" }} />
         <Stack.Screen name="sign-up" options={{ title: "Create an account" }} />

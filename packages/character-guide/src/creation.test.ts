@@ -6,6 +6,7 @@ import {
   clearedChoices,
   CREATION_STEPS,
   firstIncompleteStep,
+  reviewRows,
 } from "./index.js";
 import { draftWith, WIZARD_OPTIONS } from "./test-data.js";
 
@@ -78,5 +79,24 @@ describe("ready-made character", () => {
       "draft",
       expect.objectContaining({ step: "summary" }),
     );
+  });
+});
+
+describe("summary of the choices", () => {
+  it("writes each choice with its name, and leaves the missing ones empty", () => {
+    const names = { wizard: "Wizard", "high-elf": "High Elf" };
+    const rows = Object.fromEntries(
+      reviewRows(draftWith({ ...complete, spells: [], cantrips: [] }), WIZARD_OPTIONS, names).map(
+        ({ step, value }) => [step, value],
+      ),
+    );
+    expect(rows).toMatchObject({
+      species: "High Elf",
+      class: "Wizard",
+      background: "acolyte",
+      skills: "Arcana, History",
+      equipment: "1 × Quarterstaff",
+      spells: null,
+    });
   });
 });

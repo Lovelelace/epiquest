@@ -75,6 +75,9 @@ importers:
 
   apps/mobile:
     dependencies:
+      '@epiquest/character-guide':
+        specifier: workspace:*
+        version: link:../../packages/character-guide
       '@epiquest/rules':
         specifier: workspace:*
         version: link:../../packages/rules
