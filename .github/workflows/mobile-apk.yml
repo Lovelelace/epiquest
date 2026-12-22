@@ -1,0 +1,67 @@
+name: Mobile APK
+
+# Builds the Android app and keeps the APK as an artifact of the run.
+on:
+  workflow_dispatch:
+    inputs:
+      api_url:
+        description: "Address of the API, for example https://api.example.com (default: the MOBILE_API_URL variable)"
+        type: string
+  push:
+    branches: [develop]
+    paths: ["apps/mobile/**", "packages/**", ".github/workflows/mobile-apk.yml"]
+  # In a PR, only what can break the native build: the rest is checked by the CI and Expo Go.
+  pull_request:
+    paths:
+      - "apps/mobile/app.json"
+      - "apps/mobile/app.config.ts"
+      - "apps/mobile/package.json"
+      - "apps/mobile/assets/**"
+      - ".github/workflows/mobile-apk.yml"
+
+concurrency:
+  group: mobile-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    name: Build the APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      # Written in the app when it is built: a public address, never a secret.
+      EXPO_PUBLIC_API_URL: ${{ inputs.api_url || vars.MOBILE_API_URL }}
+      ANDROID_VERSION_CODE: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Warn when the app has no API address
+        if: env.EXPO_PUBLIC_API_URL == ''
+        run: echo "::warning::No API address (input api_url or variable MOBILE_API_URL). The app will not reach a server."
+      - run: pnpm install --frozen-lockfile
+      - name: Build the shared packages
+        run: pnpm --filter "@epiquest/mobile^..." build
+      - name: Generate the Android project
+        run: pnpm --filter @epiquest/mobile exec expo prebuild --platform android --no-install
+      # 64-bit ARM only: every recent phone, and an APK three times smaller. Signed with the
+      # project's development key: installable by hand, not publishable on the Play Store.
+      - name: Build the APK
+        working-directory: apps/mobile/android
+        run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon
+      - uses: actions/upload-artifact@v7
+        with:
+          name: epiquest-apk
+          path: apps/mobile/android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 30

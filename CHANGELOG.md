@@ -8,6 +8,7 @@ All notable changes are recorded here. The format follows
 
 ### Added
 
+- APK of the mobile app built by the CI ("Mobile APK" workflow) and kept as an artifact of the run, with the app's icon, splash screen and Android identifier (`com.epiquest.app`). The API address comes from the `MOBILE_API_URL` variable or from the workflow's form.
 - Accounts in the mobile app: create an account, sign in, sign out, and stay signed in between launches, with the same accounts as the website. The session token is kept in the phone's secure storage and sent as `Authorization: Bearer`; new routes `POST /auth/app/register` and `POST /auth/app/login` return it (ADR 0005). Without a connection, the app keeps the session and offers to try again.
 - Foundation of the mobile app: tab bar, native components (button, card, field, alert, screen) in the "tavern" style with the web's colors and fonts, API calls validated by the shared contracts, a home screen that says whether the server answers, and an "About" screen with the SRD credits. In development, the app finds the API on the computer that serves it. New rule ARCH-22: native components only, no web view.
 - Doors on the game table (`table:set-door`): the GM places closed doors with the "Doors" map tool or the keyboard form, then opens and closes them by clicking or from the wall list; a closed door blocks moves like a wall, an open one lets tokens through. Players see doors and whether they are open, on the same terms as walls. The demo ruins get an open door at their entrance.

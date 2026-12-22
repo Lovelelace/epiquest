@@ -1,9 +1,13 @@
 import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
+import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
-import { View } from "react-native";
+import { useEffect } from "react";
 import { AccountProvider } from "../features/account";
 import { colors, FONT_FILES, fonts } from "../shared/theme";
+
+// The splash screen stays until the fonts are loaded.
+void SplashScreen.preventAutoHideAsync();
 
 const ground = { flex: 1, backgroundColor: colors["tavern-950"] };
 
@@ -16,10 +20,16 @@ const header = {
 };
 
 /** Root of the app: fonts, account, status bar and the stack that holds the tabs. */
-export default function RootLayout(): React.JSX.Element {
+export default function RootLayout(): React.JSX.Element | null {
   const [areFontsLoaded, fontError] = useFonts(FONT_FILES);
   // Without its fonts the app stays usable with the system's: an error does not block it.
-  if (!areFontsLoaded && !fontError) return <View style={ground} />;
+  const isReady = areFontsLoaded || fontError !== null;
+
+  useEffect(() => {
+    if (isReady) SplashScreen.hide();
+  }, [isReady]);
+
+  if (!isReady) return null;
   return (
     <AccountProvider>
       <StatusBar style="light" />
