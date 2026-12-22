@@ -4,6 +4,7 @@ import type {
   TableMap as TableMapData,
   TablePing,
   TokenKind,
+  Wall,
 } from "@epiquest/schemas";
 import { useState, type DragEvent, type MouseEvent } from "react";
 import { tokenInitials } from "../labels";
@@ -49,10 +50,17 @@ export interface CellActivation {
 
 /**
  * A wall's line, straddling the cell edge. Dark with a light outline: it stays visible on a
- * revealed cell as well as on opaque fog (A11Y-12).
+ * revealed cell as well as on opaque fog (A11Y-12). A door is shorter and thicker: gold and
+ * filled when closed, hollow and dashed when open, so its shape tells it apart (A11Y-13).
  */
-const WALL_STYLE =
-  "pointer-events-none absolute z-10 bg-ink shadow-[0_0_0_1px_var(--color-gold-400)]";
+const EDGE_STYLE = "pointer-events-none absolute z-10";
+const WALL_STYLE = "bg-ink shadow-[0_0_0_1px_var(--color-gold-400)]";
+const CLOSED_DOOR_STYLE = "border-2 border-ink bg-gold-500";
+const OPEN_DOOR_STYLE = "border-2 border-dashed border-ink bg-parchment-50/70";
+const EDGE_PLACEMENT = {
+  vertical: { wall: "inset-y-0 -left-[3px] w-1.5", door: "inset-y-[20%] -left-[5px] w-2.5" },
+  horizontal: { wall: "inset-x-0 -top-[3px] h-1.5", door: "inset-x-[20%] -top-[5px] h-2.5" },
+} as const;
 
 /**
  * Grid map, purely visual. Its text equivalent is the token table and the wall list
@@ -74,12 +82,12 @@ export function TableMap({
   onCellActivate,
   onTokenDrop,
 }: {
-  map: TableMapData;
+  map: Pick<TableMapData, "name" | "columns" | "rows" | "walls">;
   revealedCells: readonly GridPosition[];
   tokens: readonly MapToken[];
   fog: "opaque" | "translucent";
   selectedTokenId?: string | null;
-  /** Token whose turn it is in the combat: circled in amber, its name says so in the combat tab. */
+  /** Token whose turn it is in the combat: circled in gold, its name says so in the combat tab. */
   actingTokenId?: string | null;
   /** Measure drawn over the map: a line between the centers of its cells. */
   ruler?: Ruler;
@@ -113,7 +121,7 @@ export function TableMap({
     onTokenDrop(tokenId, cell);
   }
   const revealed = new Set(revealedCells.map(cellKey));
-  const walls = new Set(map.walls.map(wallKey));
+  const walls = new Map(map.walls.map((wall) => [wallKey(wall), wall]));
   const tokensByCell = new Map<string, MapToken[]>();
   for (const token of tokens) {
     const key = cellKey(token.position);
@@ -178,18 +186,8 @@ export function TableMap({
                 {isReachable ? (
                   <span className="pointer-events-none absolute inset-0.5 rounded-sm border-2 border-dashed border-gold-500 bg-gold-300/35" />
                 ) : null}
-                {walls.has(wallKey({ orientation: "vertical", ...cell })) ? (
-                  <span
-                    data-testid={`wall-v-${key}`}
-                    className={`${WALL_STYLE} inset-y-0 -left-[3px] w-1.5`}
-                  />
-                ) : null}
-                {walls.has(wallKey({ orientation: "horizontal", ...cell })) ? (
-                  <span
-                    data-testid={`wall-h-${key}`}
-                    className={`${WALL_STYLE} inset-x-0 -top-[3px] h-1.5`}
-                  />
-                ) : null}
+                <WallMark wall={walls.get(wallKey({ orientation: "vertical", ...cell }))} />
+                <WallMark wall={walls.get(wallKey({ orientation: "horizontal", ...cell }))} />
                 {(tokensByCell.get(key) ?? []).map((token) => (
                   <span
                     key={token.id}
@@ -266,6 +264,24 @@ export function TableMap({
         the details.
       </figcaption>
     </figure>
+  );
+}
+
+/** The wall or door drawn on the left (vertical) or top (horizontal) edge of its cell. */
+function WallMark({ wall }: { wall: Wall | undefined }) {
+  if (wall === undefined) return null;
+  const placement = EDGE_PLACEMENT[wall.orientation];
+  const door = wall.door === undefined ? undefined : wall.door.isOpen ? "open" : "closed";
+  const style =
+    door === undefined
+      ? `${WALL_STYLE} ${placement.wall}`
+      : `${door === "open" ? OPEN_DOOR_STYLE : CLOSED_DOOR_STYLE} ${placement.door}`;
+  return (
+    <span
+      data-testid={`wall-${wall.orientation === "vertical" ? "v" : "h"}-${wall.column}-${wall.row}`}
+      data-door={door}
+      className={`${EDGE_STYLE} ${style}`}
+    />
   );
 }
 

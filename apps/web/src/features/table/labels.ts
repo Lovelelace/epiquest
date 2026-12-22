@@ -51,6 +51,12 @@ export function describeWall(wall: Wall): string {
   return `between rows ${wall.row} and ${wall.row + 1}, column ${wall.column + 1}`;
 }
 
+/** "Wall", "Closed door" or "Open door". */
+export function wallKind(wall: Wall): string {
+  if (wall.door === undefined) return "Wall";
+  return wall.door.isOpen ? "Open door" : "Closed door";
+}
+
 /** "Prone", "Exhaustion"… */
 export function conditionLabel(condition: string): string {
   return condition.charAt(0).toUpperCase() + condition.slice(1);

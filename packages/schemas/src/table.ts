@@ -57,13 +57,23 @@ export const gridPositionSchema = z.strictObject({
 export const wallOrientationSchema = z.enum(["horizontal", "vertical"]);
 
 /**
- * Wall on the shared edge of two neighboring cells (ADR 0004). Map bounds are checked by the
- * action that places the wall: a wall on the border is rejected.
+ * Shared edge of two neighboring cells (ADR 0004). Map bounds are checked by the action that
+ * uses it: an edge on the border is rejected.
  */
-export const wallSchema = z.strictObject({
+export const wallEdgeSchema = z.strictObject({
   orientation: wallOrientationSchema,
   column: z.int().min(0).max(MAX_GRID_SIZE),
   row: z.int().min(0).max(MAX_GRID_SIZE),
+});
+
+/** A closed door blocks like a wall; an open one blocks nothing. */
+export const doorSchema = z.strictObject({
+  isOpen: z.boolean(),
+});
+
+/** Wall on an edge, possibly with a door in it. */
+export const wallSchema = wallEdgeSchema.extend({
+  door: doorSchema.optional(),
 });
 
 export const tableMapSchema = z.strictObject({
@@ -72,7 +82,13 @@ export const tableMapSchema = z.strictObject({
   rows: z.int().min(1).max(MAX_GRID_SIZE),
   /** Empty by default: a state saved before walls existed stays valid. */
   walls: z.array(wallSchema).max(MAX_WALLS).default([]),
+  /** Library map this one was copied from (ADR 0007), `null` for a map drawn on the table. */
+  sourceMapId: z.uuid().nullable().default(null),
+  backgroundImageId: z.uuid().nullable().default(null),
 });
+
+/** `automatic`: the server reveals what the characters see as they move (ADR 0006). */
+export const fogModeSchema = z.enum(["manual", "automatic"]);
 
 /** `character`: player character; `creature`: monster or NPC; `object`: scenery element. */
 export const tokenKindSchema = z.enum(["character", "creature", "object"]);
@@ -295,6 +311,7 @@ export const tableStateSchema = z.strictObject({
   map: tableMapSchema,
   tokens: z.array(tableTokenSchema).max(MAX_TOKENS),
   revealedCells: z.array(gridPositionSchema),
+  fogMode: fogModeSchema.default("manual"),
   rolls: z.array(tableRollSchema).max(MAX_ROLL_HISTORY),
   /** `null` outside combat. Defaults to `null`: a state saved before combats existed stays valid. */
   combat: tableCombatSchema.nullable().default(null),
@@ -353,11 +370,24 @@ export const playerCombatSchema = z.strictObject({
   combatants: z.array(combatantSchema).max(MAX_COMBATANTS),
 });
 
+/**
+ * Background image as players get it: masked by the server outside the revealed cells. The
+ * version changes with the image, to fetch it again only then.
+ */
+export const playerMapBackgroundSchema = z.strictObject({
+  version: z.string().regex(/^[0-9a-f]{16,64}$/),
+});
+
+/** Map as players see it: no library or image ids, only the masked background. */
+export const playerMapSchema = tableMapSchema
+  .omit({ sourceMapId: true, backgroundImageId: true })
+  .extend({ background: playerMapBackgroundSchema.nullable() });
+
 /** Table view sent to the player room. */
 export const playerTableViewSchema = z.strictObject({
   campaignId: campaignIdSchema,
   revision: z.int().min(0),
-  map: tableMapSchema,
+  map: playerMapSchema,
   tokens: z.array(playerTokenSchema),
   revealedCells: z.array(gridPositionSchema),
   rolls: z.array(playerRollSchema).max(MAX_ROLL_HISTORY),
@@ -393,6 +423,10 @@ export const TABLE_EVENTS = {
   setTokenVisibility: "table:set-token-visibility",
   setHitPoints: "table:set-hit-points",
   setWalls: "table:set-walls",
+  setDoor: "table:set-door",
+  setFogMode: "table:set-fog-mode",
+  /** Client (GM) → server: place a library map on the table, fog reset. */
+  loadMap: "table:load-map",
   roll: "table:roll",
   playerRoll: "table:player-roll",
   combat: "table:combat",
@@ -446,6 +480,24 @@ export const setWallsMessageSchema = z.strictObject({
   campaignId: campaignIdSchema,
   walls: z.array(wallSchema).min(1).max(MAX_WALLS),
   isPresent: z.boolean(),
+});
+
+/** Client (GM) → server: open or close the door already on an edge. */
+export const setDoorMessageSchema = z.strictObject({
+  campaignId: campaignIdSchema,
+  edge: wallEdgeSchema,
+  isOpen: z.boolean(),
+});
+
+/** Client (GM) → server: reveal cells by hand, or let the characters' sight do it. */
+export const setFogModeMessageSchema = z.strictObject({
+  campaignId: campaignIdSchema,
+  mode: fogModeSchema,
+});
+
+export const loadMapMessageSchema = z.strictObject({
+  campaignId: campaignIdSchema,
+  mapId: z.uuid(),
 });
 
 /** Client (GM) → server: show or hide a token from players. */
@@ -763,6 +815,8 @@ export const tableErrorCodeSchema = z.enum([
   "OUT_OF_MAP",
   "BLOCKED_BY_WALL",
   "WALL_ON_MAP_EDGE",
+  "DOOR_NOT_FOUND",
+  "MAP_NOT_FOUND",
   "NO_HIT_POINTS",
   "HIT_POINTS_ABOVE_MAXIMUM",
   "INVALID_DICE_NOTATION",
@@ -830,8 +884,13 @@ export type TokenId = z.infer<typeof tokenIdSchema>;
 export type TableAudience = z.infer<typeof tableAudienceSchema>;
 export type GridPosition = z.infer<typeof gridPositionSchema>;
 export type WallOrientation = z.infer<typeof wallOrientationSchema>;
+export type WallEdge = z.infer<typeof wallEdgeSchema>;
+export type Door = z.infer<typeof doorSchema>;
 export type Wall = z.infer<typeof wallSchema>;
 export type TableMap = z.infer<typeof tableMapSchema>;
+export type FogMode = z.infer<typeof fogModeSchema>;
+export type PlayerMapBackground = z.infer<typeof playerMapBackgroundSchema>;
+export type PlayerMap = z.infer<typeof playerMapSchema>;
 export type TokenKind = z.infer<typeof tokenKindSchema>;
 export type HitPoints = z.infer<typeof hitPointsSchema>;
 export type TableToken = z.infer<typeof tableTokenSchema>;
@@ -887,6 +946,9 @@ export type DashMessage = z.infer<typeof dashMessageSchema>;
 export type PlayerTokenMovement = z.infer<typeof playerTokenMovementSchema>;
 export type SetFogMessage = z.infer<typeof setFogMessageSchema>;
 export type SetWallsMessage = z.infer<typeof setWallsMessageSchema>;
+export type SetDoorMessage = z.infer<typeof setDoorMessageSchema>;
+export type SetFogModeMessage = z.infer<typeof setFogModeMessageSchema>;
+export type LoadMapMessage = z.infer<typeof loadMapMessageSchema>;
 export type SetTokenVisibilityMessage = z.infer<typeof setTokenVisibilityMessageSchema>;
 export type SetHitPointsMessage = z.infer<typeof setHitPointsMessageSchema>;
 export type RollMessage = z.infer<typeof rollMessageSchema>;

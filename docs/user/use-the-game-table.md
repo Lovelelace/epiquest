@@ -14,8 +14,9 @@ updating.
 - **Table header**: the view's name, the connection status ("Connected, syncing live"), and for
   the GM a link that opens the player view in a second window.
 - **Tool rail** (GM only), on the left: what a click on the map does. "Fog" reveals or covers
-  the cell; "Walls" places or removes the wall on the nearest side of the cell; "Token" opens the
-  form to add a token of your own on the cell; "Place" chooses
+  the cell; "Walls" places or removes the wall on the nearest side of the cell; "Doors" places a
+  closed door there, then opens or closes it; "Token" opens the form to add a token of your own on
+  the cell; "Place" chooses
   the cell where the "Bestiary" tab puts monsters; "Measure" measures a distance.
 - **Map**, in the middle: it grows to fill the screen, with square cells.
 - **Panel**, on the right, in tabs:
@@ -27,8 +28,8 @@ updating.
     look in, type a name or a word, then open a result; "Back to the results" returns to the list.
   - **Tokens**: every token with its type, position and hit points. The GM also sees the hidden
     tokens and their notes, and moves tokens or changes their hit points from here.
-  - **Map** (GM only): the list of walls, and forms to reveal or cover the fog and to place
-    walls over an area.
+  - **Map** (GM only): the list of walls and doors, with a button to open or close each door,
+    and forms to reveal or cover the fog and to place walls or doors over an area.
 
 "Hide the panel" gives the whole width to the map; "Show the panel" brings it back.
 
@@ -221,9 +222,9 @@ go there. Any other click measures a distance, as before. From the keyboard, the
 panel under the map does the same: "Move", then the arrow keys or the direction buttons, one cell
 at a time.
 
-Every cell costs 1.5 m (5 ft), diagonals included, as on a grid in the SRD rules. Walls block the
-way, and a diagonal cannot cut a corner that a wall touches. A token cannot walk further than its
-speed:
+Every cell costs 1.5 m (5 ft), diagonals included, as on a grid in the SRD rules. Walls and closed
+doors block the way, and a diagonal cannot cut a corner that a wall touches. A token cannot walk
+further than its speed:
 
 - **Outside combat**, the GM gives everyone their movement back with "New round" in the "Tokens"
   tab, or one token with "Give … its movement back".
@@ -287,7 +288,7 @@ Everything on the table works with the keyboard alone:
 - In the "Tokens" tab, the arrow keys move the selected token while a move button has focus.
 - For a player, the arrow keys walk their token in the "My tokens" panel, once "Move" is pressed.
 - In the "Map" tab, the "Fog" and "Walls" forms do what a click on the map does, over a whole
-  area. See [Drawing walls on the map](draw-walls.md).
+  area. See [Drawing walls and doors on the map](draw-walls.md).
 
 The map itself is a picture for screen readers: its text equivalent is the token table and the
 wall list.

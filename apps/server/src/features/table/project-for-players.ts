@@ -31,8 +31,8 @@ const BLOODIED_RATIO = 0.5;
  * - the GM's secret rolls, the whispers to the GM, the hidden areas of effect and the journal
  *   entries not shared;
  * - combatants whose token players cannot see, and whose turn it is while such a combatant acts;
- * - walls with neither of their two cells revealed: the layout of an area in the fog does not
- *   leak (ADR 0004).
+ * - walls and doors with neither of their two cells revealed: the layout of an area in the fog
+ *   does not leak (ADR 0004).
  *
  * `viewerId` is the player who will see it: the tokens the GM gave them are always shown to them,
  * hidden or in the fog, with their exact HP and their movement left. Nobody learns whose another
@@ -54,6 +54,7 @@ export function projectForPlayers(
       columns: state.map.columns,
       rows: state.map.rows,
       walls: state.map.walls.filter((wall) => isWallSeen(wall, revealed)).map(copyWall),
+      background: null,
     },
     tokens: state.tokens
       .filter(isSeen)
@@ -123,7 +124,8 @@ function isWallSeen(wall: Wall, revealed: ReadonlySet<string>): boolean {
 }
 
 function copyWall(wall: Wall): Wall {
-  return { orientation: wall.orientation, column: wall.column, row: wall.row };
+  const edge = { orientation: wall.orientation, column: wall.column, row: wall.row };
+  return wall.door === undefined ? edge : { ...edge, door: { isOpen: wall.door.isOpen } };
 }
 
 /** Whether the GM gave the token to the viewer. */

@@ -7,9 +7,11 @@ import {
   type TableRollVisibility,
   type TableState,
   type TablePing,
+  type Wall,
+  type WallEdge,
 } from "@epiquest/schemas";
 import { useMemo, useState } from "react";
-import { describePosition, describeWall, vitalityOf } from "../labels";
+import { describePosition, describeWall, vitalityOf, wallKind } from "../labels";
 import { nextRuler, type Ruler } from "../ruler";
 import { rollAtTable } from "../table-roll";
 import type { ConnectionStatus } from "../use-table-connection";
@@ -40,7 +42,7 @@ import type { TablePlayer } from "../players";
 import { buttonClasses } from "@/shared/components";
 
 /** What a click on a map cell does. */
-type ClickMode = "fog" | "walls" | "token" | "place" | "measure" | "area";
+type ClickMode = "fog" | "walls" | "doors" | "token" | "place" | "measure" | "area";
 
 const CLICK_MODES: { value: ClickMode; label: string; symbol: string; description: string }[] = [
   { value: "fog", label: "Fog", symbol: "▒", description: "A click reveals or covers the cell" },
@@ -49,6 +51,12 @@ const CLICK_MODES: { value: ClickMode; label: string; symbol: string; descriptio
     label: "Walls",
     symbol: "▌",
     description: "A click places or removes the wall on the nearest side",
+  },
+  {
+    value: "doors",
+    label: "Doors",
+    symbol: "🚪",
+    description: "A click places a closed door on the nearest side, or opens or closes it",
   },
   {
     value: "token",
@@ -150,20 +158,52 @@ export function GmTable({
       });
       return;
     }
-    const wall = wallOnSide(cell, side);
-    if (!isInteriorWall(wall, state.map)) {
+    const edge = wallOnSide(cell, side);
+    if (!isInteriorWall(edge, state.map)) {
       setMapFeedback("The outer edge of the map is already closed: click near an inner edge.");
       return;
     }
-    const isPresent = !state.map.walls.some((existing) => wallKey(existing) === wallKey(wall));
+    const existing = state.map.walls.find((wall) => wallKey(wall) === wallKey(edge));
+    if (clickMode === "doors") {
+      if (existing?.door === undefined) placeDoor(edge);
+      else toggleDoor(existing);
+      return;
+    }
+    const placed: Wall = existing ?? edge;
     void send(TABLE_EVENTS.setWalls, {
       campaignId: state.campaignId,
-      walls: [wall],
-      isPresent,
+      walls: [edge],
+      isPresent: existing === undefined,
     }).then((ack) =>
       setMapFeedback(
         ack.ok
-          ? `Wall ${isPresent ? "placed" : "removed"} ${describeWall(wall)}.`
+          ? `${wallKind(placed)} ${existing === undefined ? "placed" : "removed"} ${describeWall(edge)}.`
+          : `Refused: ${ack.error.message}`,
+      ),
+    );
+  }
+
+  function placeDoor(edge: WallEdge): void {
+    if (state === null) return;
+    void send(TABLE_EVENTS.setWalls, {
+      campaignId: state.campaignId,
+      walls: [{ ...edge, door: { isOpen: false } }],
+      isPresent: true,
+    }).then((ack) =>
+      setMapFeedback(
+        ack.ok ? `Closed door placed ${describeWall(edge)}.` : `Refused: ${ack.error.message}`,
+      ),
+    );
+  }
+
+  function toggleDoor(door: Wall): void {
+    if (state === null || door.door === undefined) return;
+    const isOpen = !door.door.isOpen;
+    const edge = { orientation: door.orientation, column: door.column, row: door.row };
+    void send(TABLE_EVENTS.setDoor, { campaignId: state.campaignId, edge, isOpen }).then((ack) =>
+      setMapFeedback(
+        ack.ok
+          ? `Door ${isOpen ? "opened" : "closed"} ${describeWall(edge)}.`
           : `Refused: ${ack.error.message}`,
       ),
     );
@@ -418,9 +458,10 @@ export function GmTable({
                   <>
                     <p className="text-sm text-parchment-300">
                       Hatched cells are in fog for the players; dotted tokens are hidden from them;
-                      thick lines are walls.
+                      thick dark lines are walls, short amber bars closed doors and dashed bars open
+                      doors.
                     </p>
-                    <WallList walls={state.map.walls} />
+                    <WallList walls={state.map.walls} onDoorToggle={toggleDoor} />
                     <GmMapControls state={state} send={send} />
                     <GmSavePoints campaignId={state.campaignId} send={send} />
                   </>

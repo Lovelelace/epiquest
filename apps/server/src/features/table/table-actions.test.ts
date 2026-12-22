@@ -7,6 +7,7 @@ import {
   appendRoll,
   moveToken,
   removeToken,
+  setDoor,
   setFog,
   setHitPoints,
   setTokenVisibility,
@@ -143,6 +144,42 @@ describe("setWalls", () => {
       ok: false,
       code: "WALL_ON_MAP_EDGE",
     });
+  });
+});
+
+describe("doors", () => {
+  const edge = { orientation: "vertical", column: 5, row: 2 } as const;
+  const bare = { ...state, map: { ...state.map, walls: [] } };
+  const closed = successState(setWalls(bare, [{ ...edge, door: { isOpen: false } }], true));
+
+  it("turns a plain wall into a closed door", () => {
+    const walled = successState(setWalls(bare, [edge], true));
+    const next = successState(setWalls(walled, [{ ...edge, door: { isOpen: false } }], true));
+    expect(next.map.walls).toEqual([{ ...edge, door: { isOpen: false } }]);
+  });
+
+  it("lets a token through only once its door is open", () => {
+    expect(moveToken(closed, goblin.id, { column: 5, row: 2 })).toEqual({
+      ok: false,
+      code: "BLOCKED_BY_WALL",
+    });
+    const open = successState(setDoor(closed, edge, true));
+    expect(open.map.walls).toEqual([{ ...edge, door: { isOpen: true } }]);
+    expect(open.revision).toBe(closed.revision + 1);
+    expect(moveToken(open, goblin.id, { column: 5, row: 2 }).ok).toBe(true);
+    const shut = successState(setDoor(open, edge, false));
+    expect(moveToken(shut, goblin.id, { column: 5, row: 2 }).ok).toBe(false);
+  });
+
+  it("finds no door to open in a plain wall or an empty edge", () => {
+    const walled = successState(setWalls(bare, [edge], true));
+    expect(setDoor(walled, edge, true)).toEqual({ ok: false, code: "DOOR_NOT_FOUND" });
+    expect(setDoor(bare, edge, true)).toEqual({ ok: false, code: "DOOR_NOT_FOUND" });
+  });
+
+  it("does not modify the state it receives", () => {
+    setDoor(closed, edge, true);
+    expect(closed.map.walls).toEqual([{ ...edge, door: { isOpen: false } }]);
   });
 });
 
