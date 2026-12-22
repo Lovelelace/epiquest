@@ -1,5 +1,7 @@
 # Creating and joining a game
 
+This page describes the website; the last section is about the mobile app.
+
 Everything starts from **Games** in the main menu. You need an account: without one, the page
 offers to sign in or create one, and the demo game stays open to everyone.
 
@@ -46,3 +48,13 @@ The lobby updates by itself when someone joins or leaves, or when the GM changes
   can come back with the code) or "Remove and block" (they cannot, until you unblock them in
   "Blocked players"); "Delete the game". Each of these asks for confirmation first.
 - **Player**: "Leave the game". You can come back later with the code, unless the GM blocked you.
+
+## In the mobile app
+
+The **Games** tab does the same, with the same account:
+
+- "Join with a code or a link" takes the code, the link, or the whole message you received;
+  "See the invitation" shows the game, then "Join the game";
+- "Create a game" and the lobby work as above. "Share the invitation" sends it with the phone's
+  apps; as GM, "Manage" under a player's name shows what you can do;
+- the game table itself opens on the website for now.

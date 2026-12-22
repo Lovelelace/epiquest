@@ -16,7 +16,9 @@ export function useSessionForm() {
     setIsSubmitting(true);
     try {
       await signedIn(await request());
-      router.dismissTo("/account");
+      // Back to where the player was asked to sign in: a game, an invitation, the account.
+      if (router.canGoBack()) router.back();
+      else router.replace("/account");
     } catch (error) {
       setAlert(errorMessage(error));
       setIsSubmitting(false);

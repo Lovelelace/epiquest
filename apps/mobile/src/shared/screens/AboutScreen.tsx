@@ -1,10 +1,9 @@
-import { Body, Card, Screen, SectionTitle, Title } from "../components";
+import { Body, Card, Screen, SectionTitle } from "../components";
 
 /** Credits required by the licenses of the content used (see NOTICE.md). */
 export default function AboutScreen(): React.JSX.Element {
   return (
-    <Screen>
-      <Title>About</Title>
+    <Screen hasHeader>
       <Card>
         <SectionTitle>Rules content</SectionTitle>
         <Body>

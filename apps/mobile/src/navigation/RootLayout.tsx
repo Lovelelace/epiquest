@@ -35,9 +35,13 @@ export default function RootLayout(): React.JSX.Element | null {
       <StatusBar style="light" />
       <Stack screenOptions={{ contentStyle: ground, ...header }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="about" options={{ title: "About" }} />
         <Stack.Screen name="character-draft/[id]" options={{ title: "New character" }} />
         <Stack.Screen name="characters/[id]" options={{ title: "Character sheet" }} />
         <Stack.Screen name="dice-history" options={{ title: "Roll history" }} />
+        <Stack.Screen name="games/[id]" options={{ title: "Lobby" }} />
+        <Stack.Screen name="games/new" options={{ title: "New game" }} />
+        <Stack.Screen name="join/[code]" options={{ title: "Invitation" }} />
         <Stack.Screen name="sign-in" options={{ title: "Sign in" }} />
         <Stack.Screen name="sign-up" options={{ title: "Create an account" }} />
       </Stack>
