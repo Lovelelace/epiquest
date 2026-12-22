@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { getOption, type OriginEntity, type SrdOptionDetail } from "../api";
-import { detailFacts } from "../srd-details";
+import { detailFacts } from "@epiquest/character-guide";
 
 interface OptionDetailProps {
   entity: OriginEntity;

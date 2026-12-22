@@ -3,10 +3,9 @@
 import { ABILITIES } from "@epiquest/rules";
 import type { CharacterDraft, CreationOptions, WizardStep } from "@epiquest/schemas";
 import { useEffect, useState } from "react";
-import { ABILITY_NAMES, METHOD_NAMES } from "../abilities";
+import { ABILITY_NAMES, CREATION_STEPS, METHOD_NAMES } from "@epiquest/character-guide";
 import { listOptions, type OriginEntity } from "../api";
 import { SKILL_NAMES } from "../skill-names";
-import { WIZARD_STEPS } from "./wizard-steps";
 
 interface ChoicesReviewProps {
   draft: CharacterDraft;
@@ -123,7 +122,7 @@ export function ChoicesReview({ draft, options, goTo }: ChoicesReviewProps) {
       </p>
       <dl className="divide-y divide-slate-300 border-y border-slate-300">
         {rows.map((row) => {
-          const step = WIZARD_STEPS.find((item) => item.id === row.step);
+          const step = CREATION_STEPS.find((item) => item.id === row.step);
           const missing = step?.missing(draft, options) ?? null;
           return (
             <div key={row.step} className="grid gap-1 py-2 sm:grid-cols-[10rem_1fr_auto] sm:gap-4">

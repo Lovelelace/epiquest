@@ -1,14 +1,13 @@
 import type { Ability } from "@epiquest/rules";
-import type { CharacterDraft, CreationOptions } from "@epiquest/schemas";
-import { getCreationOptions, updateDraft } from "./api";
-import { classGuide } from "./class-guides";
+import type { CharacterDraft, CharacterDraftUpdate, CreationOptions } from "@epiquest/schemas";
+import { classGuide } from "./class-guides.js";
 import {
   strongestPointBuy,
   suggestedEquipment,
   suggestedSkills,
   suggestedSpells,
   spellsToChoose,
-} from "./suggestions";
+} from "./suggestions.js";
 
 /** A ready-made character: an origin, then the class suggestions for every other step. */
 export interface CharacterPreset {
@@ -79,6 +78,12 @@ export function bonusesFrom(options: CreationOptions): Partial<Record<Ability, n
   return bonuses;
 }
 
+/** The two API calls a build needs. Each app passes its own: this package makes no request. */
+export interface DraftApi {
+  getCreationOptions: (draftId: string) => Promise<CreationOptions>;
+  updateDraft: (draftId: string, update: CharacterDraftUpdate) => Promise<CharacterDraft>;
+}
+
 /**
  * Fills a draft with the strongest build for a species and class: the origin first (the
  * server clears the choices that depend on it), then the optimized point buy and the
@@ -86,6 +91,7 @@ export function bonusesFrom(options: CreationOptions): Partial<Record<Ability, n
  * everything and gives a name.
  */
 export async function applyBuild(
+  { getCreationOptions, updateDraft }: DraftApi,
   draftId: string,
   build: { species: string; class: string; background: string },
 ): Promise<CharacterDraft> {
@@ -113,6 +119,10 @@ export async function applyBuild(
 }
 
 /** Fills a draft with a ready-made character. */
-export function applyPreset(draftId: string, preset: CharacterPreset): Promise<CharacterDraft> {
-  return applyBuild(draftId, preset);
+export function applyPreset(
+  api: DraftApi,
+  draftId: string,
+  preset: CharacterPreset,
+): Promise<CharacterDraft> {
+  return applyBuild(api, draftId, preset);
 }

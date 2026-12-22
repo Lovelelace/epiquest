@@ -11,7 +11,7 @@ import {
 import type { Character, LevelUpOptions } from "@epiquest/schemas";
 import { useEffect, useState, type FormEvent } from "react";
 import { ApiError } from "@/shared/lib/http";
-import { ABILITY_NAMES } from "../abilities";
+import { ABILITY_NAMES } from "@epiquest/character-guide";
 import { getLevelUpOptions, levelUp } from "../api";
 import { SKILL_NAMES } from "../skill-names";
 import { CheckboxGroup } from "./CheckboxGroup";

@@ -16,6 +16,7 @@ COPY apps/db/package.json apps/db/
 COPY apps/mobile/package.json apps/mobile/
 COPY apps/server/package.json apps/server/
 COPY apps/web/package.json apps/web/
+COPY packages/character-guide/package.json packages/character-guide/
 COPY packages/rules/package.json packages/rules/
 COPY packages/schemas/package.json packages/schemas/
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store \

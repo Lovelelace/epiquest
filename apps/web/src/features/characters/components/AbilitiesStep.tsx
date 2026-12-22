@@ -24,7 +24,7 @@ import {
   POINT_BUY_START,
   pointsLeft,
   remainingValues,
-} from "../abilities";
+} from "@epiquest/character-guide";
 
 interface AbilitiesStepProps {
   draft: CharacterDraft;

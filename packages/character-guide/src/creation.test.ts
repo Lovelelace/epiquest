@@ -1,0 +1,82 @@
+import { describe, expect, it, vi } from "vitest";
+import {
+  applyPreset,
+  CHARACTER_PRESETS,
+  choicesClearedBy,
+  clearedChoices,
+  CREATION_STEPS,
+  firstIncompleteStep,
+} from "./index.js";
+import { draftWith, WIZARD_OPTIONS } from "./test-data.js";
+
+const origin = { species: "high-elf", class: "wizard", background: "acolyte" };
+const scores = { str: 8, dex: 14, con: 14, int: 15, wis: 12, cha: 8 };
+const complete = {
+  ...origin,
+  baseAbilityScores: scores,
+  chosenSkills: ["arcana", "history"] as ("arcana" | "history")[],
+  equipment: [0],
+  cantrips: ["light", "fire-bolt"],
+  spells: ["shield", "sleep"],
+  name: "Elowen",
+};
+
+const missing = (id: string, draft = draftWith(), options = WIZARD_OPTIONS) =>
+  CREATION_STEPS.find((step) => step.id === id)?.missing(draft, options);
+
+describe("creation steps", () => {
+  it("starts at the species and ends complete", () => {
+    expect(firstIncompleteStep(draftWith(), null)).toBe(0);
+    expect(firstIncompleteStep(draftWith(complete), WIZARD_OPTIONS)).toBeNull();
+  });
+
+  it("says how many choices are missing", () => {
+    expect(missing("skills")).toBe("Choose 2 more class skills to continue.");
+    expect(missing("skills", draftWith({ chosenSkills: ["arcana"] }))).toBe(
+      "Choose 1 more class skill to continue.",
+    );
+    expect(missing("spells", draftWith({ cantrips: ["light", "fire-bolt"] }))).toBe(
+      "Choose 2 more 1st-level spells to continue.",
+    );
+  });
+
+  it("asks for the origin before the choices that depend on it", () => {
+    const skills = CREATION_STEPS.find((step) => step.id === "skills");
+    expect(skills?.missing(draftWith(), null)).toBe(
+      "Choose a species, a class and a background first.",
+    );
+  });
+});
+
+describe("choices cleared by a change of origin", () => {
+  it("warns only when something would be lost", () => {
+    expect(choicesClearedBy("class", draftWith(origin))).toBeNull();
+    expect(choicesClearedBy("class", draftWith(complete))).toBe(
+      "your skills, subclass, spells and equipment",
+    );
+  });
+
+  it("names what the server cleared", () => {
+    const after = draftWith({ ...origin, class: "fighter" });
+    expect(clearedChoices(draftWith(complete), after)).toMatch(/^The class changed: your skills/);
+    expect(clearedChoices(after, after)).toBeNull();
+  });
+});
+
+describe("ready-made character", () => {
+  it("saves the origin first, then every other step from what it allows", async () => {
+    const updateDraft = vi.fn(async () => draftWith());
+    const getCreationOptions = vi.fn(async () => WIZARD_OPTIONS);
+    const mage = CHARACTER_PRESETS.find((preset) => preset.id === "mage")!;
+    await applyPreset({ updateDraft, getCreationOptions }, "draft", mage);
+    expect(updateDraft).toHaveBeenCalledTimes(2);
+    expect(updateDraft).toHaveBeenNthCalledWith(1, "draft", {
+      choices: { ...origin, abilityMethod: "point-buy" },
+    });
+    expect(updateDraft).toHaveBeenNthCalledWith(
+      2,
+      "draft",
+      expect.objectContaining({ step: "summary" }),
+    );
+  });
+});
