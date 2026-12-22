@@ -104,7 +104,7 @@ import { TABLE_STATE_STORE, type TableStateStore } from "./table-state.store.js"
 
 /** What the server remembers about a connection. None of this comes from the client unvalidated. */
 export interface TableSocketData {
-  /** Account of the session cookie sent with the handshake. */
+  /** Account of the session sent with the handshake. */
   accountId?: string;
   /** Demo user named by the client (`auth.userId`): accepted at the demo table only. */
   demoUserId?: string;
@@ -168,7 +168,7 @@ export class TableGateway
   }
 
   /**
-   * Identity: the account of the session cookie (ADR 0005). The demo users named by the client
+   * Identity: the account of the session, from the web's cookie or the app's token (ADR 0005). The demo users named by the client
    * are kept apart, and only ever count at the demo table.
    */
   handleConnection(client: TableSocket): Promise<void> {
@@ -176,7 +176,7 @@ export class TableGateway
     if (handshake.success && isDemoUser(handshake.data.userId))
       client.data.demoUserId = handshake.data.userId;
     const lookup = this.accounts
-      .accountIdOf(client.handshake.headers.cookie)
+      .accountIdOf(client.handshake)
       .then((accountId) => {
         if (accountId !== null) client.data.accountId = accountId;
       })

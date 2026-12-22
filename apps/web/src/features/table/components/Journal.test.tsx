@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import axe from "axe-core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TABLE_EVENTS, type TableAck } from "@epiquest/schemas";
-import { describeChanges } from "../announcements";
+import { describeChanges } from "@epiquest/schemas";
 import { playerView } from "../test-fixtures";
 import { GmJournalPanel, PlayerJournalPanel } from "./JournalPanels";
 

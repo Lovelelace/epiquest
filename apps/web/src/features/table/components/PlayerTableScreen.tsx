@@ -1,8 +1,7 @@
 "use client";
 
-import type { PlayerTableView } from "@epiquest/schemas";
+import { describeChanges, type PlayerTableView } from "@epiquest/schemas";
 import { useEffect, useRef, useState } from "react";
-import { describeChanges } from "../announcements";
 import { useTableConnection } from "../use-table-connection";
 import { PlayerTable } from "./PlayerTable";
 

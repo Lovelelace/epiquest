@@ -10,6 +10,8 @@ Each schema is written with [zod](https://zod.dev); TypeScript types are inferre
   `src/<feature>.test.ts`.
 - Everything public is re-exported by `src/index.ts`. Other packages and apps only import
   `@epiquest/schemas`.
+- `src/table-text/`: the game table's wording (labels, areas, combat, announcements for screen
+  readers), pure functions shared by the web and the mobile app.
 - A schema change goes through a dedicated PR (DATA-03).
 
 ## Effects format
