@@ -126,3 +126,31 @@ export function saveEffect(conditions: readonly ConditionName[], ability: SaveAb
       : [];
   return { type: "roll", mode: combineRollModes("normal", reasons), reasons };
 }
+
+/**
+ * Conditions that leave a creature no movement at all (SRD 5.1, appendix A): speed 0 (grappled,
+ * restrained) or "can't move" (paralyzed, petrified, stunned, unconscious). Incapacitated alone
+ * still lets it move; prone only makes it crawl; exhaustion has no level at the table, so its
+ * speed 0 at level 5 is left to the GM.
+ */
+export const IMMOBILIZING_CONDITIONS: readonly ConditionName[] = [
+  "grappled",
+  "restrained",
+  "paralyzed",
+  "petrified",
+  "stunned",
+  "unconscious",
+];
+
+/**
+ * Why a creature cannot move at all, or `null` if it can: the first immobilizing condition it has,
+ * or `"0 hit points"` (a creature at 0 HP is unconscious or dead).
+ */
+export function immobilizedBy(
+  conditions: readonly ConditionName[],
+  currentHitPoints: number | null,
+): ConditionName | "0 hit points" | null {
+  const condition = IMMOBILIZING_CONDITIONS.find((name) => conditions.includes(name));
+  if (condition !== undefined) return condition;
+  return currentHitPoints === 0 ? "0 hit points" : null;
+}

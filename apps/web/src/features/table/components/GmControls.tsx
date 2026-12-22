@@ -4,7 +4,10 @@ import { CELL_SIDES, isInteriorWall, wallOnSide, type CellSide } from "@epiquest
 import { TABLE_EVENTS, type GridPosition, type TableAck, type TableState } from "@epiquest/schemas";
 import { useId, useState, type FormEvent, type KeyboardEvent } from "react";
 import { CELL_SIDE_LABELS, describePosition } from "../labels";
+import { describeDistance, feetToMetres, gmMovement, metresToFeet } from "../movement";
+import type { TablePlayer } from "../players";
 import { ConditionToggles } from "./ConditionToggles";
+import { buttonClasses, controlClasses } from "@/shared/components";
 
 export type SendAction = (event: string, payload: unknown) => Promise<TableAck>;
 
@@ -16,9 +19,8 @@ const ARROW_MOVES: Record<string, { label: string; column: number; row: number }
   ArrowDown: { label: "Down", column: 0, row: 1 },
 };
 
-const FIELD = "rounded border border-slate-500 px-2 py-1";
-const BUTTON =
-  "min-h-6 rounded border-2 border-slate-900 bg-white px-3 py-1 font-medium hover:bg-slate-100";
+const FIELD = controlClasses;
+const BUTTON = buttonClasses("quiet", "sm");
 
 /** Sends an intent and keeps the outcome as a sentence, announced in a status region. */
 function useGmAction(send: SendAction, campaignId: string) {
@@ -43,7 +45,16 @@ function Feedback({ text }: { text: string }) {
  * the server validates, applies and broadcasts them (ARCH-12). Everything works from the keyboard
  * (A11Y-05): the arrow keys move the selected token when a move button has focus.
  */
-export function GmTokenControls({ state, send }: { state: TableState; send: SendAction }) {
+export function GmTokenControls({
+  state,
+  send,
+  players = [],
+}: {
+  state: TableState;
+  send: SendAction;
+  /** The game's players, to whom a token can be given. */
+  players?: readonly TablePlayer[];
+}) {
   const ids = useId();
   const [selectedId, setSelectedId] = useState(state.tokens[0]?.id ?? "");
   const { feedback, run } = useGmAction(send, state.campaignId);
@@ -80,14 +91,43 @@ export function GmTokenControls({ state, send }: { state: TableState; send: Send
     );
   }
 
+  function onSpeed(event: FormEvent<HTMLFormElement>): void {
+    event.preventDefault();
+    if (selected === undefined) return;
+    const speed = metresToFeet(Number(new FormData(event.currentTarget).get("speed")));
+    void run(
+      TABLE_EVENTS.setTokenSpeed,
+      { tokenId: selected.id, speed },
+      `${selected.name}'s speed: ${describeDistance(speed)}.`,
+    );
+  }
+
   if (selected === undefined) return <p>No tokens on the map.</p>;
+  const { left, stuck } = gmMovement(selected);
+  const ownerName = (ownerId: string | null) =>
+    ownerId === null
+      ? "nobody"
+      : (players.find((player) => player.id === ownerId)?.name ?? "a former player");
 
   return (
     <section aria-labelledby={`${ids}-title`} className="space-y-4">
-      <h2 id={`${ids}-title`} className="text-lg font-semibold">
+      <h2 id={`${ids}-title`} className="font-display text-lg font-bold text-parchment-50">
         Token controls
       </h2>
       <Feedback text={feedback} />
+
+      <button
+        type="button"
+        className={BUTTON}
+        onClick={() =>
+          void run(TABLE_EVENTS.newRound, {}, "New round: every token has its whole movement back.")
+        }
+      >
+        New round (everyone&apos;s movement back)
+      </button>
+      <p className="text-sm">
+        In combat, each token gets its movement back at the start of its turn.
+      </p>
 
       <div className="flex flex-wrap items-end gap-4">
         <label className="flex flex-col gap-1">
@@ -107,7 +147,7 @@ export function GmTokenControls({ state, send }: { state: TableState; send: Send
         <label className="flex items-center gap-2">
           <input
             type="checkbox"
-            className="h-6 w-6"
+            className="h-6 w-6 accent-gold-400"
             checked={selected.isVisibleToPlayers}
             onChange={(event) =>
               void run(
@@ -132,6 +172,97 @@ export function GmTokenControls({ state, send }: { state: TableState; send: Send
         >
           Remove from the map
         </button>
+      </div>
+
+      <div className="flex flex-wrap items-end gap-4">
+        <label className="flex flex-col gap-1">
+          Player
+          <select
+            className={FIELD}
+            value={selected.ownerId ?? ""}
+            onChange={(event) => {
+              const ownerId = event.target.value === "" ? null : event.target.value;
+              void run(
+                TABLE_EVENTS.setTokenOwner,
+                { tokenId: selected.id, ownerId },
+                ownerId === null
+                  ? `${selected.name} is the GM's alone.`
+                  : `${selected.name} given to ${ownerName(ownerId)}.`,
+              );
+            }}
+          >
+            <option value="">Nobody (GM only)</option>
+            {selected.ownerId !== null &&
+            !players.some((player) => player.id === selected.ownerId) ? (
+              <option value={selected.ownerId}>A former player</option>
+            ) : null}
+            {players.map((player) => (
+              <option key={player.id} value={player.id}>
+                {player.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <form
+          onSubmit={onSpeed}
+          className="flex items-end gap-2"
+          key={`${selected.id}-${selected.speed}`}
+        >
+          <label className="flex flex-col gap-1">
+            Speed (m)
+            <input
+              name="speed"
+              type="number"
+              min={0}
+              max={feetToMetres(300)}
+              step={1.5}
+              required
+              defaultValue={feetToMetres(selected.speed)}
+              className={`${FIELD} w-24`}
+            />
+          </label>
+          <button type="submit" className={BUTTON}>
+            Apply speed
+          </button>
+        </form>
+      </div>
+
+      <div className="space-y-2">
+        <p>
+          Movement left: {describeDistance(left)} of {describeDistance(selected.speed)}
+          {selected.extraMovement > 0
+            ? `, plus ${describeDistance(selected.extraMovement)} from Dashing`
+            : ""}
+          {stuck === null ? "" : ` (cannot move: ${stuck})`}.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            className={BUTTON}
+            onClick={() =>
+              void run(
+                TABLE_EVENTS.dash,
+                { tokenId: selected.id },
+                `${selected.name} Dashes: ${describeDistance(selected.speed)} more this turn.`,
+              )
+            }
+          >
+            Dash (+{describeDistance(selected.speed)})
+          </button>
+          <button
+            type="button"
+            className={BUTTON}
+            onClick={() =>
+              void run(
+                TABLE_EVENTS.newRound,
+                { tokenId: selected.id },
+                `${selected.name} has its whole movement back.`,
+              )
+            }
+          >
+            Give {selected.name} its movement back
+          </button>
+        </div>
       </div>
 
       <fieldset onKeyDown={onMoveKeyDown} className="space-y-2">
@@ -224,7 +355,7 @@ export function GmMapControls({ state, send }: { state: TableState; send: SendAc
 
   return (
     <section aria-labelledby={`${ids}-title`} className="space-y-4">
-      <h2 id={`${ids}-title`} className="text-lg font-semibold">
+      <h2 id={`${ids}-title`} className="font-display text-lg font-bold text-parchment-50">
         Map controls
       </h2>
       <Feedback text={feedback} />
@@ -236,7 +367,7 @@ export function GmMapControls({ state, send }: { state: TableState; send: SendAc
         className="space-y-2"
         aria-labelledby={`${ids}-fog`}
       >
-        <h3 id={`${ids}-fog`} className="font-medium">
+        <h3 id={`${ids}-fog`} className="font-display font-semibold text-gold-300">
           Fog (rectangular area, counted from 1)
         </h3>
         <div className="flex flex-wrap items-end gap-2">
@@ -282,7 +413,7 @@ export function GmMapControls({ state, send }: { state: TableState; send: SendAc
         className="space-y-2"
         aria-labelledby={`${ids}-walls`}
       >
-        <h3 id={`${ids}-walls`} className="font-medium">
+        <h3 id={`${ids}-walls`} className="font-display font-semibold text-gold-300">
           Walls and doors (on one side of each cell in an area, counted from 1)
         </h3>
         <div className="flex flex-wrap items-end gap-2">

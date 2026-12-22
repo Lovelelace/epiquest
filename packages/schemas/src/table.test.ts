@@ -32,6 +32,10 @@ const goblin = {
   saves: { str: -1, dex: 2, con: 0, int: 0, wis: -1, cha: -1 },
   conditions: ["prone"],
   conditionRounds: [],
+  ownerId: null,
+  speed: 30,
+  movementUsed: 0,
+  extraMovement: 0,
 };
 
 const state = {
@@ -78,6 +82,22 @@ describe("tableTokenSchema", () => {
       attacks: [],
       saves: null,
     });
+  });
+
+  it("reads a token saved before owners and speeds existed: the GM's, 30 ft, full movement", () => {
+    const older: Record<string, unknown> = { ...goblin };
+    for (const field of ["ownerId", "speed", "movementUsed", "extraMovement"]) delete older[field];
+    expect(tableTokenSchema.parse(older)).toMatchObject({
+      ownerId: null,
+      speed: 30,
+      movementUsed: 0,
+      extraMovement: 0,
+    });
+  });
+
+  it("only accepts speeds in steps of 5 ft", () => {
+    expect(tableTokenSchema.safeParse({ ...goblin, speed: 25 }).success).toBe(true);
+    expect(tableTokenSchema.safeParse({ ...goblin, speed: 32 }).success).toBe(false);
   });
 
   it("rejects current HP above the maximum", () => {
@@ -162,6 +182,8 @@ describe("playerTableViewSchema", () => {
         position: { column: 2, row: 3 },
         health: { type: "approximate", status: "wounded" },
         conditions: [],
+        isMine: false,
+        movement: null,
       },
     ],
     revealedCells: state.revealedCells,
@@ -170,6 +192,7 @@ describe("playerTableViewSchema", () => {
     chat: [],
     templates: [],
     handouts: [],
+    playersMoveTokens: false,
   };
 
   it("accepts a valid player view", () => {

@@ -19,7 +19,7 @@ export function TokenStatBlock({ slug, name }: { slug: string; name: string }) {
 
   return (
     <details
-      className="w-full rounded border border-slate-300 bg-white p-2"
+      className="w-full rounded border border-tavern-700 bg-tavern-900 p-2"
       onToggle={(event) => onToggle(event.currentTarget.open)}
     >
       <summary className="cursor-pointer font-medium">

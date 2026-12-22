@@ -3,10 +3,10 @@
 import type { GridPosition, TableMap } from "@epiquest/schemas";
 import { useId, type FormEvent } from "react";
 import { describeRuler, type Ruler } from "../ruler";
+import { buttonClasses, controlClasses } from "@/shared/components";
 
-const FIELD = "w-16 rounded border border-slate-500 bg-white px-2 py-1 text-slate-900";
-const BUTTON =
-  "min-h-6 rounded border border-slate-400 px-3 py-1 text-sm font-medium hover:bg-slate-800";
+const FIELD = `w-16 ${controlClasses}`;
+const BUTTON = buttonClasses("quiet", "sm");
 
 /**
  * Under the map: the measured distance, announced to screen readers, and the same measure from
@@ -69,7 +69,7 @@ export function RulerPanel({
   return (
     <div className="w-full space-y-2 text-sm">
       <div className="flex flex-wrap items-center gap-3">
-        <p role="status" className="min-h-6 font-medium text-amber-200">
+        <p role="status" className="min-h-6 font-medium text-gold-300">
           {ruler === null ? hint : describeRuler(ruler)}
         </p>
         {ruler === null ? null : (

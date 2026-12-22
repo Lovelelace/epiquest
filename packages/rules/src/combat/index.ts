@@ -2,6 +2,8 @@ export { initiativeOrder } from "./initiative.js";
 export {
   attackReasons,
   combineRollModes,
+  IMMOBILIZING_CONDITIONS,
+  immobilizedBy,
   isAutomaticCritical,
   saveEffect,
   type ConditionName,

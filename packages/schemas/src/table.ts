@@ -27,6 +27,17 @@ const NOTES_MAX_LENGTH = 2000;
 export const campaignIdSchema = z.uuid();
 export const tokenIdSchema = z.uuid();
 
+/** Fastest walking speed a token may have, in feet (5 ft per cell). */
+export const MAX_TOKEN_SPEED_FEET = 300;
+/** Speed of a token the GM does not set, in feet: 30 ft (9 m), most characters. */
+export const DEFAULT_TOKEN_SPEED_FEET = 30;
+
+/** A walking speed in feet, by steps of 5 ft (one cell, 1.5 m). */
+export const tokenSpeedSchema = z.int().min(0).max(MAX_TOKEN_SPEED_FEET).multipleOf(5);
+
+/** Who acts at a table: an account id, or a demo user at the demo table. */
+export const tableUserIdSchema = z.string().trim().min(1).max(64);
+
 /** Audience of a room: the GM sees everything, players see the projected view. */
 export const tableAudienceSchema = z.enum(["gm", "players"]);
 
@@ -173,6 +184,14 @@ export const tableTokenSchema = z.strictObject({
    * GM only. A condition missing here lasts until the GM removes it.
    */
   conditionRounds: z.array(conditionDurationSchema).max(TABLE_CONDITIONS.length).default([]),
+  /** The player the GM gave the token to, who may move it; `null`: the GM's alone. */
+  ownerId: tableUserIdSchema.nullable().default(null),
+  /** Walking speed in feet. */
+  speed: tokenSpeedSchema.default(DEFAULT_TOKEN_SPEED_FEET),
+  /** Feet its owner walked since the movement was last given back (turn or "New round"). */
+  movementUsed: z.int().min(0).default(0),
+  /** Feet added until then, by a Dash the GM grants: the token's speed each time. */
+  extraMovement: z.int().min(0).default(0),
 });
 
 /** Maximum number of tokens placed in one action. */
@@ -310,6 +329,12 @@ export const playerTokenHealthSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("approximate"), status: healthStatusSchema }),
 ]);
 
+/** A player's own token: its speed, and the feet it may still walk until given back. */
+export const playerTokenMovementSchema = z.strictObject({
+  speed: tokenSpeedSchema,
+  left: z.int().min(0),
+});
+
 export const playerTokenSchema = z.strictObject({
   id: tokenIdSchema,
   name: z.string().trim().min(1).max(NAME_MAX_LENGTH),
@@ -317,6 +342,10 @@ export const playerTokenSchema = z.strictObject({
   position: gridPositionSchema,
   health: playerTokenHealthSchema.nullable(),
   conditions: z.array(tableConditionSchema).max(TABLE_CONDITIONS.length),
+  /** The GM gave this token to the viewer: always shown to them, with exact HP. */
+  isMine: z.boolean(),
+  /** Only for the viewer's own tokens; `null` for every other one. */
+  movement: playerTokenMovementSchema.nullable(),
 });
 
 /** Journal entry as players see it: shared ones only, so without the sharing field. */
@@ -366,6 +395,8 @@ export const playerTableViewSchema = z.strictObject({
   chat: z.array(playerChatMessageSchema).max(MAX_CHAT_MESSAGES),
   templates: z.array(playerTemplateSchema).max(MAX_TEMPLATES),
   handouts: z.array(playerHandoutSchema).max(MAX_HANDOUTS),
+  /** The game lets players walk the tokens the GM gives them (a lobby setting). */
+  playersMoveTokens: z.boolean(),
 });
 
 /**
@@ -380,6 +411,14 @@ export const tableHandshakeSchema = z.strictObject({
 export const TABLE_EVENTS = {
   join: "table:join",
   moveToken: "table:move-token",
+  /** Client (player) → server: walk one's own token. */
+  moveOwnToken: "table:move-own-token",
+  setTokenOwner: "table:set-token-owner",
+  setTokenSpeed: "table:set-token-speed",
+  /** Client (GM) → server: movement back to full, outside combat. */
+  newRound: "table:new-round",
+  /** Client (GM) → server: a token Dashes, its speed added to its movement left. */
+  dash: "table:dash",
   setFog: "table:set-fog",
   setTokenVisibility: "table:set-token-visibility",
   setHitPoints: "table:set-hit-points",
@@ -495,7 +534,11 @@ export const playerRollMessageSchema = z.strictObject({
 });
 
 /** A token to place: the server gives it its id. */
-export const newTokenSchema = tableTokenSchema.omit({ id: true });
+export const newTokenSchema = tableTokenSchema.omit({
+  id: true,
+  movementUsed: true,
+  extraMovement: true,
+});
 
 /** Client (GM) → server: place tokens on the map, for example monsters from the bestiary. */
 export const addTokensMessageSchema = z.strictObject({
@@ -681,6 +724,46 @@ export const setConditionMessageSchema = z.strictObject({
   rounds: z.int().min(1).max(MAX_CONDITION_ROUNDS).nullable().default(null),
 });
 
+/**
+ * Client (player) → server: walk one's own token, when the game lets players move their tokens.
+ * Walls and closed doors block; the walk costs 5 ft a cell, diagonals included, from what is left
+ * of the token's movement. In combat, only during the token's turn.
+ */
+export const moveOwnTokenMessageSchema = z.strictObject({
+  campaignId: campaignIdSchema,
+  tokenId: tokenIdSchema,
+  position: gridPositionSchema,
+});
+
+/** Client (GM) → server: give a token to a player of the game, or take it back (`null`). */
+export const setTokenOwnerMessageSchema = z.strictObject({
+  campaignId: campaignIdSchema,
+  tokenId: tokenIdSchema,
+  ownerId: tableUserIdSchema.nullable(),
+});
+
+/** Client (GM) → server: change a token's walking speed, in feet. */
+export const setTokenSpeedMessageSchema = z.strictObject({
+  campaignId: campaignIdSchema,
+  tokenId: tokenIdSchema,
+  speed: tokenSpeedSchema,
+});
+
+/**
+ * Client (GM) → server: give movement back to full, to every token or to one. In combat, each
+ * token gets it back at the start of its turn on its own.
+ */
+export const newRoundMessageSchema = z.strictObject({
+  campaignId: campaignIdSchema,
+  tokenId: tokenIdSchema.optional(),
+});
+
+/** Client (GM) → server: the token takes the Dash action (or bonus action): its speed again. */
+export const dashMessageSchema = z.strictObject({
+  campaignId: campaignIdSchema,
+  tokenId: tokenIdSchema,
+});
+
 /** Client (GM) → server: take a token off the map (and out of the combat). */
 export const removeTokenMessageSchema = z.strictObject({
   campaignId: campaignIdSchema,
@@ -752,6 +835,13 @@ export const tableErrorCodeSchema = z.enum([
   "TEMPLATE_NOT_FOUND",
   "CHARACTER_NOT_FOUND",
   "NO_SUCH_ATTACK",
+  "NOT_YOUR_TOKEN",
+  "PLAYERS_CANNOT_MOVE",
+  "NOT_YOUR_TURN",
+  "NOT_ENOUGH_MOVEMENT",
+  "OWNER_NOT_A_PLAYER",
+  "TOKEN_CANNOT_MOVE",
+  "CELL_IN_FOG",
 ]);
 
 export const tableErrorSchema = z.strictObject({
@@ -850,6 +940,12 @@ export type PlayerTableView = z.infer<typeof playerTableViewSchema>;
 export type TableHandshake = z.infer<typeof tableHandshakeSchema>;
 export type JoinTableMessage = z.infer<typeof joinTableMessageSchema>;
 export type MoveTokenMessage = z.infer<typeof moveTokenMessageSchema>;
+export type MoveOwnTokenMessage = z.infer<typeof moveOwnTokenMessageSchema>;
+export type SetTokenOwnerMessage = z.infer<typeof setTokenOwnerMessageSchema>;
+export type SetTokenSpeedMessage = z.infer<typeof setTokenSpeedMessageSchema>;
+export type NewRoundMessage = z.infer<typeof newRoundMessageSchema>;
+export type DashMessage = z.infer<typeof dashMessageSchema>;
+export type PlayerTokenMovement = z.infer<typeof playerTokenMovementSchema>;
 export type SetFogMessage = z.infer<typeof setFogMessageSchema>;
 export type SetWallsMessage = z.infer<typeof setWallsMessageSchema>;
 export type SetDoorMessage = z.infer<typeof setDoorMessageSchema>;

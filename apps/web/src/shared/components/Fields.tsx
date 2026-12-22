@@ -11,6 +11,13 @@ import type {
 const CONTROL =
   "w-full rounded-lg border bg-tavern-900 px-3 py-2.5 font-body text-parchment-100 placeholder:text-parchment-400/70 focus-visible:border-gold-400 disabled:opacity-60";
 
+/**
+ * Classes of a compact field, for dense panels (the game table) where a label sits beside or
+ * above a small input: the same colors as the fields above.
+ */
+export const controlClasses =
+  "rounded-md border border-tavern-600 bg-tavern-900 px-2 py-1 font-body text-parchment-100 placeholder:text-parchment-400/70 focus-visible:border-gold-400 disabled:opacity-60";
+
 interface FieldText {
   label: ReactNode;
   /** Help under the field, read with it by screen readers. */
@@ -95,13 +102,14 @@ export function SelectField({
   hint,
   error,
   children,
+  className = "max-w-40",
   ...props
 }: FieldText & SelectHTMLAttributes<HTMLSelectElement>): React.JSX.Element {
   const id = useId();
   const control = described(id, { label, hint, error });
   return (
     <Field id={id} label={label} hint={hint} error={error}>
-      <select id={id} {...props} {...control} className={`${control.className} max-w-40`}>
+      <select id={id} {...props} {...control} className={`${control.className} ${className}`}>
         {children}
       </select>
     </Field>

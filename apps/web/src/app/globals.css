@@ -36,6 +36,28 @@
   --color-ember-400: #e07a45;
   --color-ember-700: #6b2e17;
 
+  /* The game table's map: parchment cells, fog, and the three token shapes (A11Y-13: the shape
+     tells the kinds apart, color only helps). */
+  --color-map-revealed: #efe2c4;
+  --color-map-line: #b9a27c;
+  --color-map-fog-gm: #8c7a5c;
+  --color-token-character: #bfdcf0;
+  --color-token-character-edge: #1d4d6b;
+  --color-token-creature: #f0c2b8;
+  --color-token-creature-edge: #7a2416;
+  --color-token-object: #ead9a8;
+  --color-token-object-edge: #5a4430;
+  /* Health bars under the tokens. */
+  --color-health-high: #3f8f4a;
+  --color-health-mid: #d99a35;
+  --color-health-low: #b3372a;
+  /* Areas of effect, in turn: tinted over the parchment, they stay apart from each other. */
+  --color-area-1: #f97316;
+  --color-area-2: #8b5cf6;
+  --color-area-3: #0ea5e9;
+  --color-area-4: #e11d48;
+  --color-area-5: #16a34a;
+
   /* States. */
   --color-danger-300: #ff9a85;
   --color-danger-500: #b3372a;

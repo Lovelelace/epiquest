@@ -13,12 +13,11 @@ import type { SendAction } from "./GmControls";
 import { CombatOrder } from "./CombatOrder";
 import { ConditionToggles } from "./ConditionToggles";
 import { TokenStatBlock } from "./TokenStatBlock";
+import { buttonClasses, controlClasses } from "@/shared/components";
 
-const FIELD = "w-16 rounded border border-slate-500 px-2 py-1";
-const BUTTON =
-  "min-h-6 rounded border-2 border-slate-900 bg-white px-3 py-1 font-medium hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50";
-const PRIMARY =
-  "min-h-6 rounded border-2 border-slate-900 bg-slate-900 px-3 py-1 font-semibold text-white hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50";
+const FIELD = `w-16 ${controlClasses}`;
+const BUTTON = buttonClasses("quiet", "sm");
+const PRIMARY = buttonClasses("primary", "sm");
 
 /**
  * GM combat on the table, like a virtual tabletop's combat tracker: tokens join the combat,
@@ -175,7 +174,7 @@ export function GmCombatPanel({ state, send }: { state: TableState; send: SendAc
 
   return (
     <section aria-labelledby="gm-combat-title" className="space-y-4">
-      <h2 id="gm-combat-title" className="text-lg font-semibold">
+      <h2 id="gm-combat-title" className="font-display text-lg font-bold text-parchment-50">
         Combat
       </h2>
       <p className="font-medium">{describeCombat(combat, state.tokens)}</p>
@@ -187,7 +186,7 @@ export function GmCombatPanel({ state, send }: { state: TableState; send: SendAc
         <label className="flex flex-col gap-1">
           Token to add
           <select
-            className="rounded border border-slate-500 px-2 py-1"
+            className={controlClasses}
             value={toAdd}
             onChange={(event) => setToAdd(event.target.value)}
           >
