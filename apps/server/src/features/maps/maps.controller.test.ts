@@ -2,6 +2,7 @@ import { MAX_MAP_IMAGE_BYTES, type Campaign } from "@epiquest/schemas";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { startCampaignsTestApp, type CampaignsTestApp } from "../campaigns/campaigns.test-app.js";
 import { DEMO_CAMPAIGN_ID, DEMO_USERS } from "../table/campaign-membership.js";
+import { MapsService } from "./maps.service.js";
 import { solidImage } from "./test-images.js";
 
 const base = `/campaigns/${DEMO_CAMPAIGN_ID}`;
@@ -82,6 +83,24 @@ describe("MapsController in the demo campaign", () => {
     expect(inUse.body.code).toBe("MAP_IMAGE_IN_USE");
   });
 
+  it("keeps a picture the game table still shows, even once its map is deleted", async () => {
+    const uploaded = await http()
+      .post(`${base}/map-images${asGm}`)
+      .attach("image", await solidImage(60, 40), "mill.png")
+      .expect(201);
+    const imageId = uploaded.body.id as string;
+    const shown = new Set([imageId]);
+    const stopChecking = test.app
+      .get(MapsService)
+      .addImageUseCheck((_campaignId, id) => Promise.resolve(shown.has(id)));
+
+    const inUse = await http().delete(`${base}/map-images/${imageId}${asGm}`).expect(409);
+    expect(inUse.body.code).toBe("MAP_IMAGE_IN_USE");
+    shown.clear();
+    await http().delete(`${base}/map-images/${imageId}${asGm}`).expect(204);
+    stopChecking();
+  });
+
   it("refuses a file that is not an image, even named like one (SEC-16)", async () => {
     const refused = await http()
       .post(`${base}/map-images${asGm}`)
@@ -96,6 +115,20 @@ describe("MapsController in the demo campaign", () => {
       .attach("image", Buffer.alloc(MAX_MAP_IMAGE_BYTES + 1), "huge.png")
       .expect(413);
     expect(refused.body.code).toBe("MAP_IMAGE_TOO_LARGE");
+  });
+
+  it("checks who sends a picture before reading it", async () => {
+    const huge = Buffer.alloc(MAX_MAP_IMAGE_BYTES + 1);
+    const anonymous = await http().post(`${base}/map-images`).attach("image", huge, "huge.png");
+    expect(anonymous.status).toBe(401);
+    const player = await http()
+      .post(`${base}/map-images${asPlayer}`)
+      .attach("image", huge, "huge.png");
+    expect(player.body.code).toBe("FORBIDDEN");
+  });
+
+  it("refuses a campaign address that is not an identifier", async () => {
+    await http().get(`/campaigns/not-a-uuid/maps${asGm}`).expect(400);
   });
 
   it("refuses an image of another campaign as a map background", async () => {

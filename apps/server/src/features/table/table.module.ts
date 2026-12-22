@@ -26,7 +26,7 @@ import { TableGateway } from "./table.gateway.js";
 import { MapsModule } from "../maps/maps.module.js";
 import { MapsService } from "../maps/maps.service.js";
 import { TableBackgroundController } from "./table-background.controller.js";
-import { InMemoryTableMaps, TABLE_MAPS, type TableMaps } from "./table-maps.js";
+import { InMemoryTableMaps, TABLE_MAPS, tableUsesImage, type TableMaps } from "./table-maps.js";
 import type { DatabaseConnection } from "@epiquest/db";
 import { DATABASE } from "../../shared/database/database.module.js";
 import { DrizzleTableStateRepository, TABLE_STATE_REPOSITORY } from "./table-state.repository.js";
@@ -85,6 +85,12 @@ export class TableModule {
       controllers: [TableBackgroundController],
       providers: [
         { provide: TABLE_MAPS, useExisting: MapsService },
+        {
+          provide: Symbol("KEEP_TABLE_PICTURES"),
+          inject: [MapsService, TABLE_STATE_STORE, TABLE_SNAPSHOTS],
+          useFactory: (maps: MapsService, store: TableStateStore, snapshots: TableSnapshots) =>
+            maps.addImageUseCheck(tableUsesImage(store, snapshots)),
+        },
         {
           provide: CAMPAIGN_MEMBERSHIP,
           inject: [CampaignsService],

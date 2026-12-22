@@ -63,4 +63,13 @@ describe("maskMapImage", () => {
       height: MASKED_MAX_SIDE / 2,
     });
   });
+
+  it("keeps at least one pixel on each side of a very thin picture", async () => {
+    const masked = await maskMapImage(
+      await solidImage(1, MASKED_MAX_SIDE * 3),
+      { columns: 2, rows: 6 },
+      new Set(),
+    );
+    expect(await sharp(masked).metadata()).toMatchObject({ width: 1, height: MASKED_MAX_SIDE });
+  });
 });

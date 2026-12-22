@@ -15,6 +15,9 @@ import { MapException } from "./map-errors.js";
 import { maskMapImage, prepareMapImage } from "./map-images.js";
 import { MAP_REPOSITORY, type MapRepository } from "./maps.repository.js";
 
+/** Another place that may show a picture, such as the game table and its save points. */
+export type ImageUseCheck = (campaignId: CampaignId, imageId: string) => Promise<boolean>;
+
 /** Masked images kept in memory: the last versions sent to players (ADR 0007). */
 const MASK_CACHE_SIZE = 32;
 
@@ -25,6 +28,7 @@ const MASK_CACHE_SIZE = 32;
 @Injectable()
 export class MapsService {
   private readonly masks = new Map<string, Promise<Buffer>>();
+  private readonly imageUseChecks = new Set<ImageUseCheck>();
 
   constructor(@Inject(MAP_REPOSITORY) private readonly repository: MapRepository) {}
 
@@ -93,8 +97,14 @@ export class MapsService {
     return data;
   }
 
+  /** Registers a place that may show pictures; returns the function that removes it. */
+  addImageUseCheck(check: ImageUseCheck): () => void {
+    this.imageUseChecks.add(check);
+    return () => this.imageUseChecks.delete(check);
+  }
+
   async removeImage(campaignId: CampaignId, imageId: string): Promise<void> {
-    if (await this.repository.isImageUsed(imageId)) throw new MapException("MAP_IMAGE_IN_USE");
+    if (await this.isImageUsed(campaignId, imageId)) throw new MapException("MAP_IMAGE_IN_USE");
     if (!(await this.repository.removeImage(campaignId, imageId))) {
       throw new MapException("MAP_IMAGE_NOT_FOUND");
     }
@@ -104,6 +114,14 @@ export class MapsService {
    * The background as players may see it. `version` names the image and the revealed cells
    * (`backgroundVersion`): the same version is masked once.
    */
+  private async isImageUsed(campaignId: CampaignId, imageId: string): Promise<boolean> {
+    if (await this.repository.isImageUsed(imageId)) return true;
+    for (const check of this.imageUseChecks) {
+      if (await check(campaignId, imageId)) return true;
+    }
+    return false;
+  }
+
   /** A deleted game's maps and pictures go with it. */
   removeCampaign(campaignId: CampaignId): Promise<void> {
     return this.repository.removeCampaign(campaignId);

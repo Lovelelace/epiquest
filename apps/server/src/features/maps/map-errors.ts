@@ -14,7 +14,7 @@ const ERRORS: Record<MapErrorCode, { status: HttpStatus; message: string }> = {
   MAP_IMAGE_NOT_FOUND: { status: HttpStatus.NOT_FOUND, message: "This image does not exist." },
   MAP_IMAGE_IN_USE: {
     status: HttpStatus.CONFLICT,
-    message: "A map or the game table still uses this image.",
+    message: "A map, the game table or one of its save points still uses this picture.",
   },
   TOO_MANY_MAP_IMAGES: {
     status: HttpStatus.CONFLICT,

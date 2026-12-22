@@ -72,8 +72,8 @@ export async function maskMapImage(
 ): Promise<Buffer> {
   const original = await sharp(image).metadata();
   const scale = Math.min(1, MASKED_MAX_SIDE / Math.max(original.width, original.height));
-  const width = Math.round(original.width * scale);
-  const height = Math.round(original.height * scale);
+  const width = Math.max(1, Math.round(original.width * scale));
+  const height = Math.max(1, Math.round(original.height * scale));
   const mask = Buffer.alloc(grid.columns * grid.rows * 4);
   for (let row = 0; row < grid.rows; row += 1) {
     for (let column = 0; column < grid.columns; column += 1) {

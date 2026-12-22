@@ -1,9 +1,21 @@
 import { createHash } from "node:crypto";
 import type { CampaignId, GridPosition, SavedMap, TableMap } from "@epiquest/schemas";
+import type { TableSnapshots } from "./table-snapshots.js";
+import type { TableStateStore } from "./table-state.store.js";
 
 /** What the table needs from the map library: the maps it places (ARCH-14). */
 export interface TableMaps {
   findMap(campaignId: CampaignId, mapId: string): Promise<SavedMap | null>;
+}
+
+/** Whether the table, or one of its save points, shows a picture: it must not be deleted. */
+export function tableUsesImage(
+  store: Pick<TableStateStore, "get">,
+  snapshots: Pick<TableSnapshots, "usesImage">,
+): (campaignId: CampaignId, imageId: string) => Promise<boolean> {
+  return async (campaignId, imageId) =>
+    store.get(campaignId)?.map.backgroundImageId === imageId ||
+    (await snapshots.usesImage(campaignId, imageId));
 }
 
 export const TABLE_MAPS = Symbol("TABLE_MAPS");

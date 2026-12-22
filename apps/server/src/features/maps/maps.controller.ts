@@ -18,38 +18,32 @@ import {
   ParseUUIDPipe,
   Post,
   Put,
-  Req,
   Res,
   UploadedFile,
   UseFilters,
+  UseGuards,
   UseInterceptors,
 } from "@nestjs/common";
 import { FileInterceptor } from "@nestjs/platform-express";
-import type { Request, Response } from "express";
+import type { Response } from "express";
 import { parseOrReject } from "../../shared/validation/parse-or-reject.js";
 import { MapException } from "./map-errors.js";
 import { UploadTooLargeFilter } from "./upload-too-large.filter.js";
-import { MapAccess, requesterOf } from "./map-access.js";
+import { GameMasterGuard } from "./game-master.guard.js";
 import { MapsService } from "./maps.service.js";
 
 const campaign = () => new ParseUUIDPipe({ version: "4" });
 
 /**
- * Map library and background images (ADR 0007), GM of the campaign only (`MapAccess`).
+ * Map library and background images (ADR 0007), GM of the campaign only (`GameMasterGuard`).
  */
 @Controller("campaigns/:campaignId")
+@UseGuards(GameMasterGuard)
 export class MapsController {
-  constructor(
-    private readonly maps: MapsService,
-    private readonly access: MapAccess,
-  ) {}
+  constructor(private readonly maps: MapsService) {}
 
   @Get("maps")
-  async list(
-    @Param("campaignId", campaign()) campaignId: string,
-    @Req() request: Request,
-  ): Promise<MapList> {
-    await this.access.assertGameMaster(requesterOf(request), campaignId);
+  async list(@Param("campaignId", campaign()) campaignId: string): Promise<MapList> {
     return { maps: await this.maps.listMaps(campaignId) };
   }
 
@@ -57,10 +51,8 @@ export class MapsController {
   @HttpCode(201)
   async create(
     @Param("campaignId", campaign()) campaignId: string,
-    @Req() request: Request,
     @Body() body: unknown,
   ): Promise<SavedMap> {
-    await this.access.assertGameMaster(requesterOf(request), campaignId);
     return this.maps.createMap(campaignId, parseOrReject(createMapRequestSchema, body));
   }
 
@@ -68,9 +60,7 @@ export class MapsController {
   async get(
     @Param("campaignId", campaign()) campaignId: string,
     @Param("mapId", ParseUUIDPipe) mapId: string,
-    @Req() request: Request,
   ): Promise<SavedMap> {
-    await this.access.assertGameMaster(requesterOf(request), campaignId);
     return this.maps.getMap(campaignId, mapId);
   }
 
@@ -78,10 +68,8 @@ export class MapsController {
   async update(
     @Param("campaignId", campaign()) campaignId: string,
     @Param("mapId", ParseUUIDPipe) mapId: string,
-    @Req() request: Request,
     @Body() body: unknown,
   ): Promise<SavedMap> {
-    await this.access.assertGameMaster(requesterOf(request), campaignId);
     return this.maps.updateMap(campaignId, mapId, parseOrReject(updateMapRequestSchema, body));
   }
 
@@ -90,18 +78,12 @@ export class MapsController {
   async remove(
     @Param("campaignId", campaign()) campaignId: string,
     @Param("mapId", ParseUUIDPipe) mapId: string,
-    @Req() request: Request,
   ): Promise<void> {
-    await this.access.assertGameMaster(requesterOf(request), campaignId);
     await this.maps.removeMap(campaignId, mapId);
   }
 
   @Get("map-images")
-  async listImages(
-    @Param("campaignId", campaign()) campaignId: string,
-    @Req() request: Request,
-  ): Promise<MapImageList> {
-    await this.access.assertGameMaster(requesterOf(request), campaignId);
+  async listImages(@Param("campaignId", campaign()) campaignId: string): Promise<MapImageList> {
     return { images: await this.maps.listImages(campaignId) };
   }
 
@@ -114,10 +96,8 @@ export class MapsController {
   )
   async upload(
     @Param("campaignId", campaign()) campaignId: string,
-    @Req() request: Request,
     @UploadedFile() file: { buffer: Buffer } | undefined,
   ): Promise<MapImage> {
-    await this.access.assertGameMaster(requesterOf(request), campaignId);
     if (file === undefined) throw new MapException("UNSUPPORTED_MAP_IMAGE");
     return this.maps.uploadImage(campaignId, file.buffer);
   }
@@ -126,10 +106,8 @@ export class MapsController {
   async image(
     @Param("campaignId", campaign()) campaignId: string,
     @Param("imageId", ParseUUIDPipe) imageId: string,
-    @Req() request: Request,
     @Res() response: Response,
   ): Promise<void> {
-    await this.access.assertGameMaster(requesterOf(request), campaignId);
     const data = await this.maps.imageData(campaignId, imageId);
     // An image never changes once stored: its id is enough to cache it.
     response
@@ -143,9 +121,7 @@ export class MapsController {
   async removeImage(
     @Param("campaignId", campaign()) campaignId: string,
     @Param("imageId", ParseUUIDPipe) imageId: string,
-    @Req() request: Request,
   ): Promise<void> {
-    await this.access.assertGameMaster(requesterOf(request), campaignId);
     await this.maps.removeImage(campaignId, imageId);
   }
 }
