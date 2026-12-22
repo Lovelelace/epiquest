@@ -69,7 +69,7 @@ export class TrayScene {
       addEventListener: () => undefined,
       removeEventListener: () => undefined,
     } as unknown as HTMLCanvasElement;
-    this.renderer = new THREE.WebGLRenderer({ canvas, context: gl, antialias: true });
+    this.renderer = createRenderer(canvas, gl);
     this.renderer.setSize(width, height, false);
     this.renderer.setClearColor(colors["tavern-950"]);
     this.camera = new THREE.PerspectiveCamera(32, width / height, 0.1, 200);
@@ -270,6 +270,26 @@ export class TrayScene {
     }
     this.camera.position.copy(target).addScaledVector(direction, distance);
     this.camera.lookAt(target);
+  }
+}
+
+/**
+ * three.js refuses WebGL 1 contexts. Before 58.0.4, `expo-gl` presents its WebGL 2 contexts as WebGL 1
+ * ones too, and that version is part of Expo Go: the class three.js checks is hidden from it while
+ * it starts. `supportsWebGL2` tells the truth.
+ */
+function createRenderer(
+  canvas: HTMLCanvasElement,
+  gl: ExpoWebGLRenderingContext,
+): THREE.WebGLRenderer {
+  const scope = globalThis as { WebGLRenderingContext?: unknown };
+  const { WebGLRenderingContext } = scope;
+  if ("supportsWebGL2" in gl && !gl.supportsWebGL2) throw new Error("OpenGL ES 3 is required.");
+  try {
+    scope.WebGLRenderingContext = undefined;
+    return new THREE.WebGLRenderer({ canvas, context: gl, antialias: true });
+  } finally {
+    scope.WebGLRenderingContext = WebGLRenderingContext;
   }
 }
 

@@ -78,6 +78,7 @@ describe("3D dice tray", () => {
   });
 
   it("still gives the result when the phone cannot draw in 3D", async () => {
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => undefined);
     mockTrayScene.mockImplementationOnce(() => {
       throw new Error("no OpenGL");
     });
@@ -85,5 +86,7 @@ describe("3D dice tray", () => {
     const { rerender } = await show({ onSettled });
     await rerender(tray({ results, onSettled }));
     expect(onSettled).toHaveBeenCalledTimes(1);
+    // The reason is written in the terminal, to find out why.
+    expect(warn).toHaveBeenCalled();
   });
 });

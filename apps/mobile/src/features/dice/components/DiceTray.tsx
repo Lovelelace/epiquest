@@ -41,7 +41,8 @@ export function DiceTray({
   const start = useCallback((gl: ExpoWebGLRenderingContext) => {
     try {
       setScene(new TrayScene(gl));
-    } catch {
+    } catch (error) {
+      console.warn("The 3D dice tray could not start.", error);
       // The result is written under the tray: the roll works without the drawing.
       setIsUnavailable(true);
     }
