@@ -44,3 +44,7 @@
 - **ARCH-19** — Common interface elements (button, link styled as a button, card, badge, text field, select, checkbox, dialog, alert, page header) live in `apps/web/src/shared/components/`, which exports them from its `index.ts`. A page or feature that is created or restyled MUST use these components instead of rebuilding the element with its own classes; a missing variant is added to the shared component, not copied into the page.
 - **ARCH-20** — Each shared component meets the accessibility rules (07-accessibility.md) on its own: visible focus, contrast, labels, keyboard use. It has a test, and a page that uses it does not need to test those points again.
 - **ARCH-21** — The graphic redesign is progressive: a page moves to the shared components and tokens when it is created or changed. Pages not migrated yet keep their current style until then.
+
+## Shared interface components (mobile)
+
+- **ARCH-22** — The mobile app is drawn with native components only: no web view. Its colors and fonts live in `apps/mobile/src/shared/theme/` and have the same values as the web tokens (a test checks it); its common elements live in `apps/mobile/src/shared/components/`. ARCH-18 to ARCH-20 apply to them in the same way.
