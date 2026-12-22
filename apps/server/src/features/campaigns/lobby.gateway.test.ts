@@ -108,3 +108,40 @@ describe("LobbyGateway", () => {
     expect(await change).toEqual({ campaignId: game.id });
   });
 });
+
+describe("The mobile app, with its token", () => {
+  it("creates, joins and watches a game without any cookie", async () => {
+    const email = "nora@example.com";
+    const password = "correct horse battery";
+    const opened = await test
+      .http()
+      .post("/auth/app/register")
+      .send({ email, password, displayName: "Nora" })
+      .expect(201);
+    const { token } = opened.body as { token: string };
+    const authorization = `Bearer ${token}`;
+    const game = await createGame();
+
+    const joined = await test
+      .http()
+      .post(`/invitations/${game.inviteCode}/join`)
+      .set("Authorization", authorization);
+    expect(joined.status).toBe(200);
+    const list = await test.http().get("/campaigns").set("Authorization", authorization);
+    expect(list.body).toEqual([expect.objectContaining({ id: game.id, myRole: "player" })]);
+
+    const socket = io(`${test.url}${LOBBY_NAMESPACE}`, {
+      transports: ["websocket"],
+      auth: { token },
+    });
+    sockets.push(socket);
+    expect(await watch(socket, game.id)).toEqual({ ok: true });
+    const change = nextChange(socket);
+    await test.http().post(`/invitations/${game.inviteCode}/join`).set("Cookie", tom.cookie);
+    expect(await change).toEqual({ campaignId: game.id });
+  });
+
+  it("is refused with a wrong token", async () => {
+    await test.http().get("/campaigns").set("Authorization", "Bearer nope").expect(401);
+  });
+});

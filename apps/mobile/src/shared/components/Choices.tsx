@@ -88,6 +88,28 @@ export function CheckList({
   );
 }
 
+/** A setting that is on or off. */
+export function Checkbox({
+  label,
+  description,
+  isChecked,
+  onChange,
+}: {
+  label: string;
+  description?: string;
+  isChecked: boolean;
+  onChange: (isChecked: boolean) => void;
+}): React.JSX.Element {
+  return (
+    <ChoiceRow
+      role="checkbox"
+      option={{ value: label, label, description }}
+      isChecked={isChecked}
+      onPress={() => onChange(!isChecked)}
+    />
+  );
+}
+
 const ICONS = {
   radio: { on: "radiobox-marked", off: "radiobox-blank" },
   checkbox: { on: "checkbox-marked", off: "checkbox-blank-outline" },

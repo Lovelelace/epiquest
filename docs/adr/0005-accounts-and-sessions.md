@@ -73,6 +73,10 @@ usable by the mobile application (#111).
   `Authorization: Bearer` header. The web routes still never return the token, so a script on the
   page cannot read it. A browser never adds this header by itself: these requests are not exposed
   to CSRF. The `sessions` table does not change.
+- A feature's route opens to the mobile app by reading the account with `accountForHeaders`
+  (cookie or bearer token) instead of `accountForCookies`: games and invitations do. On Socket.IO,
+  the app sends its token in the handshake's `auth.token`, which wins over a cookie; the `/lobby`
+  namespace accepts it.
 - The table's Socket.IO connection and the character sheet rolls will read the user from the
   session in separate issues. Until then, the demo users stay in place.
 - `SESSION_SECRET` (`.env.example`) is not used: an opaque token needs no signature. It is

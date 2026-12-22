@@ -21,7 +21,7 @@ import { CampaignEvents } from "./campaign-events.js";
 import { CampaignsService } from "./campaigns.service.js";
 
 interface LobbySocketData {
-  /** Account of the session cookie sent with the handshake. */
+  /** Account of the session sent with the handshake. */
   userId?: string;
   /** The game whose lobby this connection watches. */
   campaignId?: string;
@@ -33,8 +33,8 @@ const lobbyRoom = (campaignId: string) => `lobby:${campaignId}`;
 
 /**
  * Lobby real time: a member watches their game's lobby and is told when anything changes, then
- * reads the game again over HTTP. The connection is identified by the session cookie only
- * (ADR 0005); nothing about the game travels on the socket.
+ * reads the game again over HTTP. The connection is identified by its session only, a cookie
+ * or the mobile app's token (ADR 0005); nothing about the game travels on the socket.
  */
 @WebSocketGateway({ namespace: LOBBY_NAMESPACE })
 export class LobbyGateway
@@ -64,7 +64,7 @@ export class LobbyGateway
 
   handleConnection(client: LobbySocket): Promise<void> {
     const lookup = this.auth
-      .optionalAccountForCookies(client.handshake.headers.cookie)
+      .optionalAccountForHandshake(client.handshake)
       .then((account) => {
         if (account) client.data.userId = account.id;
       })

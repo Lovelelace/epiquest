@@ -3,6 +3,9 @@ import { API_URL } from "../api";
 import AboutScreen from "./AboutScreen";
 import HomeScreen from "./HomeScreen";
 
+const mockRouter = { push: jest.fn() };
+jest.mock("expo-router", () => ({ useRouter: () => mockRouter }));
+
 afterEach(() => jest.restoreAllMocks());
 
 describe("Home screen", () => {

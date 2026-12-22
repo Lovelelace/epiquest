@@ -34,12 +34,13 @@ pnpm --filter @epiquest/mobile dev        # Metro: scan the QR code with Expo Go
 The app calls the API on the computer that serves it, whose address is in the QR code: there is
 nothing to configure. Run the `build` line again when a shared package changes (`git pull`). The home screen says whether the server answers and which address it tried.
 
-| Problem                           | What to do                                                                                                              |
-| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| "Server unreachable"              | Open `http://<computer address>:3000/health` in the phone's browser. No answer: the firewall blocks port 3000           |
-| The phone cannot join the network | Plug it in with USB debugging on, then `adb reverse tcp:3000 tcp:3000` and `adb reverse tcp:8081 tcp:8081`              |
-| Another API address               | `EXPO_PUBLIC_API_URL=https://… pnpm --filter @epiquest/mobile dev`                                                      |
-| "Project is incompatible"         | Expo Go only runs one SDK version: install the one for the project's SDK from <https://expo.dev/go>, not the newest one |
+| Problem                           | What to do                                                                                                                     |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| "Server unreachable"              | Open `http://<computer address>:3000/health` in the phone's browser. No answer: the firewall blocks port 3000                  |
+| The phone cannot join the network | Plug it in with USB debugging on, then `adb reverse tcp:3000 tcp:3000` and `adb reverse tcp:8081 tcp:8081`                     |
+| Another API address               | `EXPO_PUBLIC_API_URL=https://… pnpm --filter @epiquest/mobile dev`                                                             |
+| Links in shared invitations       | `EXPO_PUBLIC_WEB_URL=https://… pnpm --filter @epiquest/mobile dev`: the website's address. Without it, only the code is shared |
+| "Project is incompatible"         | Expo Go only runs one SDK version: install the one for the project's SDK from <https://expo.dev/go>, not the newest one        |
 
 With an emulator (Android Studio): `pnpm --filter @epiquest/mobile android`.
 
@@ -75,6 +76,9 @@ The address of the API is written in the app when it is built: the `api_url` fie
 workflow, otherwise the repository variable `MOBILE_API_URL` (Settings → Secrets and variables →
 Actions → Variables). An `http://` address, for a computer on the local network, is accepted;
 the app then allows plain HTTP. With an `https://` address, Android keeps refusing it.
+
+The repository variable `MOBILE_WEB_URL` is the website's address, added as a link to the invitations
+shared from the app. Without it, the app shares the code only.
 
 The APK contains 64-bit ARM code only and is signed with a development key: it installs on a
 recent phone, not on the Play Store.

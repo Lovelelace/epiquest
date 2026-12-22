@@ -34,7 +34,8 @@ export default function TabsLayout(): React.JSX.Element {
           backgroundColor: colors["tavern-night"],
           borderTopColor: colors["tavern-600"],
         },
-        tabBarLabelStyle: { fontFamily: fonts.bodyStrong, fontSize: 12 },
+        // 11: the longest name, "Characters", fits a 360 dp wide phone.
+        tabBarLabelStyle: { fontFamily: fonts.bodyStrong, fontSize: 11 },
       }}
     >
       <Tabs.Screen name="index" options={{ title: "Home", tabBarIcon: icon("home-variant") }} />
@@ -42,9 +43,9 @@ export default function TabsLayout(): React.JSX.Element {
         name="characters"
         options={{ title: "Characters", tabBarIcon: icon("shield-account") }}
       />
+      <Tabs.Screen name="games" options={{ title: "Games", tabBarIcon: icon("map") }} />
       <Tabs.Screen name="dice" options={{ title: "Dice", tabBarIcon: icon("dice-d20") }} />
       <Tabs.Screen name="account" options={{ title: "Account", tabBarIcon: icon("account") }} />
-      <Tabs.Screen name="about" options={{ title: "About", tabBarIcon: icon("information") }} />
     </Tabs>
   );
 }
