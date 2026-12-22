@@ -1,5 +1,5 @@
-import { fogPath, gridPath } from "./map-shapes";
-import { centerOn, follow, gripOf, moveBy, wholeMap, zoomAt } from "./viewport";
+import { cellsPath, fogPath, gridPath } from "./map-shapes";
+import { cellAt, centerOn, follow, gripOf, moveBy, nearest, wholeMap, zoomAt } from "./viewport";
 
 const map = { width: 20, height: 10 };
 const frame = { width: 400, height: 300 };
@@ -24,6 +24,19 @@ describe("Moving and zooming the map", () => {
     expect(moveBy(zoomed, { x: -9999, y: -9999 }, map, frame)).toMatchObject({ x: 10, y: 2.5 });
     expect(zoomAt(zoomed, 0.01, { x: 50, y: 50 }, map, frame)).toEqual(start);
     expect(zoomAt(start, 1000, { x: 0, y: 0 }, map, frame).cell).toBe(96);
+  });
+
+  it("finds the cell under a tap, and nothing beside the map", () => {
+    expect(cellAt(start, { x: 25, y: 75 }, map)).toEqual({ column: 1, row: 1 });
+    expect(cellAt(start, { x: 25, y: 10 }, map)).toBeNull();
+  });
+
+  it("finds the token closest to a tap, within a finger's reach", () => {
+    const tokens = [{ position: { column: 0, row: 0 } }, { position: { column: 3, row: 0 } }];
+    // Their centers are at 10 and 70 dp, 60 dp down.
+    expect(nearest(tokens, start, { x: 30, y: 60 }, 24)).toBe(tokens[0]);
+    expect(nearest(tokens, start, { x: 60, y: 60 }, 24)).toBe(tokens[1]);
+    expect(nearest(tokens, start, { x: 40, y: 60 }, 24)).toBeNull();
   });
 
   it("centers a cell", () => {
@@ -63,6 +76,10 @@ describe("Shapes of the map", () => {
       "M0 0h100v100h-100zM200 0h100v100h-100zM100 100h200v100h-200z",
     );
     expect(fogPath(1, 1, [{ column: 0, row: 0 }])).toBe("");
+  });
+
+  it("outlines the cells within reach", () => {
+    expect(cellsPath(["1:0"])).toBe("M106 6h88v88h-88z");
   });
 
   it("draws the grid", () => {

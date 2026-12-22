@@ -312,4 +312,11 @@ reveals, the tokens you can see, the walls, the doors and the areas. Your own to
 - The phone does not lock itself while the table is open. If the connection is lost, the map stays
   and comes back up to date by itself.
 
-Moving your token, rolling dice and chatting are on the website for now, and so are the GM's tools.
+**Moving your token**, when the game lets players move theirs: tap your token (★), the map zooms on
+it and outlines the cells within reach; tap one of them. "My token" does the same with buttons, one
+cell at a time, and tells the movement you have left. In a combat, wait for your turn.
+
+The **Combat** tab gives the turn order and says when it is your turn. The **Dice** tab rolls your
+dice at the table: everyone sees the result, with your name, also on the website.
+
+Chatting, the journal and measuring are on the website for now, and so are the GM's tools.

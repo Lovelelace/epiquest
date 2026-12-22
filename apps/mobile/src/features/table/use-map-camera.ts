@@ -2,9 +2,11 @@ import type { GridPosition } from "@epiquest/schemas";
 import { useState } from "react";
 import { useWindowDimensions } from "react-native";
 import {
+  cellAt,
   centerOn,
   follow,
   type Grip,
+  type Point,
   type Size,
   type Viewport,
   wholeMap,
@@ -21,6 +23,8 @@ export interface MapCamera {
   zoomOut: () => void;
   showAll: () => void;
   showCell: (position: GridPosition) => void;
+  /** The cell under a point of the frame, or `null` beside the map. */
+  cellAt: (at: Point) => GridPosition | null;
 }
 
 /** What the player looks at on a map of this size, in cells: the whole map at first. */
@@ -43,9 +47,12 @@ export function useMapCamera(columns: number, rows: number): MapCamera {
     }));
   const middle = { x: frame.width / 2, y: frame.height / 2 };
 
+  const viewport = chosen?.key === key ? chosen.viewport : start;
+
   return {
     frame,
-    viewport: chosen?.key === key ? chosen.viewport : start,
+    viewport,
+    cellAt: (at) => cellAt(viewport, at, map),
     follow: (from, to) => change((viewport) => follow(viewport, from, to, map, frame)),
     zoomIn: () => change((viewport) => zoomAt(viewport, ZOOM_STEP, middle, map, frame)),
     zoomOut: () => change((viewport) => zoomAt(viewport, 1 / ZOOM_STEP, middle, map, frame)),

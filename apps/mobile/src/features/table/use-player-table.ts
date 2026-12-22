@@ -1,17 +1,27 @@
 import {
   describeChanges,
   type PlayerTableView,
+  type TableAck,
   playerTableViewSchema,
   TABLE_EVENTS,
   tableAccessLostSchema,
   tableAckSchema,
 } from "@epiquest/schemas";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AccessibilityInfo } from "react-native";
-import { io } from "socket.io-client";
-import { API_URL, sessionToken } from "../../shared/api";
+import { io, type Socket } from "socket.io-client";
+import { API_URL, ApiError, NetworkError, sessionToken } from "../../shared/api";
 
 export type TableStatus = "connecting" | "live" | "reconnecting" | "refused";
+
+/** What the server answers to an action it accepts. */
+type Accepted = Extract<TableAck, { ok: true }>;
+
+/**
+ * Asks the server for an action on this table. Throws an `ApiError` when it refuses, and a
+ * `NetworkError` when it does not answer.
+ */
+export type SendToTable = (event: string, action: object) => Promise<Accepted>;
 
 export interface PlayerTable {
   status: TableStatus;
@@ -19,6 +29,7 @@ export interface PlayerTable {
   refusal: string | null;
   /** The last view received: kept on screen while reconnecting. */
   view: PlayerTableView | null;
+  send: SendToTable;
   retry: () => void;
 }
 
@@ -34,6 +45,7 @@ export function usePlayerTable(campaignId: string): PlayerTable {
   const [refusal, setRefusal] = useState<string | null>(null);
   const [view, setView] = useState<PlayerTableView | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const socketRef = useRef<Socket | null>(null);
 
   useEffect(() => {
     const socket = io(API_URL, {
@@ -41,6 +53,7 @@ export function usePlayerTable(campaignId: string): PlayerTable {
       // Asked again at each reconnection.
       auth: (send) => send({ token: sessionToken() }),
     });
+    socketRef.current = socket;
     let last: PlayerTableView | null = null;
 
     const refuse = (message: string) => {
@@ -87,9 +100,27 @@ export function usePlayerTable(campaignId: string): PlayerTable {
     });
 
     return () => {
+      socketRef.current = null;
       socket.disconnect();
     };
   }, [campaignId, attempt]);
+
+  const send = useCallback<SendToTable>(
+    async (event, action) => {
+      const socket = socketRef.current;
+      if (!socket?.connected) throw new NetworkError();
+      const reply: unknown = await socket
+        .timeout(ACK_TIMEOUT_MS)
+        .emitWithAck(event, { campaignId, ...action })
+        .catch(() => {
+          throw new NetworkError();
+        });
+      const ack = tableAckSchema.parse(reply);
+      if (!ack.ok) throw new ApiError(400, ack.error.code, ack.error.message);
+      return ack;
+    },
+    [campaignId],
+  );
 
   const retry = useCallback(() => {
     setStatus("connecting");
@@ -97,5 +128,5 @@ export function usePlayerTable(campaignId: string): PlayerTable {
     setAttempt((count) => count + 1);
   }, []);
 
-  return { status, refusal, view, retry };
+  return { status, refusal, view, send, retry };
 }

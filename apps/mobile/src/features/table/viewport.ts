@@ -53,6 +53,35 @@ export function zoomAt(
   return bounded({ x, y, cell }, map, frame);
 }
 
+/** The cell under a point of the screen, or `null` beside the map. */
+export function cellAt(
+  view: Viewport,
+  at: Point,
+  map: Size,
+): { column: number; row: number } | null {
+  const column = Math.floor(view.x + at.x / view.cell);
+  const row = Math.floor(view.y + at.y / view.cell);
+  const isOnMap = column >= 0 && row >= 0 && column < map.width && row < map.height;
+  return isOnMap ? { column, row } : null;
+}
+
+/** The item whose cell is the closest to a point of the screen, no further than `reach` dp. */
+export function nearest<T extends { position: { column: number; row: number } }>(
+  items: readonly T[],
+  view: Viewport,
+  at: Point,
+  reach: number,
+): T | null {
+  let best: { item: T; distance: number } | null = null;
+  for (const item of items) {
+    const x = (item.position.column + 0.5 - view.x) * view.cell;
+    const y = (item.position.row + 0.5 - view.y) * view.cell;
+    const distance = Math.hypot(x - at.x, y - at.y);
+    if (distance <= reach && (!best || distance < best.distance)) best = { item, distance };
+  }
+  return best?.item ?? null;
+}
+
 /** Puts a cell in the middle of the screen, close enough to recognize the tokens. */
 export function centerOn(
   view: Viewport,

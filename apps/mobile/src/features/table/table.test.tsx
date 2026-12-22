@@ -77,7 +77,7 @@ function fakeSocket(answer: unknown = { ok: true }) {
       handlers[event] = handler;
     },
     timeout: () => socket,
-    emitWithAck: jest.fn(async () => answer),
+    emitWithAck: jest.fn(async (): Promise<unknown> => answer),
     connect: jest.fn(),
     disconnect: jest.fn(),
   };
@@ -191,5 +191,123 @@ describe("Game table", () => {
     expect(box()).toEqual(whole);
     await fireEvent.press(screen.getByRole("button", { name: /^Goblin Scout/ }));
     expect(box().vbWidth).toBeLessThan(whole.vbWidth);
+  });
+
+  /** Lyra, on an open map where players move their tokens. */
+  const walkable = (changes: Partial<PlayerTableView> = {}) =>
+    view({
+      map: { ...view().map, walls: [] },
+      revealedCells: [0, 1, 2].flatMap((column) => [0, 1, 2].map((row) => ({ column, row }))),
+      playersMoveTokens: true,
+      ...changes,
+    });
+
+  /** A tap in the middle of a cell. The frame is 750 dp wide: 75 dp per cell. */
+  const tapCell = async (column: number, row: number) => {
+    const nativeEvent = { locationX: (column + 0.5) * 75, locationY: (row + 0.5) * 75 };
+    const map = screen.getByTestId("map");
+    await fireEvent(map, "responderGrant", { nativeEvent });
+    await fireEvent(map, "responderRelease", { nativeEvent });
+  };
+
+  it("walks one's own token with two taps on the map", async () => {
+    const { socket, receive } = fakeSocket();
+    await show();
+    await receive("connect");
+    await receive("table:player-view", walkable());
+    await tapCell(1, 1);
+    expect(screen.queryByText(/tap a highlighted cell/)).toBeNull();
+    await tapCell(0, 0);
+    expect(screen.getByText("Lyra: tap a highlighted cell.")).toBeOnTheScreen();
+    await tapCell(2, 1);
+    expect(socket.emitWithAck).toHaveBeenLastCalledWith("table:move-own-token", {
+      campaignId: GAME_ID,
+      tokenId: lyra.id,
+      position: { column: 2, row: 1 },
+    });
+    expect(await screen.findByText("Lyra walked to column 3, row 2.")).toBeOnTheScreen();
+  });
+
+  it("walks one cell with the buttons, and says why the server refused", async () => {
+    const { socket, receive } = fakeSocket();
+    await show();
+    await receive("connect");
+    await receive("table:player-view", walkable());
+    await fireEvent.press(screen.getByRole("button", { name: "Move Lyra" }));
+    expect(screen.getByRole("button", { name: "Left, one cell" })).toBeDisabled();
+    socket.emitWithAck.mockResolvedValueOnce({
+      ok: false,
+      error: { code: "BLOCKED_BY_WALL", message: "The way is blocked." },
+    });
+    await fireEvent.press(screen.getByRole("button", { name: "Right, one cell" }));
+    expect(await screen.findByText("Lyra did not move: The way is blocked.")).toBeOnTheScreen();
+  });
+
+  it("tells whose turn it is, and keeps the player's token still until theirs", async () => {
+    const { receive } = fakeSocket();
+    await show();
+    await receive("connect");
+    const combatants = [
+      { tokenId: lyra.id, initiative: 10 },
+      { tokenId: goblin.id, initiative: 15 },
+    ];
+    await receive(
+      "table:player-view",
+      walkable({ combat: { round: 1, currentTokenId: goblin.id, combatants } }),
+    );
+    await tapCell(0, 0);
+    expect(screen.getAllByText("Wait for Lyra's turn to move it.")[0]).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("tab", { name: "Combat" }));
+    const order = screen
+      .getAllByRole("button", { name: /Initiative/ })
+      .map((button) => button.props.accessibilityLabel);
+    expect(order).toEqual([
+      "1. Goblin Scout. Acting now. Initiative 15. Bloodied",
+      "2. Lyra (yours). Initiative 10. 9 / 12 HP. Prone",
+    ]);
+    await receive(
+      "table:player-view",
+      walkable({ revision: 4, combat: { round: 1, currentTokenId: lyra.id, combatants } }),
+    );
+    expect(screen.getByText("Your turn: Lyra.")).toBeOnTheScreen();
+  });
+
+  it("rolls the dice at the table and lists everyone's rolls", async () => {
+    const { socket, receive } = fakeSocket();
+    await show();
+    await receive("connect");
+    const roll = {
+      id: "55555555-5555-4555-8555-555555555555",
+      label: "Dice roll",
+      expression: "1d20",
+      total: 17,
+      groups: [
+        {
+          count: 1,
+          sides: 20,
+          rolls: [17],
+          rerolledFrom: [null],
+          kept: [true],
+          subtotal: 17,
+          span: { start: 0, end: 4 },
+        },
+      ],
+      detail: "1d20 [17] = 17",
+      author: { id: LEA.id, name: "Léa" },
+      rolledAt: "2026-12-22T19:00:00.000Z",
+    };
+    await receive("table:player-view", view());
+    await fireEvent.press(screen.getByRole("tab", { name: "Dice" }));
+    expect(screen.queryByTestId("map")).toBeNull();
+    socket.emitWithAck.mockResolvedValueOnce({ ok: true, roll: { ...roll, visibility: "public" } });
+    await fireEvent.press(screen.getByRole("button", { name: "Roll 1d20" }));
+    expect(socket.emitWithAck).toHaveBeenLastCalledWith("table:player-roll", {
+      campaignId: GAME_ID,
+      label: "Dice roll",
+      expression: "1d20",
+    });
+    expect(await screen.findByLabelText("Total 17. 1d20 [17] = 17")).toBeOnTheScreen();
+    await receive("table:player-view", view({ revision: 4, rolls: [roll] }));
+    expect(screen.getByText("Léa: Dice roll")).toBeOnTheScreen();
   });
 });

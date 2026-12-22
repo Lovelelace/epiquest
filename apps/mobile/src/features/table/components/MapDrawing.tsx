@@ -9,14 +9,23 @@ import {
 import { memo } from "react";
 import { Circle, G, Line, Path, Rect, Text } from "react-native-svg";
 import { colors, fonts } from "../../../shared/theme";
-import { fogPath, gridPath, UNIT } from "../map-shapes";
+import { cellsPath, fogPath, gridPath, UNIT } from "../map-shapes";
 
 /**
  * The map as the players see it, in `UNIT`s per cell. Purely visual: `TokenList` and the lists
  * under it say the same in words (A11Y-11). It does not depend on the zoom, so that moving the
  * map never computes it again.
  */
-export const MapDrawing = memo(function MapDrawing({ view }: { view: PlayerTableView }) {
+export const MapDrawing = memo(function MapDrawing({
+  view,
+  selectedId,
+  reachable,
+}: {
+  view: PlayerTableView;
+  /** The player's token about to walk, and where it can go. */
+  selectedId: string | null;
+  reachable: ReadonlyMap<string, number> | null;
+}) {
   const { map, revealedCells, tokens, templates, combat } = view;
   return (
     <>
@@ -37,6 +46,16 @@ export const MapDrawing = memo(function MapDrawing({ view }: { view: PlayerTable
       {templates.map((area, index) => (
         <AreaMark key={area.id} area={area} map={map} color={AREA_COLORS[index % 5]!} />
       ))}
+      {reachable ? (
+        <Path
+          d={cellsPath(reachable.keys())}
+          fill={colors["gold-300"]}
+          fillOpacity={0.45}
+          stroke={colors["gold-700"]}
+          strokeWidth={5}
+          strokeDasharray={[14, 9]}
+        />
+      ) : null}
       {map.walls.map((wall) => (
         <WallMark key={`${wall.orientation}-${wall.column}-${wall.row}`} wall={wall} />
       ))}
@@ -46,6 +65,7 @@ export const MapDrawing = memo(function MapDrawing({ view }: { view: PlayerTable
           token={token}
           shift={tokensUnder(token, tokens) * SHARED_CELL_SHIFT}
           isActing={token.id === combat?.currentTokenId}
+          isSelected={token.id === selectedId}
         />
       ))}
     </>
@@ -141,10 +161,12 @@ function TokenMark({
   token,
   shift,
   isActing,
+  isSelected,
 }: {
   token: PlayerToken;
   shift: number;
   isActing: boolean;
+  isSelected: boolean;
 }) {
   const { fill, edge, corner } = TOKEN_STYLES[token.kind];
   const vitality = vitalityOf(token.health);
@@ -156,6 +178,9 @@ function TokenMark({
           <Rect {...RING} rx={corner + 8} stroke={colors.ink} strokeWidth={14} />
           <Rect {...RING} rx={corner + 8} stroke={colors["gold-400"]} strokeWidth={8} />
         </>
+      ) : null}
+      {isSelected ? (
+        <Rect {...RING} rx={corner + 8} stroke={colors["ember-400"]} strokeWidth={10} />
       ) : null}
       <Rect
         x={10}

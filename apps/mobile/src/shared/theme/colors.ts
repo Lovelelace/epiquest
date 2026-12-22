@@ -23,6 +23,7 @@ export const colors = {
   "gold-400": "#f0b85a",
   "gold-500": "#d99a35",
   "gold-700": "#8a5a1c",
+  "ember-400": "#e07a45",
   ink: "#1d1209",
   "danger-300": "#ff9a85",
   "danger-600": "#a3402f",

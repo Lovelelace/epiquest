@@ -6,30 +6,58 @@ import Svg from "react-native-svg";
 import { colors, TOUCH_TARGET } from "../../../shared/theme";
 import { UNIT } from "../map-shapes";
 import type { MapCamera } from "../use-map-camera";
-import { type Grip, gripOf } from "../viewport";
+import type { Walk } from "../use-walk";
+import { type Grip, gripOf, nearest, type Point } from "../viewport";
 import { MapDrawing } from "./MapDrawing";
 
+/** How far a finger may slip during a tap, in dp. */
+const TAP_SLOP = 8;
+
 /**
- * The map in its frame: one finger moves it, two zoom it. The buttons do the same without a
- * gesture, and the list of tokens moves it to a token (A11Y-05).
+ * The map in its frame: one finger moves it, two zoom it, a tap picks one's own token then the
+ * cell to walk to. The buttons and the lists do the same without a gesture (A11Y-05).
  */
 export function MapView({
   view,
   camera,
+  walk,
 }: {
   view: PlayerTableView;
   camera: MapCamera;
+  walk: Walk;
 }): React.JSX.Element {
   const { map } = view;
   const { frame, viewport } = camera;
   const grip = useRef<Grip | null>(null);
+  /** Where a tap started; `null` once the finger has moved, or a second one came. */
+  const tapStart = useRef<Point | null>(null);
 
   function onMove({ nativeEvent }: GestureResponderEvent) {
     const next = gripOf(
       nativeEvent.touches.map((touch) => ({ x: touch.locationX, y: touch.locationY })),
     );
+    const start = tapStart.current;
+    if (start && next) {
+      const isStill = Math.hypot(next.x - start.x, next.y - start.y) < TAP_SLOP;
+      // A finger is never quite still: the map only follows once it is not a tap.
+      if (next.fingers === 1 && isStill) return;
+      tapStart.current = null;
+    }
     if (grip.current && next) camera.follow(grip.current, next);
     grip.current = next;
+  }
+
+  function onRelease() {
+    const at = tapStart.current;
+    tapStart.current = null;
+    const cell = at && camera.cellAt(at);
+    if (!cell) return;
+    // Seen from afar, a token is smaller than a finger: a tap beside it still picks it.
+    const reach = Math.max(TOUCH_TARGET, viewport.cell) / 2;
+    const mine = view.tokens.filter((token) => token.isMine);
+    const picked = walk.tap(cell, nearest(mine, viewport, at, reach));
+    // Then close enough to aim at a cell.
+    if (picked) camera.showCell(picked.position);
   }
 
   return (
@@ -42,9 +70,11 @@ export function MapView({
         onStartShouldSetResponder={() => true}
         onMoveShouldSetResponder={() => true}
         onResponderTerminationRequest={() => false}
-        onResponderGrant={() => {
+        onResponderGrant={({ nativeEvent }) => {
           grip.current = null;
+          tapStart.current = { x: nativeEvent.locationX, y: nativeEvent.locationY };
         }}
+        onResponderRelease={onRelease}
         onResponderMove={onMove}
         style={[styles.frame, { width: frame.width, height: frame.height }]}
       >
@@ -60,7 +90,11 @@ export function MapView({
               (frame.height / viewport.cell) * UNIT,
             ].join(" ")}
           >
-            <MapDrawing view={view} />
+            <MapDrawing
+              view={view}
+              selectedId={walk.selected?.id ?? null}
+              reachable={walk.reachable}
+            />
           </Svg>
         </View>
       </View>

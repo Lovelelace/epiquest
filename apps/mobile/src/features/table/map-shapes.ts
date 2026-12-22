@@ -31,6 +31,16 @@ export function fogPath(
   return path;
 }
 
+/** The cells a token can walk to, as one path: a square inside each. Keys are `column:row`. */
+export function cellsPath(cells: Iterable<string>): string {
+  let path = "";
+  for (const key of cells) {
+    const [column, row] = key.split(":").map(Number) as [number, number];
+    path += `M${column * UNIT + 6} ${row * UNIT + 6}h88v88h-88z`;
+  }
+  return path;
+}
+
 /** The lines between the cells, as one path. */
 export function gridPath(columns: number, rows: number): string {
   let path = "";
