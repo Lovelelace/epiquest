@@ -213,6 +213,44 @@ describe("Lobby", () => {
     ).toBe(true);
   });
 
+  it("lets a player choose their character, and links the others' sheets", async () => {
+    const elara = {
+      id: GAME_ID,
+      name: "Elara",
+      level: 1,
+      species: { slug: "high-elf", name: "High Elf" },
+      class: { slug: "wizard", name: "Wizard" },
+    };
+    const joinedAt = "2026-12-03T10:00:00.000Z";
+    const player = { role: "player" as const, joinedAt };
+    const game = gmGame({
+      myRole: "player",
+      bans: null,
+      members: [
+        { ...player, userId: TEST_ACCOUNT.id, displayName: "Morgane", character: null },
+        { ...player, userId: LEA_ID, displayName: "Léa", character: { ...elara, name: "Mira" } },
+      ],
+    });
+    const calls = mockApi((path) => ({
+      status: 200,
+      body: path === "/characters" ? [elara] : game,
+    }));
+    const { container } = renderWithAccount(<Lobby campaignId={GAME_ID} />);
+    fireEvent.change(await screen.findByLabelText("Character"), { target: { value: elara.id } });
+    fireEvent.click(screen.getByRole("button", { name: "Save my choice" }));
+    expect(await screen.findByText("You play Elara in this game.")).toBeTruthy();
+    expect(calls).toContainEqual({
+      path: `/campaigns/${GAME_ID}/character`,
+      method: "PUT",
+      body: { characterId: elara.id },
+    });
+    expect(screen.getByRole("link", { name: "Mira" }).getAttribute("href")).toBe(
+      `/games/${GAME_ID}/characters/${LEA_ID}`,
+    );
+    expect(screen.getByText("No character chosen yet")).toBeTruthy();
+    expect((await axe.run(container)).violations).toEqual([]);
+  });
+
   it("reads the game again when the server says it changed, and says so when removed", async () => {
     let answer: { status: number; body?: unknown } = {
       status: 200,
