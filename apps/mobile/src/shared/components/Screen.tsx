@@ -42,6 +42,7 @@ export function Screen({
 const styles = StyleSheet.create({
   ground: { flex: 1, backgroundColor: colors["tavern-950"] },
   footer: {
+    gap: 12,
     paddingHorizontal: 20,
     paddingVertical: 12,
     borderTopWidth: 1,

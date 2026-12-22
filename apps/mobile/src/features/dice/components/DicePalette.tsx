@@ -9,14 +9,14 @@ import {
   type RollMode,
 } from "@epiquest/rules";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Body, Button, Card, SectionTitle, Stepper } from "../../../shared/components";
+import { Body, Button, Card, SectionTitle, Segments, Stepper } from "../../../shared/components";
 import { colors, fonts, TOUCH_TARGET } from "../../../shared/theme";
 import { DieShape } from "./DieShape";
 
-const MODES: { mode: RollMode; label: string }[] = [
-  { mode: "normal", label: "Normal" },
-  { mode: "advantage", label: "Advantage" },
-  { mode: "disadvantage", label: "Disadvantage" },
+const MODES: { value: RollMode; label: string }[] = [
+  { value: "normal", label: "Normal" },
+  { value: "advantage", label: "Advantage" },
+  { value: "disadvantage", label: "Disadvantage" },
 ];
 
 interface DicePaletteProps {
@@ -94,39 +94,20 @@ export function DicePalette(props: DicePaletteProps): React.JSX.Element {
 function Mode({ pool, mode, disabled, onModeChange }: DicePaletteProps): React.JSX.Element {
   const hasAdvantage = canUseAdvantage(pool);
   return (
-    <View style={styles.group}>
-      <Body tone="strong">d20 roll</Body>
-      <View accessibilityRole="radiogroup" style={styles.modes}>
-        {MODES.map(({ mode: option, label }) => {
-          const isChosen = mode === option;
-          const isDisabled = disabled || (option !== "normal" && !hasAdvantage);
-          return (
-            <Pressable
-              key={option}
-              accessibilityRole="radio"
-              accessibilityLabel={label}
-              accessibilityState={{ checked: isChosen, disabled: isDisabled }}
-              disabled={isDisabled}
-              onPress={() => onModeChange(option)}
-              style={({ pressed }) => [
-                styles.control,
-                styles.mode,
-                isChosen && styles.chosen,
-                pressed && styles.pressed,
-                isDisabled && styles.disabled,
-              ]}
-            >
-              <Text style={[styles.label, isChosen && styles.chosenLabel]}>{label}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
-      <Body tone="muted">
-        {hasAdvantage
+    <Segments
+      legend="d20 roll"
+      hint={
+        hasAdvantage
           ? "Advantage rolls 2d20 and keeps the higher; disadvantage keeps the lower."
-          : "Advantage and disadvantage: with exactly one d20 in the tray."}
-      </Body>
-    </View>
+          : "Advantage and disadvantage: with exactly one d20 in the tray."
+      }
+      segments={MODES.map((option) => ({
+        ...option,
+        isDisabled: disabled || (option.value !== "normal" && !hasAdvantage),
+      }))}
+      value={mode}
+      onChange={onModeChange}
+    />
   );
 }
 
@@ -156,9 +137,4 @@ const styles = StyleSheet.create({
     backgroundColor: colors["gold-400"],
   },
   countText: { fontFamily: fonts.bodyStrong, fontSize: 14, color: colors.ink },
-  group: { gap: 8 },
-  modes: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  mode: { flexGrow: 1, paddingHorizontal: 10 },
-  chosen: { borderColor: colors["gold-400"], backgroundColor: colors["gold-400"] },
-  chosenLabel: { color: colors.ink },
 });

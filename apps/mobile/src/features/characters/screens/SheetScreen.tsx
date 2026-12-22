@@ -1,128 +1,105 @@
-import { signed } from "@epiquest/character-guide";
-import { SKILL_LABELS, SKILLS } from "@epiquest/rules";
 import type { Character } from "@epiquest/schemas";
 import { useLocalSearchParams } from "expo-router";
-import {
-  Alert,
-  Body,
-  Card,
-  Disclosure,
-  Facts,
-  LoadError,
-  Screen,
-  SectionTitle,
-  Title,
-} from "../../../shared/components";
-import { useLoaded } from "../../../shared/use-loaded";
-import { getCharacter } from "../api";
-import { StatisticsSummary } from "../components/StatisticsSummary";
+import { type ComponentRef, useRef, useState } from "react";
+import { type ScrollView, StyleSheet, View } from "react-native";
+import { errorMessage } from "../../../shared/api";
+import { Alert, Body, LoadError, Screen, Tabs, Title } from "../../../shared/components";
+import { colors } from "../../../shared/theme";
+import { GearTab } from "../components/sheet/GearTab";
+import { MoreTab } from "../components/sheet/MoreTab";
+import { PlayTab } from "../components/sheet/PlayTab";
+import { RollsTab } from "../components/sheet/RollsTab";
+import { SpellsTab } from "../components/sheet/SpellsTab";
+import { useSheet } from "../use-sheet";
 
-/** A character's sheet, to read. */
+/** A character's sheet, to play with: every roll and every change is made by the server. */
 export default function SheetScreen(): React.JSX.Element {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { data: character, error, retry } = useLoaded(id, getCharacter);
+  return <Sheet key={id} id={id} />;
+}
+
+type Tab = "play" | "rolls" | "spells" | "gear" | "more";
+const TABS: { value: Tab; label: string }[] = [
+  { value: "play", label: "Play" },
+  { value: "rolls", label: "Rolls" },
+  { value: "spells", label: "Spells" },
+  { value: "gear", label: "Gear" },
+  { value: "more", label: "More" },
+];
+
+function Sheet({ id }: { id: string }): React.JSX.Element {
+  const sheet = useSheet(id);
+  const [tab, setTab] = useState<Tab>("play");
+  const [notes, setNotes] = useState<string | null>(null);
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const { character, error, result } = sheet;
+
+  if (!character)
+    return (
+      <Screen hasHeader>
+        {error ? (
+          <LoadError message={errorMessage(error)} onRetry={sheet.refresh} />
+        ) : (
+          <Alert title="Loading the character…" />
+        )}
+      </Screen>
+    );
+
+  const props = { character, sheet };
+  const isCaster = character.statistics.spellcasting !== null;
   return (
-    <Screen hasHeader>
-      {character ? (
-        <Sheet character={character} />
-      ) : error ? (
-        <LoadError message={error} onRetry={retry} />
-      ) : (
-        <Alert title="Loading the character…" />
-      )}
+    <Screen
+      hasHeader
+      scrollRef={scroll}
+      top={
+        <>
+          <Summary character={character} />
+          <Tabs
+            tabs={TABS.filter(({ value }) => value !== "spells" || isCaster)}
+            value={tab}
+            onChange={(next) => {
+              setTab(next);
+              sheet.say(null);
+              scroll.current?.scrollTo({ y: 0, animated: false });
+            }}
+          />
+        </>
+      }
+      // Always in sight, wherever the roll or the change was asked.
+      footer={result ? <Alert {...result} /> : null}
+    >
+      {tab === "play" ? <PlayTab {...props} /> : null}
+      {tab === "rolls" ? <RollsTab {...props} /> : null}
+      {tab === "spells" ? <SpellsTab {...props} /> : null}
+      {tab === "gear" ? <GearTab {...props} /> : null}
+      {tab === "more" ? <MoreTab {...props} notes={notes} onNotesChange={setNotes} /> : null}
     </Screen>
   );
 }
 
-function Sheet({ character }: { character: Character }): React.JSX.Element {
-  const { statistics, state, attacks, features, cantrips, spells } = character;
-  const names = [character.species, character.class, character.subclass, character.background];
-  const { money, inventory } = state;
-  const coins = (["pp", "gp", "ep", "sp", "cp"] as const)
-    .filter((coin) => money[coin] > 0)
-    .map((coin) => `${money[coin]} ${coin}`);
+/** Who it is and what matters in a fight, above every tab. */
+function Summary({ character }: { character: Character }): React.JSX.Element {
+  const { name, level, state, statistics } = character;
+  const temporary = state.temporaryHitPoints > 0 ? ` (+${state.temporaryHitPoints})` : "";
+  const origin = [character.species, character.class, character.subclass, character.background]
+    .flatMap((item) => (item ? [item.name] : []))
+    .join(" · ");
   return (
-    <>
-      <Title>{character.name}</Title>
-      <Body>
-        {`Level ${character.level} · ${names.flatMap((item) => (item ? [item.name] : [])).join(" · ")}`}
+    <View style={styles.summary}>
+      <Title>{name}</Title>
+      <Body tone="muted">{`Level ${level} · ${origin}`}</Body>
+      <Body tone="strong">
+        {`HP ${state.currentHitPoints} of ${statistics.hitPointMaximum}${temporary} · AC ${statistics.armorClass} · Speed ${statistics.speed} ft`}
       </Body>
-      <Card>
-        <SectionTitle>Hit points</SectionTitle>
-        <Facts
-          facts={[
-            {
-              label: "Current",
-              value: `${state.currentHitPoints} of ${statistics.hitPointMaximum}`,
-            },
-            { label: "Temporary", value: String(state.temporaryHitPoints) },
-            {
-              label: "Hit dice",
-              value: `${state.hitDiceRemaining} of ${statistics.hitDice.count} (d${statistics.hitDice.die})`,
-            },
-          ]}
-        />
-      </Card>
-      <StatisticsSummary statistics={statistics} />
-      {attacks.length > 0 ? (
-        <Card>
-          <SectionTitle>Attacks</SectionTitle>
-          <Facts
-            facts={attacks.map((attack) => ({
-              label: attack.name,
-              value: `${signed(attack.attackBonus)} to hit, ${attack.damage} ${attack.damageType}`,
-            }))}
-          />
-        </Card>
-      ) : null}
-      <Card>
-        <SectionTitle>Skills</SectionTitle>
-        <Facts
-          facts={SKILLS.map((skill) => {
-            const { modifier, proficiency } = statistics.skills[skill];
-            return {
-              label: SKILL_LABELS[skill],
-              value: `${signed(modifier)}${proficiency === "none" ? "" : ` (${proficiency})`}`,
-            };
-          })}
-        />
-      </Card>
-      {cantrips.length + spells.length > 0 ? (
-        <Card>
-          <SectionTitle>Spells</SectionTitle>
-          <Facts
-            facts={[
-              { label: "Cantrips", value: cantrips.map(({ name }) => name).join(", ") || "None" },
-              ...groupByLevel(spells),
-            ]}
-          />
-        </Card>
-      ) : null}
-      <Card>
-        <SectionTitle>Equipment</SectionTitle>
-        <Facts
-          facts={[
-            { label: "Money", value: coins.join(", ") || "None" },
-            ...inventory.map(({ name, quantity, isEquipped }) => ({
-              label: name,
-              value: `× ${quantity}${isEquipped ? " (equipped)" : ""}`,
-            })),
-          ]}
-        />
-      </Card>
-      <Card>
-        <Disclosure label="Features">
-          <Body>{features.map(({ name }) => name).join(", ") || "None"}</Body>
-        </Disclosure>
-      </Card>
-    </>
+    </View>
   );
 }
 
-function groupByLevel(spells: Character["spells"]): { label: string; value: string }[] {
-  const levels = [...new Set(spells.map(({ level }) => level))].sort((a, b) => a - b);
-  return levels.map((level) => ({
-    label: `Level ${level}`,
-    value: spells.flatMap((spell) => (spell.level === level ? [spell.name] : [])).join(", "),
-  }));
-}
+const styles = StyleSheet.create({
+  summary: {
+    gap: 2,
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    backgroundColor: colors["tavern-900"],
+  },
+});

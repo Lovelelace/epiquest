@@ -42,6 +42,7 @@ export default function RootLayout(): React.JSX.Element | null {
         <Stack.Screen name="games/[id]" options={{ title: "Lobby" }} />
         <Stack.Screen name="games/new" options={{ title: "New game" }} />
         <Stack.Screen name="join/[code]" options={{ title: "Invitation" }} />
+        <Stack.Screen name="level-up/[id]" options={{ title: "Level up" }} />
         <Stack.Screen name="sign-in" options={{ title: "Sign in" }} />
         <Stack.Screen name="sign-up" options={{ title: "Create an account" }} />
         <Stack.Screen name="table/[id]" options={{ title: "Table" }} />
