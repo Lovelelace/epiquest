@@ -6,8 +6,10 @@ import Svg from "react-native-svg";
 import { colors, TOUCH_TARGET } from "../../../shared/theme";
 import { UNIT } from "../map-shapes";
 import type { MapCamera } from "../use-map-camera";
+import { useMapPicture } from "../use-map-picture";
 import type { Walk } from "../use-walk";
 import { type Grip, gripOf, nearest, type Point } from "../viewport";
+import { MapBackground } from "./MapBackground";
 import { MapDrawing } from "./MapDrawing";
 
 /** How far a finger may slip during a tap, in dp. */
@@ -28,6 +30,7 @@ export function MapView({
 }): React.JSX.Element {
   const { map } = view;
   const { frame, viewport } = camera;
+  const picture = useMapPicture(view);
   const grip = useRef<Grip | null>(null);
   /** Where a tap started; `null` once the finger has moved, or a second one came. */
   const tapStart = useRef<Point | null>(null);
@@ -80,22 +83,31 @@ export function MapView({
       >
         {/* Positions of the fingers are then given from the frame, not from what they touch. */}
         <View pointerEvents="none">
-          <Svg
-            width={frame.width}
-            height={frame.height}
-            viewBox={[
-              viewport.x * UNIT,
-              viewport.y * UNIT,
-              (frame.width / viewport.cell) * UNIT,
-              (frame.height / viewport.cell) * UNIT,
-            ].join(" ")}
-          >
-            <MapDrawing
-              view={view}
-              selectedId={walk.selected?.id ?? null}
-              reachable={walk.reachable}
-            />
-          </Svg>
+          <MapBackground
+            picture={picture}
+            viewport={viewport}
+            map={{ width: map.columns, height: map.rows }}
+          />
+          {/* In a view of its own: it stays above the picture. */}
+          <View>
+            <Svg
+              width={frame.width}
+              height={frame.height}
+              viewBox={[
+                viewport.x * UNIT,
+                viewport.y * UNIT,
+                (frame.width / viewport.cell) * UNIT,
+                (frame.height / viewport.cell) * UNIT,
+              ].join(" ")}
+            >
+              <MapDrawing
+                view={view}
+                hasPicture={picture.isShown}
+                selectedId={walk.selected?.id ?? null}
+                reachable={walk.reachable}
+              />
+            </Svg>
+          </View>
         </View>
       </View>
       <View style={styles.buttons}>

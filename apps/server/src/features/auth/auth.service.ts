@@ -13,7 +13,6 @@ import {
   sessionTokenFromHandshake,
   type SessionHeaders,
 } from "./request-token.js";
-import { readCookie, SESSION_COOKIE } from "./session-cookie.js";
 import { hashSessionToken, newSessionToken, SESSION_DURATION_MS } from "./session-token.js";
 
 const { sessions, users } = schema;
@@ -120,14 +119,6 @@ export class AuthService {
   /** Account of a Socket.IO connection, from either app, or `null`. */
   optionalAccountForHandshake(handshake: SessionHandshake): Promise<Account | null> {
     return this.findAccount(sessionTokenFromHandshake(handshake));
-  }
-
-  /**
-   * Account of the session whose cookie is in a `Cookie` header, or `null`. Web only, for what the
-   * mobile app does not use yet (the map library and the table's picture).
-   */
-  optionalAccountForCookies(cookieHeader: string | undefined): Promise<Account | null> {
-    return this.findAccount(readCookie(cookieHeader, SESSION_COOKIE));
   }
 
   /** Account of the token's session, or `null` for a missing, unknown or expired token. */

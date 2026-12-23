@@ -323,7 +323,8 @@ wall list.
 ## In the mobile app
 
 In a game's lobby, "Join the table" shows the map live, as the players see it: what the GM
-reveals, the tokens you can see, the walls, the doors and the areas. Your own tokens have a star.
+reveals, with the map's picture if it has one, the tokens you can see, the walls, the doors and the
+areas. Your own tokens have a star.
 
 - **Move** the map with one finger and **zoom** with two, or use the buttons under it: "Zoom out",
   "Zoom in" and "Whole map".
