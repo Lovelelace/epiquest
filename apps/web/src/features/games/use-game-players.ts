@@ -4,10 +4,11 @@ import { useCallback, useEffect, useState } from "react";
 import { getGame } from "./api";
 import { useLobbyUpdates } from "./use-lobby-updates";
 
-/** A player of a game: their account and display name. */
+/** A player of a game: their account, display name, and the character they bring, if any. */
 export interface GamePlayer {
   id: string;
   name: string;
+  character: { id: string; name: string } | null;
 }
 
 /**
@@ -25,7 +26,11 @@ export function useGamePlayers(campaignId: string | null): GamePlayer[] {
         setPlayers(
           game.members
             .filter((member) => member.role === "player")
-            .map((member) => ({ id: member.userId, name: member.displayName })),
+            .map((member) => ({
+              id: member.userId,
+              name: member.displayName,
+              character: member.character,
+            })),
         ),
       )
       .catch(() => setPlayers([]));

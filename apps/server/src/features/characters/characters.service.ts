@@ -12,6 +12,7 @@ import {
   type Character,
   type CharacterDraft,
   type CharacterState,
+  type CharacterSummary,
   type Coins,
   type CreationPreview,
 } from "@epiquest/schemas";
@@ -21,7 +22,7 @@ import {
   NotFoundException,
   UnprocessableEntityException,
 } from "@nestjs/common";
-import { eq } from "drizzle-orm";
+import { desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { CHARACTER_DATABASE } from "./character-database.js";
 import {
@@ -37,7 +38,7 @@ import {
   type ResolvedOrigin,
   toCharacterChoices,
 } from "./creation-rules.service.js";
-import { DraftsService } from "./drafts.service.js";
+import { draftNotFound, DraftsService } from "./drafts.service.js";
 
 const { characters, characterDrafts, characterHistory } = schema;
 
@@ -97,6 +98,16 @@ function toRecord(row: CharacterRow): CharacterRecord {
     updatedAt: row.updatedAt,
   };
 }
+
+/**
+ * Same response for a character that does not exist and for someone else's: it does not reveal
+ * which characters exist.
+ */
+const characterNotFound = () =>
+  new NotFoundException({
+    code: "CHARACTER_NOT_FOUND",
+    message: "This character does not exist.",
+  });
 
 @Injectable()
 export class CharactersService {
@@ -188,14 +199,17 @@ export class CharactersService {
   }
 
   /** Summary: remaining errors and statistics computed by the engine. */
-  async preview(draftId: string): Promise<CreationPreview> {
-    const { violations, statistics } = await this.assemble(await this.drafts.get(draftId));
+  async preview(draftId: string, userId: string | null): Promise<CreationPreview> {
+    const { violations, statistics } = await this.assemble(await this.drafts.get(draftId, userId));
     return creationPreviewSchema.parse({ violations, statistics });
   }
 
-  /** Creates the character if its choices are valid (server decides), then removes the draft. */
-  async createFromDraft(draftId: string): Promise<Character> {
-    const draft = await this.drafts.get(draftId);
+  /**
+   * Creates the character if its choices are valid (server decides), for the account `ownerId`,
+   * then removes the draft. The draft may have been started without an account.
+   */
+  async createFromDraft(draftId: string, ownerId: string): Promise<Character> {
+    const draft = await this.drafts.get(draftId, ownerId);
     const { violations, record } = await this.assemble(draft);
     if (
       violations.length > 0 ||
@@ -211,9 +225,16 @@ export class CharactersService {
       });
     }
     const id = await this.db.transaction(async (tx) => {
+      // The draft goes first: a second creation at the same time finds none left to use.
+      const used = await tx
+        .delete(characterDrafts)
+        .where(eq(characterDrafts.id, draftId))
+        .returning({ id: characterDrafts.id });
+      if (used.length === 0) throw draftNotFound();
       const [row] = await tx
         .insert(characters)
         .values({
+          ownerId,
           name: record.name,
           level: record.level,
           speciesSlug: draft.choices.species ?? "",
@@ -231,19 +252,55 @@ export class CharactersService {
         summary: `Created ${record.name} at level 1.`,
         payload: { abilityMethod: record.choices.abilityMethod, abilityRolls: draft.abilityRolls },
       });
-      await tx.delete(characterDrafts).where(eq(characterDrafts.id, draftId));
       return row.id;
     });
     return this.get(id);
   }
 
+  /** The account's characters, the last changed first. */
+  async listOwnedBy(ownerId: string): Promise<CharacterSummary[]> {
+    const rows = await this.db
+      .select()
+      .from(characters)
+      .where(eq(characters.ownerId, ownerId))
+      .orderBy(desc(characters.updatedAt), desc(characters.id));
+    return this.summaries(rows);
+  }
+
+  /** Summaries of these characters, by identifier. For the games feature's lobby (ARCH-14). */
+  async summariesOf(ids: string[]): Promise<Map<string, CharacterSummary>> {
+    if (ids.length === 0) return new Map();
+    const rows = await this.db.select().from(characters).where(inArray(characters.id, ids));
+    return new Map((await this.summaries(rows)).map((summary) => [summary.id, summary]));
+  }
+
+  /** Refuses (404) anyone but the account the character belongs to (SEC-07). */
+  async requireOwner(id: string, userId: string): Promise<void> {
+    const { row } = await this.findRecord(id);
+    if (row.ownerId !== userId) throw characterNotFound();
+  }
+
+  private async summaries(rows: CharacterRow[]): Promise<CharacterSummary[]> {
+    return Promise.all(
+      rows.map(async (row) => {
+        const [species, characterClass] = await Promise.all([
+          this.references.entry("species", row.speciesSlug),
+          this.references.entry("classes", row.classSlug),
+        ]);
+        return {
+          id: row.id,
+          name: row.name,
+          level: row.level,
+          species: { slug: species.slug, name: species.name },
+          class: { slug: characterClass.slug, name: characterClass.name },
+        };
+      }),
+    );
+  }
+
   async findRecord(id: string): Promise<{ record: CharacterRecord; row: CharacterRow }> {
     const [row] = await this.db.select().from(characters).where(eq(characters.id, id));
-    if (!row)
-      throw new NotFoundException({
-        code: "CHARACTER_NOT_FOUND",
-        message: "This character does not exist.",
-      });
+    if (!row) throw characterNotFound();
     return { record: toRecord(row), row };
   }
 

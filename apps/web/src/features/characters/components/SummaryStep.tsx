@@ -8,7 +8,10 @@ import type {
   DraftChoices,
   WizardStep,
 } from "@epiquest/schemas";
+import Link from "next/link";
 import { useEffect, useState } from "react";
+import { signInThenBack, signUpThenBack, useAccount } from "@/features/account";
+import { ButtonLink } from "@/shared/components";
 import { ApiError } from "@/shared/lib/http";
 import { createCharacter, getCreationPreview } from "../api";
 import { ChoicesReview } from "./ChoicesReview";
@@ -22,8 +25,12 @@ interface SummaryStepProps {
   goTo: (step: WizardStep) => void;
 }
 
-/** Summary: name, optional subclass, review of every choice, statistics and creation. */
+/**
+ * Summary: name, optional subclass, review of every choice, statistics and creation.
+ * Saving the character needs an account: a visitor signs in, then comes back to the same draft.
+ */
 export function SummaryStep({ draft, options, update, onCreated, goTo }: SummaryStepProps) {
+  const { state: account } = useAccount();
   const [preview, setPreview] = useState<CreationPreview | null>(null);
   const [name, setName] = useState(draft.choices.name ?? "");
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -44,6 +51,7 @@ export function SummaryStep({ draft, options, update, onCreated, goTo }: Summary
     }
   }
 
+  const draftPath = `/characters/drafts/${draft.id}`;
   const needsSubclass = options !== null && options.subclass.level <= 1;
   const violations = preview?.violations ?? [];
   return (
@@ -97,13 +105,29 @@ export function SummaryStep({ draft, options, update, onCreated, goTo }: Summary
       )}
       {preview?.statistics && <StatisticsSummary statistics={preview.statistics} />}
       <div>
-        <button
-          type="button"
-          className="rounded bg-blue-800 px-4 py-2 text-white"
-          onClick={() => void create()}
-        >
-          Create character
-        </button>
+        {account.status === "signed-out" ? (
+          <div className="grid justify-items-start gap-3">
+            <p>
+              Your choices are kept on this page. Sign in to save the character: you come back here
+              to finish.
+            </p>
+            <div className="flex flex-wrap items-center gap-4">
+              <ButtonLink href={signInThenBack(draftPath)}>Sign in to save</ButtonLink>
+              <Link href={signUpThenBack(draftPath)} className="underline">
+                Create an account
+              </Link>
+            </div>
+          </div>
+        ) : (
+          <button
+            type="button"
+            className="rounded bg-blue-800 px-4 py-2 text-white disabled:bg-slate-400"
+            disabled={account.status === "loading"}
+            onClick={() => void create()}
+          >
+            Create character
+          </button>
+        )}
         {submitError && (
           <p role="alert" className="mt-2 text-red-800">
             {submitError}

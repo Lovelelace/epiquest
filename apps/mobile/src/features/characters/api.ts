@@ -8,6 +8,8 @@ import {
   creationOptionsSchema,
   type CreationPreview,
   creationPreviewSchema,
+  type CharacterSummary,
+  characterSummarySchema,
   srdDetailExtension,
   srdPageSchema,
   srdSummarySchemas,
@@ -68,6 +70,11 @@ export async function listOptions(entity: OriginEntity): Promise<SrdOption[]> {
 
 export function getOption(entity: OriginEntity, slug: string): Promise<SrdOptionDetail> {
   return apiRequest(srdSummarySchemas[entity].extend(srdDetailExtension), `/srd/${entity}/${slug}`);
+}
+
+/** The signed-in account's characters, the last changed first. */
+export function listMyCharacters(): Promise<CharacterSummary[]> {
+  return apiRequest(characterSummarySchema.array(), "/characters");
 }
 
 export function getCharacter(id: string): Promise<Character> {

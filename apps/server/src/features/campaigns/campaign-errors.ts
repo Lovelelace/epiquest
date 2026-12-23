@@ -16,6 +16,24 @@ export const memberNotFound = () =>
     message: "This player is not a member of the game.",
   });
 
+export const gmHasNoCharacter = () =>
+  new ConflictException({
+    code: "GM_HAS_NO_CHARACTER",
+    message: "The GM runs the game: only players bring a character.",
+  });
+
+export const characterInAnotherGame = () =>
+  new ConflictException({
+    code: "CHARACTER_IN_ANOTHER_GAME",
+    message: "This character is already in another game: take it out of that game first.",
+  });
+
+export const noCharacterChosen = () =>
+  new NotFoundException({
+    code: "NO_CHARACTER_CHOSEN",
+    message: "This player has not chosen a character for the game.",
+  });
+
 export const gmCannotLeave = () =>
   new ConflictException({
     code: "GM_CANNOT_LEAVE",

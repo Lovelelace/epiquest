@@ -1,11 +1,10 @@
-import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createTestApp, type TestApp } from "./test-app.js";
 import { createWizard } from "./test-characters.js";
 
 describe("Level-up", () => {
   let testApp: TestApp;
-  const http = () => request(testApp.app.getHttpServer());
+  const http = () => testApp.http();
   const options = (id: string) => http().get(`/characters/${id}/level-up`);
   const levelUp = (id: string, body: object) =>
     http().post(`/characters/${id}/level-up`).send(body);

@@ -19,6 +19,7 @@ import { useFresh } from "../../../shared/use-fresh";
 import { RequireAccount } from "../../account";
 import {
   banMember,
+  chooseCharacter,
   closeInvitations,
   deleteGame,
   getGame,
@@ -28,6 +29,7 @@ import {
   unbanMember,
   updateGame,
 } from "../api";
+import { ChooseCharacter } from "../components/ChooseCharacter";
 import { InvitePanel } from "../components/InvitePanel";
 import { type MemberAction, MemberList } from "../components/MemberList";
 import { SettingsForm } from "../components/SettingsForm";
@@ -143,11 +145,21 @@ function Lobby({
       />
       {isGm ? <Body tone="muted">The GM's tools for the table are on the website.</Body> : null}
 
+      {isGm ? null : (
+        <ChooseCharacter
+          chosen={game.members.find((member) => member.userId === account.id)?.character ?? null}
+          isBusy={isBusy}
+          onChoose={(characterId, done) => void run(() => chooseCharacter(id, characterId), done)}
+        />
+      )}
       <MemberList
         game={game}
         selfId={account.id}
         isBusy={isBusy}
         onAction={(action, member) => void changeMember(action, member)}
+        onSeeSheet={({ userId }) =>
+          router.push({ pathname: "/games/[id]/characters/[userId]", params: { id, userId } })
+        }
       />
       <InvitePanel
         game={game}

@@ -2,11 +2,13 @@ import {
   banMemberRequestSchema,
   campaignSchema,
   campaignSummarySchema,
+  chooseCharacterRequestSchema,
   createCampaignRequestSchema,
   transferGmRequestSchema,
   updateCampaignRequestSchema,
   type Campaign,
   type CampaignSummary,
+  type Character,
 } from "@epiquest/schemas";
 import {
   Body,
@@ -18,6 +20,7 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   Req,
 } from "@nestjs/common";
 import type { Request } from "express";
@@ -88,6 +91,30 @@ export class CampaignsController {
   ): Promise<void> {
     if (!uuid.safeParse(memberId).success) throw memberNotFound();
     await this.campaigns.removeMember(await this.userId(request), campaignId(id), memberId);
+  }
+
+  /** A player's character for this game: `{ "characterId" }`, one of theirs, or `null`. */
+  @Put(":id/character")
+  async chooseCharacter(
+    @Req() request: Request,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ): Promise<Campaign> {
+    const userId = await this.userId(request);
+    const input = parseOrReject(chooseCharacterRequestSchema, body, "Invalid request.");
+    return this.campaigns.chooseCharacter(userId, campaignId(id), input.characterId);
+  }
+
+  /** The sheet of a member's character, to read, for any member of the game. */
+  @Get(":id/members/:userId/character")
+  async memberCharacter(
+    @Req() request: Request,
+    @Param("id") id: string,
+    @Param("userId") memberId: string,
+  ): Promise<Character> {
+    const userId = await this.userId(request);
+    if (!uuid.safeParse(memberId).success) throw memberNotFound();
+    return this.campaigns.memberCharacter(userId, campaignId(id), memberId);
   }
 
   /** Hands the GM role to a player: `{ "userId" }`. */

@@ -61,6 +61,12 @@ const DETAILS: Record<string, Record<string, unknown>> = {
   "high-elf": { race: { index: "elf" } },
 };
 
+export const NORA = {
+  id: "88888888-8888-4888-8888-888888888888",
+  email: "nora@example.com",
+  displayName: "Nora",
+};
+
 /** Stands in for the server: keeps the draft, and what was asked of it. */
 export function fakeServer(initial: Partial<CharacterDraft> = {}, character: object = {}) {
   let draft: CharacterDraft = {
@@ -72,7 +78,18 @@ export function fakeServer(initial: Partial<CharacterDraft> = {}, character: obj
     ...initial,
   };
   const updates: CharacterDraftUpdate[] = [];
-  const server = { updates, isDown: false, draft: () => draft };
+  const server = {
+    updates,
+    isDown: false,
+    /** The account of the phone's session, and its characters. */
+    account: NORA as typeof NORA | null,
+    characters: [] as unknown[],
+    /** Whether the draft can be read by who asks. */
+    hasDraft: true,
+    draft: () => draft,
+  };
+  const refuse = (status: number, code: string) =>
+    Response.json({ code, message: `Refused: ${code}` }, { status });
 
   const answer = (url: string, init?: RequestInit): Response => {
     const path = url.replace(/^https?:\/\/[^/]+/, "").replace(/\?.*$/, "");
@@ -83,7 +100,10 @@ export function fakeServer(initial: Partial<CharacterDraft> = {}, character: obj
       const entry = items.find((item) => (item as { slug: string }).slug === action) as object;
       return Response.json({ ...entry, description: "", data: DETAILS[action] ?? {} });
     }
-    if (root === "characters") return Response.json(character);
+    if (root === "auth")
+      return server.account ? Response.json(server.account) : refuse(401, "UNAUTHENTICATED");
+    if (root === "characters") return Response.json(id ? character : server.characters);
+    if (!server.hasDraft) return refuse(404, "DRAFT_NOT_FOUND");
     if (action === "options") return Response.json(OPTIONS);
     if (action === "preview") return Response.json({ violations: [], statistics: null });
     if (action === "character") return Response.json(character, { status: 201 });

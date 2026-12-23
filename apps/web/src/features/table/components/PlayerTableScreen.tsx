@@ -2,6 +2,8 @@
 
 import { describeChanges, type PlayerTableView } from "@epiquest/schemas";
 import { useEffect, useRef, useState } from "react";
+import { tableBackgroundUrl } from "@/shared/lib/maps";
+import { useLoadedImage } from "../use-loaded-image";
 import { useTableConnection } from "../use-table-connection";
 import { PlayerTable } from "./PlayerTable";
 
@@ -22,6 +24,10 @@ export function PlayerTableScreen({
     demoUserId,
     audience: "players",
   });
+  const version = snapshot?.map.background?.version ?? null;
+  const backgroundUrl = useLoadedImage(
+    version === null ? null : tableBackgroundUrl(campaignId, demoUserId, version),
+  );
   const [announcements, setAnnouncements] = useState<string[]>([]);
   const previous = useRef<PlayerTableView | null>(null);
 
@@ -41,6 +47,7 @@ export function PlayerTableScreen({
       announcements={announcements}
       send={send}
       pings={pings}
+      backgroundUrl={backgroundUrl}
     />
   );
 }

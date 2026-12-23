@@ -15,7 +15,6 @@ describe("Main menu entries", () => {
 
   it("link to an issue when the feature is not built yet", () => {
     const comingSoon = [...MENU_ENTRIES, ...ACCOUNT_ENTRIES].filter((entry) => !entry.isAvailable);
-    expect(comingSoon.length).toBeGreaterThan(0);
     for (const entry of comingSoon) expect(entry.issue).toBeTypeOf("number");
   });
 

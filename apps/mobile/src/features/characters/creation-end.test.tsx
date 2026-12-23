@@ -1,4 +1,5 @@
 import { EMPTY_DRAFT_CHOICES } from "@epiquest/schemas";
+import { AccountProvider } from "../account";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import * as SecureStore from "expo-secure-store";
 import { CreationScreen, SheetScreen } from ".";
@@ -15,7 +16,7 @@ jest.mock("expo-router", () => ({
     jest.requireActual<typeof import("react")>("react").useEffect(effect, [effect]),
 }));
 jest.mock("expo-secure-store", () => ({
-  getItemAsync: jest.fn(async () => null),
+  getItemAsync: jest.fn(async (): Promise<string | null> => "token"),
   setItemAsync: jest.fn(async () => undefined),
   deleteItemAsync: jest.fn(async () => undefined),
 }));
@@ -48,7 +49,11 @@ afterEach(() => jest.restoreAllMocks());
 describe("Creation: skills, equipment, spells", () => {
   it("keeps every quick tap and stops at the class's limit", async () => {
     const server = fakeServer({ step: "skills", choices: upToScores });
-    await render(<CreationScreen />);
+    await render(
+      <AccountProvider>
+        <CreationScreen />
+      </AccountProvider>,
+    );
     await screen.findByRole("checkbox", { name: "Arcana" });
     // Already given by the origin: not offered again.
     expect(screen.queryByRole("checkbox", { name: "Insight" })).toBeNull();
@@ -61,14 +66,22 @@ describe("Creation: skills, equipment, spells", () => {
 
   it("saves one option per equipment choice", async () => {
     const server = fakeServer({ step: "equipment", choices: { ...complete, equipment: [] } });
-    await render(<CreationScreen />);
+    await render(
+      <AccountProvider>
+        <CreationScreen />
+      </AccountProvider>,
+    );
     await fireEvent.press(await screen.findByRole("radio", { name: "1 × Dagger" }));
     await waitFor(() => expect(server.draft().choices.equipment).toEqual([1]));
   });
 
   it("asks for the cantrips and the spells", async () => {
     fakeServer({ step: "spells", choices: { ...complete, cantrips: [], spells: [] } });
-    await render(<CreationScreen />);
+    await render(
+      <AccountProvider>
+        <CreationScreen />
+      </AccountProvider>,
+    );
     await fireEvent.press(await screen.findByRole("checkbox", { name: "Light" }));
     expect(screen.getByText("Choose 1 more 1st-level spell to continue.")).toBeOnTheScreen();
     await press("checkbox", "Sleep");
@@ -81,7 +94,11 @@ describe("Creation: skills, equipment, spells", () => {
 describe("Creation: summary", () => {
   it("saves the name, creates the character and opens its sheet", async () => {
     const server = fakeServer({ step: "summary", choices: complete }, ELARA);
-    await render(<CreationScreen />);
+    await render(
+      <AccountProvider>
+        <CreationScreen />
+      </AccountProvider>,
+    );
     const create = await screen.findByRole("button", { name: "Create the character" });
     expect(create).toBeDisabled();
     expect(await screen.findByText("Arcana, History")).toBeOnTheScreen();
@@ -97,9 +114,26 @@ describe("Creation: summary", () => {
     expect(SecureStore.deleteItemAsync).toHaveBeenCalled();
   });
 
+  it("asks a visitor to sign in before saving the character", async () => {
+    jest.mocked(SecureStore.getItemAsync).mockResolvedValueOnce(null);
+    fakeServer({ step: "summary", choices: complete });
+    await render(
+      <AccountProvider>
+        <CreationScreen />
+      </AccountProvider>,
+    );
+    await fireEvent.press(await screen.findByRole("button", { name: "Sign in" }));
+    expect(mockRouter.push).toHaveBeenCalledWith("/sign-in");
+    expect(screen.queryByRole("button", { name: "Create the character" })).toBeNull();
+  });
+
   it("goes back to a step to change it", async () => {
     fakeServer({ step: "summary", choices: complete });
-    await render(<CreationScreen />);
+    await render(
+      <AccountProvider>
+        <CreationScreen />
+      </AccountProvider>,
+    );
     await fireEvent.press(await screen.findByRole("button", { name: "Change skills" }));
     expect(await screen.findByRole("header", { name: "Step 5 of 8: Skills" })).toBeOnTheScreen();
   });

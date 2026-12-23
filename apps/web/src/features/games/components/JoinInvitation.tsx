@@ -4,11 +4,11 @@ import { formatInviteCode, normalizeInviteCode, type InvitationPreview } from "@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { useAccount } from "@/features/account";
+import { signInThenBack, signUpThenBack, useAccount } from "@/features/account";
 import { Alert, Button, ButtonLink, Card, TavernPage } from "@/shared/components";
 import { ApiError } from "@/shared/lib/http";
 import { joinGame, previewInvitation } from "../api";
-import { gamesPaths, signInThenBack, signUpThenBack } from "../paths";
+import { gamesPaths } from "../paths";
 import { JoinWithCodeForm } from "./JoinWithCodeForm";
 
 /** The code from the address; a broken escape (`K7QM%2`) is left as is and shows not-found. */

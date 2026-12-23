@@ -1,8 +1,10 @@
 import { EMPTY_DRAFT_CHOICES } from "@epiquest/schemas";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import * as SecureStore from "expo-secure-store";
+import { setSessionToken } from "../../shared/api";
+import { AccountProvider } from "../account";
 import { CharactersScreen, CreationScreen } from ".";
-import { DRAFT_ID, fakeServer } from "./test-server";
+import { CHARACTER_ID, DRAFT_ID, fakeServer } from "./test-server";
 
 const mockRouter = { push: jest.fn(), dismissTo: jest.fn() };
 let mockId = "";
@@ -25,7 +27,22 @@ const press = (role: "button" | "radio" | "checkbox", name: string) =>
 const wizard = { species: "high-elf", class: "wizard", background: "acolyte" };
 const heading = (name: string | RegExp) => screen.findByRole("header", { name });
 
+/** What the phone's secure storage holds. */
+function stored({ draft, token }: { draft?: string; token?: string }) {
+  jest
+    .mocked(SecureStore.getItemAsync)
+    .mockImplementation(async (key) => (key.includes("draft") ? draft : token) ?? null);
+}
+const showTab = () =>
+  render(
+    <AccountProvider>
+      <CharactersScreen />
+    </AccountProvider>,
+  );
+
 beforeEach(() => {
+  setSessionToken(null);
+  stored({});
   mockId = DRAFT_ID;
   jest.clearAllMocks();
 });
@@ -34,7 +51,7 @@ afterEach(() => jest.restoreAllMocks());
 describe("Characters tab", () => {
   it("starts a draft, keeps it on the phone and opens it", async () => {
     fakeServer();
-    await render(<CharactersScreen />);
+    await showTab();
     await press("button", "Create a character");
     await waitFor(() =>
       expect(mockRouter.push).toHaveBeenCalledWith({
@@ -46,10 +63,46 @@ describe("Characters tab", () => {
   });
 
   it("offers to go on with the draft in progress", async () => {
-    jest.mocked(SecureStore.getItemAsync).mockResolvedValueOnce(DRAFT_ID);
+    stored({ draft: DRAFT_ID });
     fakeServer({ step: "skills", choices: { ...EMPTY_DRAFT_CHOICES, ...wizard } });
-    await render(<CharactersScreen />);
+    await showTab();
     expect(await screen.findByText("Wizard, step 5 of 8: Skills")).toBeOnTheScreen();
+  });
+
+  it("lists the account's characters and opens a sheet", async () => {
+    stored({ token: "token" });
+    const server = fakeServer();
+    server.characters = [
+      {
+        id: CHARACTER_ID,
+        name: "Elara",
+        level: 3,
+        species: { slug: "high-elf", name: "High Elf" },
+        class: { slug: "wizard", name: "Wizard" },
+      },
+    ];
+    await showTab();
+    expect(await screen.findByText("High Elf Wizard, level 3")).toBeOnTheScreen();
+    await press("button", "Open the sheet of Elara");
+    expect(mockRouter.push).toHaveBeenCalledWith({
+      pathname: "/characters/[id]",
+      params: { id: CHARACTER_ID },
+    });
+  });
+
+  it("keeps a draft that waits for its owner, and forgets one that is gone", async () => {
+    stored({ draft: DRAFT_ID });
+    const server = fakeServer();
+    server.hasDraft = false;
+    const { unmount } = await showTab();
+    expect(await screen.findByRole("button", { name: "Sign in" })).toBeOnTheScreen();
+    await waitFor(() => expect(SecureStore.getItemAsync).toHaveBeenCalledTimes(2));
+    expect(SecureStore.deleteItemAsync).not.toHaveBeenCalled();
+    await unmount();
+    stored({ draft: DRAFT_ID, token: "token" });
+    await showTab();
+    expect(await screen.findByText("You have no character yet.")).toBeOnTheScreen();
+    await waitFor(() => expect(SecureStore.deleteItemAsync).toHaveBeenCalled());
   });
 });
 
@@ -81,7 +134,11 @@ describe("Creation: origin", () => {
 
   it("fills every step from a ready-made character", async () => {
     const server = fakeServer();
-    await render(<CreationScreen />);
+    await render(
+      <AccountProvider>
+        <CreationScreen />
+      </AccountProvider>,
+    );
     await fireEvent.press(await screen.findByRole("button", { name: "Ready-made characters" }));
     await press("button", "Use the arcane scholar");
     expect(await heading("Step 8 of 8: Summary")).toBeOnTheScreen();

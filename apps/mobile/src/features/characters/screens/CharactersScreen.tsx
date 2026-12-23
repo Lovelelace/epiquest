@@ -1,15 +1,29 @@
-import { classGuide, CREATION_STEPS } from "@epiquest/character-guide";
-import type { CharacterDraft } from "@epiquest/schemas";
+import { classGuide, CREATION_STEPS, describeCharacter } from "@epiquest/character-guide";
+import type { CharacterDraft, CharacterSummary } from "@epiquest/schemas";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { ApiError, errorMessage } from "../../../shared/api";
-import { Alert, Body, Button, Card, Screen, SectionTitle, Title } from "../../../shared/components";
-import { createDraft, getDraft } from "../api";
+import {
+  Alert,
+  Body,
+  Button,
+  Card,
+  LoadError,
+  Screen,
+  SectionTitle,
+  Title,
+} from "../../../shared/components";
+import { useFresh } from "../../../shared/use-fresh";
+import { RequireAccount, useAccount } from "../../account";
+import { createDraft, getDraft, listMyCharacters } from "../api";
 import { forgetDraftId, readDraftId, storeDraftId } from "../draft-storage";
 
-/** Start a character, or go on with the one started on this phone. */
+/** My characters, and creating one, also without an account. */
 export default function CharactersScreen(): React.JSX.Element {
   const router = useRouter();
+  const { state } = useAccount();
+  // A draft started by an account is its own: whether it can be read depends on who is signed in.
+  const session = state.status === "signed-in" ? state.account.id : state.status;
   const [draft, setDraft] = useState<CharacterDraft | null>(null);
   const [failure, setFailure] = useState("");
   const [isStarting, setIsStarting] = useState(false);
@@ -19,13 +33,16 @@ export default function CharactersScreen(): React.JSX.Element {
     useCallback(() => {
       let isCurrent = true;
       const find = async () => {
+        if (session === "loading") return;
         const id = await readDraftId();
         try {
           const found = id ? await getDraft(id) : null;
           if (isCurrent) setDraft(found);
         } catch (error) {
-          if (error instanceof ApiError && error.status === 404) await forgetDraftId();
-          else if (isCurrent) setFailure(errorMessage(error));
+          const isGone = error instanceof ApiError && error.status === 404;
+          // Without an account, it may only be waiting for its owner to sign in again.
+          if (isGone && session !== "signed-out") await forgetDraftId();
+          if (!isGone && isCurrent) setFailure(errorMessage(error));
           if (isCurrent) setDraft(null);
         }
       };
@@ -34,7 +51,7 @@ export default function CharactersScreen(): React.JSX.Element {
       return () => {
         isCurrent = false;
       };
-    }, []),
+    }, [session]),
   );
 
   async function start() {
@@ -81,7 +98,41 @@ export default function CharactersScreen(): React.JSX.Element {
           onPress={() => void start()}
         />
       </Card>
+      <SectionTitle>My characters</SectionTitle>
+      <RequireAccount reason="Sign in to find your characters, the same as on the website. You can prepare one without an account: only saving it needs one.">
+        {(account) => <MyCharacters key={account.id} />}
+      </RequireAccount>
     </Screen>
+  );
+}
+
+function MyCharacters(): React.JSX.Element {
+  const { data: characters, error, refresh } = useFresh(listMyCharacters);
+  return (
+    <>
+      {error ? <LoadError message={errorMessage(error)} onRetry={refresh} /> : null}
+      {!characters && !error ? <Alert title="Loading your characters…" /> : null}
+      {characters?.length === 0 ? <Body>You have no character yet.</Body> : null}
+      {characters?.map((character) => (
+        <CharacterCard key={character.id} character={character} />
+      ))}
+    </>
+  );
+}
+
+function CharacterCard({ character }: { character: CharacterSummary }): React.JSX.Element {
+  const router = useRouter();
+  const { id, name } = character;
+  return (
+    <Card>
+      <SectionTitle>{name}</SectionTitle>
+      <Body tone="muted">{describeCharacter(character)}</Body>
+      <Button
+        label="Open the sheet"
+        accessibilityLabel={`Open the sheet of ${name}`}
+        onPress={() => router.push({ pathname: "/characters/[id]", params: { id } })}
+      />
+    </Card>
   );
 }
 

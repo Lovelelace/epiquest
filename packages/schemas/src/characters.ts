@@ -235,6 +235,15 @@ export const characterSchema = z.object({
   updatedAt: isoDate,
 });
 
+/** A line of "My characters" (`GET /characters`), and a player's character in the lobby. */
+export const characterSummarySchema = characterSchema.pick({
+  id: true,
+  name: true,
+  level: true,
+  species: true,
+  class: true,
+});
+
 /** Summary preview: remaining errors and computed statistics (`GET …/preview`). */
 export const creationPreviewSchema = z.object({
   violations: z.array(ruleViolationSchema),
@@ -353,6 +362,7 @@ export type InventoryItem = z.infer<typeof inventoryItemSchema>;
 export type CharacterState = z.infer<typeof characterStateSchema>;
 export type Attack = z.infer<typeof attackSchema>;
 export type Character = z.infer<typeof characterSchema>;
+export type CharacterSummary = z.infer<typeof characterSummarySchema>;
 export type RollVisibility = z.infer<typeof rollVisibilitySchema>;
 export type D20Mode = z.infer<typeof d20ModeSchema>;
 export type CharacterRollRequest = z.infer<typeof characterRollRequestSchema>;

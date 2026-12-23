@@ -11,6 +11,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { users } from "./accounts.js";
+import { characters } from "./characters.js";
 
 /**
  * Games (campaigns) and their settings. The GM changes the settings from the lobby. The invite
@@ -53,11 +54,14 @@ export const campaignMembers = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     /** `gm` or `player`. */
     role: text("role").notNull(),
+    /** The character a player brings to the game: one per player, in one game at a time. */
+    characterId: uuid("character_id").references(() => characters.id, { onDelete: "set null" }),
     joinedAt: timestamp("joined_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
     primaryKey({ columns: [table.campaignId, table.userId] }),
     index("campaign_members_user_id_idx").on(table.userId),
+    uniqueIndex("campaign_members_character_id_idx").on(table.characterId),
     uniqueIndex("campaign_members_one_gm_idx")
       .on(table.campaignId)
       .where(sql`${table.role} = 'gm'`),

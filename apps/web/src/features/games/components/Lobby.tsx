@@ -1,9 +1,11 @@
 "use client";
 
 import type { Campaign, CampaignMember } from "@epiquest/schemas";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { useAccount } from "@/features/account";
+import { signInThenBack, useAccount } from "@/features/account";
+import { describeCharacter } from "@/features/characters";
 import {
   Alert,
   Avatar,
@@ -19,6 +21,7 @@ import {
 import { ApiError } from "@/shared/lib/http";
 import {
   banMember,
+  chooseCharacter,
   closeInvitations,
   deleteGame,
   getGame,
@@ -27,8 +30,9 @@ import {
   transferGm,
   unbanMember,
 } from "../api";
-import { gamesPaths, signInThenBack } from "../paths";
+import { gamesPaths } from "../paths";
 import { useLobbyUpdates } from "../use-lobby-updates";
+import { ChooseCharacter } from "./ChooseCharacter";
 import { InvitePanel } from "./InvitePanel";
 import { SettingsForm, SettingsSummary } from "./SettingsForm";
 
@@ -253,6 +257,15 @@ export function Lobby({ campaignId }: { campaignId: string }): React.JSX.Element
         </div>
 
         <aside className="grid min-w-0 flex-[1_1_20rem] gap-5">
+          {isGm ? null : (
+            <ChooseCharacter
+              chosen={game.members.find((member) => member.userId === selfId)?.character ?? null}
+              isBusy={isBusy}
+              onChoose={(characterId, done) =>
+                void run(() => chooseCharacter(game.id, characterId), done)
+              }
+            />
+          )}
           <InvitePanel
             game={game}
             isBusy={isBusy}
@@ -333,6 +346,17 @@ function MemberRow({
         <p className="text-sm text-parchment-400">
           {isMemberGm ? "Game master" : `Joined on ${shortDate(member.joinedAt)}`}
         </p>
+        {isMemberGm ? null : member.character === null ? (
+          <p className="text-sm text-parchment-400">No character chosen yet</p>
+        ) : (
+          <p className="text-sm text-parchment-200">
+            Plays{" "}
+            <Link href={gamesPaths.memberSheet(game.id, member.userId)}>
+              {member.character.name}
+            </Link>
+            , {describeCharacter(member.character)}
+          </p>
+        )}
       </div>
       {canManage ? (
         <div className="flex flex-wrap gap-2">

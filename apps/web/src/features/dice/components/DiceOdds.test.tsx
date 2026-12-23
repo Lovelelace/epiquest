@@ -45,7 +45,12 @@ describe("DiceOdds", () => {
     const chart = await screen.findByRole("img");
     fireEvent.change(screen.getByRole("spinbutton"), { target: { value: "3" } });
     const fills = [...chart.querySelectorAll("path")].map((bar) => bar.getAttribute("fill"));
-    expect(fills).toEqual(["#64748b", "#64748b", "#fbbf24", "#fbbf24"]);
+    expect(fills).toEqual([
+      "var(--color-chart-muted)",
+      "var(--color-chart-muted)",
+      "var(--color-gold-400)",
+      "var(--color-gold-400)",
+    ]);
   });
 
   it("gives every value in a table", async () => {

@@ -1,9 +1,11 @@
 import {
   campaignSchema,
   campaignSummarySchema,
+  characterSchema,
   invitationPreviewSchema,
   type Campaign,
   type CampaignSummary,
+  type Character,
   type CreateCampaignRequest,
   type InvitationPreview,
   type UpdateCampaignRequest,
@@ -31,6 +33,22 @@ export function updateGame(campaignId: string, patch: UpdateCampaignRequest): Pr
     method: "PATCH",
     body: patch,
   });
+}
+
+/** The signed-in player's character for the game, one of theirs, or none. */
+export function chooseCharacter(campaignId: string, characterId: string | null): Promise<Campaign> {
+  return apiRequest(campaignSchema, `/campaigns/${id(campaignId)}/character`, {
+    method: "PUT",
+    body: { characterId },
+  });
+}
+
+/** The sheet of a member's character, to read. */
+export function getMemberCharacter(campaignId: string, userId: string): Promise<Character> {
+  return apiRequest(
+    characterSchema,
+    `/campaigns/${id(campaignId)}/members/${id(userId)}/character`,
+  );
 }
 
 export async function deleteGame(campaignId: string): Promise<void> {

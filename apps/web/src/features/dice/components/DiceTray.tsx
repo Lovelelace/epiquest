@@ -136,11 +136,11 @@ export function DiceTray({ kinds, ref, sound = true, className = "", children }:
 
   return (
     <div
-      className={`relative overflow-hidden bg-[radial-gradient(ellipse_at_50%_25%,#2b3038_0%,#15181d_75%)] ${className}`}
+      className={`relative overflow-hidden bg-[radial-gradient(ellipse_at_50%_25%,var(--color-tavern-700)_0%,var(--color-tavern-night)_75%)] ${className}`}
     >
       <div ref={hostRef} className="absolute inset-0" aria-hidden="true" />
       {message ? (
-        <p className="pointer-events-none absolute inset-x-0 top-4 px-4 text-center text-emerald-50 [text-shadow:0_1px_3px_#000]">
+        <p className="pointer-events-none absolute inset-x-0 top-4 px-4 text-center text-parchment-50 [text-shadow:0_1px_3px_var(--color-tavern-night)]">
           {message}
         </p>
       ) : null}

@@ -22,11 +22,11 @@ export function game(myRole: "gm" | "player", changes: Partial<Campaign> = {}): 
     myRole,
     members: [
       isGm
-        ? { userId: LEA.id, displayName: "Léa", role: "gm", joinedAt }
-        : { userId: GM_ID, displayName: "Morgane", role: "gm", joinedAt },
+        ? { userId: LEA.id, displayName: "Léa", role: "gm", character: null, joinedAt }
+        : { userId: GM_ID, displayName: "Morgane", role: "gm", character: null, joinedAt },
       isGm
-        ? { userId: TOM_ID, displayName: "Tom", role: "player", joinedAt }
-        : { userId: LEA.id, displayName: "Léa", role: "player", joinedAt },
+        ? { userId: TOM_ID, displayName: "Tom", role: "player", character: null, joinedAt }
+        : { userId: LEA.id, displayName: "Léa", role: "player", character: null, joinedAt },
     ],
     inviteCode: "K7QM2XTA",
     bans: isGm ? [] : null,

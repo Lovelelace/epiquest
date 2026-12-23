@@ -1,3 +1,4 @@
+import { describeCharacter } from "@epiquest/character-guide";
 import type { Campaign, CampaignMember } from "@epiquest/schemas";
 import { StyleSheet, View } from "react-native";
 import { Body, Button, Card, Disclosure, SectionTitle } from "../../../shared/components";
@@ -16,11 +17,13 @@ export function MemberList({
   selfId,
   isBusy,
   onAction,
+  onSeeSheet,
 }: {
   game: Campaign;
   selfId: string;
   isBusy: boolean;
   onAction: (action: MemberAction, member: CampaignMember) => void;
+  onSeeSheet: (member: CampaignMember) => void;
 }): React.JSX.Element {
   const playerCount = game.members.filter((member) => member.role === "player").length;
   return (
@@ -34,8 +37,16 @@ export function MemberList({
               {member.displayName}
               {member.userId === selfId ? " (you)" : ""}
             </Body>
-            <Body tone="muted">{member.role === "gm" ? "Game master" : "Player"}</Body>
+            <Body tone="muted">{describeMember(member)}</Body>
           </View>
+          {member.character ? (
+            <Button
+              label="See the sheet"
+              accessibilityLabel={`See the sheet of ${member.character.name}`}
+              variant="quiet"
+              onPress={() => onSeeSheet(member)}
+            />
+          ) : null}
           {game.myRole === "gm" && member.role === "player" ? (
             <Disclosure label={`Manage ${member.displayName}`}>
               {ACTIONS.map(({ action, label }) => (
@@ -54,6 +65,12 @@ export function MemberList({
       ))}
     </Card>
   );
+}
+
+function describeMember({ role, character }: CampaignMember): string {
+  if (role === "gm") return "Game master";
+  if (!character) return "Player, no character chosen yet";
+  return `Plays ${character.name}, ${describeCharacter(character)}`;
 }
 
 const styles = StyleSheet.create({ member: { gap: 4 } });

@@ -29,21 +29,24 @@ updating.
   - **Tokens**: every token with its type, position and hit points. The GM also sees the hidden
     tokens and their notes, and moves tokens or changes their hit points from here.
   - **Map** (GM only): the list of walls and doors, with a button to open or close each door,
-    and forms to reveal or cover the fog and to place walls or doors over an area.
+    a map of the library to place, the fog mode, and forms to reveal or cover the fog and to
+    place walls or doors over an area.
 
 "Hide the panel" gives the whole width to the map; "Show the panel" brings it back.
 
 ## Putting the characters on the map
 
-Each player copies the address of their character sheet page (`/characters/…`) and sends it to
-the GM. In the "Tokens" tab, the GM pastes it under "Add a character" and chooses "Add to the
-map": the token goes next to the cell chosen with the "Place" tool, with the sheet's hit points,
-Armor Class, initiative bonus and attacks. The server reads the sheet itself.
+Each player chooses their character in the game's lobby. In the "Tokens" tab, the GM finds them
+under "Players' characters" and clicks "Add … to the map": the token goes next to the cell chosen
+with the "Place" tool, with the sheet's hit points, Armor Class, initiative bonus and attacks, and
+belongs to its player at once. The server reads the sheet itself. The demo game has its own
+characters.
 
 The token stays linked to the sheet: damage and healing it takes at the table (an attack, a
 saving throw, a change in the token's hit points) are written on the character sheet, and appear
 in its history ("Took 3 damage."). Temporary hit points are handled by the sheet: it spends them
-first.
+first. If the player takes the character out of the game, the token stays on the map but no longer
+changes the sheet.
 
 ## Condition effects
 
@@ -62,6 +65,25 @@ The table applies the SRD conditions to the rolls it makes:
 **Durations:** before ticking a condition, type how many rounds it lasts in "Lasts". A timed
 condition loses a round at the end of each of its creature's turns and ends on its own, with an
 announcement. Leave the field empty for a condition that lasts until you remove it.
+
+## Placing a prepared map
+
+Maps are drawn in advance in the map library ("Maps" in the main menu, see
+[Drawing a map](draw-a-map.md)). In the "Map" tab, "Place a map from the library" puts one on the
+table for everyone, after a confirmation: the fog starts over, tokens outside the new map leave
+the table and areas of effect are removed.
+
+If the map has a picture, it shows under the grid. Players only receive the picture of the
+revealed squares: the server paints the others over before sending it.
+
+## Fog: by hand or automatic
+
+In the "Map" tab, "Fog mode" chooses how the fog is revealed:
+
+- **By hand** (default): the GM reveals and covers squares with the "Fog" tool or the form.
+- **Automatic**: what the visible characters see is revealed as they move, through open doors
+  but not through walls or closed doors. Revealed squares stay revealed, as players remember
+  them; the GM can still cover them by hand. Monsters and hidden tokens reveal nothing.
 
 ## Saving the game
 

@@ -1,4 +1,4 @@
-import type { DerivedStatisticsContract } from "@epiquest/schemas";
+import type { CharacterSummary, DerivedStatisticsContract } from "@epiquest/schemas";
 
 /** Number with its sign, with a real minus: `+3`, `−1`. */
 export function signed(value: number): string {
@@ -20,4 +20,9 @@ export function mainStatistics(statistics: DerivedStatisticsContract): [string, 
     facts.push(["Spell attack", signed(statistics.spellcasting.attackBonus)]);
   }
   return facts;
+}
+
+/** "High Elf Wizard, level 3". */
+export function describeCharacter(character: CharacterSummary): string {
+  return `${character.species.name} ${character.class.name}, level ${character.level}`;
 }

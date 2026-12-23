@@ -1,4 +1,3 @@
-import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createTestApp, type TestApp } from "./test-app.js";
 import { createWizard } from "./test-characters.js";
@@ -6,7 +5,7 @@ import { createWizard } from "./test-characters.js";
 describe("Rolls from the sheet", () => {
   let testApp: TestApp;
   let characterId: string;
-  const http = () => request(testApp.app.getHttpServer());
+  const http = () => testApp.http();
   const roll = (body: object) => http().post(`/characters/${characterId}/rolls`).send(body);
 
   beforeAll(async () => {

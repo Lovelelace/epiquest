@@ -15,6 +15,7 @@ import {
 } from "../../../shared/components";
 import { colors } from "../../../shared/theme";
 import { useLoaded } from "../../../shared/use-loaded";
+import { RequireAccount } from "../../account";
 import { createCharacter, getCreationPreview, listOptions } from "../api";
 import { forgetDraftId } from "../draft-storage";
 import type { DraftEditor } from "../use-draft";
@@ -127,13 +128,19 @@ export function SummaryStep({
       ) : null}
       {preview.data?.statistics ? <StatisticsSummary statistics={preview.data.statistics} /> : null}
       {failure ? <Alert tone="error" title={failure} /> : null}
-      <Button
-        label={isCreating ? "Creating…" : "Create the character"}
-        busy={isCreating}
-        disabled={!isReady}
-        onPress={() => void create()}
-      />
-      {isReady ? null : <Body tone="muted">Give a name and complete every step first.</Body>}
+      <RequireAccount reason="Sign in or create an account to save this character. You come back here afterwards, with your choices.">
+        {() => (
+          <>
+            <Button
+              label={isCreating ? "Creating…" : "Create the character"}
+              busy={isCreating}
+              disabled={!isReady}
+              onPress={() => void create()}
+            />
+            {isReady ? null : <Body tone="muted">Give a name and complete every step first.</Body>}
+          </>
+        )}
+      </RequireAccount>
     </>
   );
 }

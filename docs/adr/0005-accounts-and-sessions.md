@@ -74,8 +74,8 @@ usable by the mobile application (#111).
   page cannot read it. A browser never adds this header by itself: these requests are not exposed
   to CSRF. The `sessions` table does not change.
 - A feature's route opens to the mobile app by reading the account with `accountForHeaders`
-  (cookie or bearer token) instead of `accountForCookies`: games and invitations do. On Socket.IO,
-  the app sends its token in the handshake's `auth.token`, which wins over a cookie; the `/lobby`
+  (cookie or bearer token): games, invitations, characters and their drafts do. On Socket.IO, the
+  app sends its token in the handshake's `auth.token`, which wins over a cookie; the `/lobby`
   namespace and the game table accept it.
 - The table's Socket.IO connection and the character sheet rolls will read the user from the
   session in separate issues. Until then, the demo users stay in place.

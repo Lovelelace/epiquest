@@ -1,4 +1,4 @@
-import { MAX_ROLL_HISTORY, type TableRoll } from "@epiquest/schemas";
+import { MAX_ROLL_HISTORY, type SavedMap, type TableRoll } from "@epiquest/schemas";
 import { describe, expect, it } from "vitest";
 import { createDemoTableState } from "./demo-table.js";
 import { applyCombatAction } from "./table-combat.js";
@@ -6,7 +6,9 @@ import {
   addTokens,
   appendRoll,
   moveToken,
+  releaseCharacterTokens,
   removeToken,
+  loadMap,
   setDoor,
   setFog,
   setHitPoints,
@@ -183,6 +185,54 @@ describe("doors", () => {
   });
 });
 
+describe("loadMap", () => {
+  const crypt: SavedMap = {
+    id: "7a2d2c8f-4d2b-4e66-8a1f-2b3c4d5e6f70",
+    campaignId: state.campaignId,
+    name: "Crypt",
+    columns: 5,
+    rows: 4,
+    walls: [{ orientation: "vertical", column: 2, row: 1, door: { isOpen: false } }],
+    backgroundImageId: "8b3e3d9a-5e3c-4f77-9b2a-3c4d5e6f7081",
+    createdAt: "2026-12-16T10:00:00.000Z",
+    updatedAt: "2026-12-16T10:00:00.000Z",
+  };
+
+  it("places the library map and starts the fog and the areas over", () => {
+    const next = successState(loadMap(state, crypt));
+    expect(next.map).toEqual({
+      name: "Crypt",
+      columns: 5,
+      rows: 4,
+      walls: crypt.walls,
+      sourceMapId: crypt.id,
+      backgroundImageId: crypt.backgroundImageId,
+    });
+    expect(next.revealedCells).toEqual([]);
+    expect(next.templates).toEqual([]);
+    expect(next.revision).toBeGreaterThan(state.revision);
+  });
+
+  it("keeps the tokens that fit and takes the others off the table and out of the combat", () => {
+    const inCombat = successState(
+      applyCombatAction(state, { type: "add", tokenIds: state.tokens.map((token) => token.id) }),
+    );
+    const next = successState(loadMap(inCombat, crypt));
+    const fits = state.tokens.filter(
+      (token) => token.position.column < 5 && token.position.row < 4,
+    );
+    expect(next.tokens.map((token) => token.id)).toEqual(fits.map((token) => token.id));
+    expect(next.combat?.combatants.map((combatant) => combatant.tokenId)).toEqual(
+      fits.map((token) => token.id),
+    );
+  });
+
+  it("does not share its walls with the library map", () => {
+    const next = successState(loadMap(state, crypt));
+    expect(next.map.walls[0]).not.toBe(crypt.walls[0]);
+  });
+});
+
 describe("setTokenVisibility", () => {
   it("hides a token from players", () => {
     const next = successState(setTokenVisibility(state, goblin.id, false));
@@ -311,5 +361,34 @@ describe("placing and removing tokens", () => {
     expect(after.combat?.combatants).toHaveLength(1);
     expect(after.combat?.currentTokenId).toBe(state.tokens[0]!.id);
     expect(removeToken(state, MISSING_ID)).toMatchObject({ code: "TOKEN_NOT_FOUND" });
+  });
+});
+
+describe("releaseCharacterTokens", () => {
+  const ELARA = "11111111-1111-4111-8111-111111111111";
+  const withTokens = () => {
+    const demo = createDemoTableState();
+    const [first, second, ...rest] = demo.tokens;
+    if (first === undefined || second === undefined) throw new Error("The demo needs two tokens");
+    return {
+      ...demo,
+      tokens: [
+        { ...first, characterId: ELARA, ownerId: "lea" },
+        { ...second, characterId: null, ownerId: "tom" },
+        ...rest,
+      ],
+    };
+  };
+
+  it("gives back to nobody a character token whose character left the game", () => {
+    const state = withTokens();
+    const next = releaseCharacterTokens(state, new Set());
+    expect(next?.tokens[0]?.ownerId).toBeNull();
+    expect(next?.tokens[1]?.ownerId).toBe("tom");
+    expect(next?.revision).toBe(state.revision + 1);
+  });
+
+  it("changes nothing while the character is still in the game", () => {
+    expect(releaseCharacterTokens(withTokens(), new Set([ELARA]))).toBeNull();
   });
 });

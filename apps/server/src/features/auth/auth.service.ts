@@ -123,16 +123,8 @@ export class AuthService {
   }
 
   /**
-   * Web only, for what the mobile app does not use yet. Account of the session whose cookie is in a `Cookie` header (HTTP request or Socket.IO
-   * handshake). For the other features: they never read the cookie themselves (ARCH-14).
-   */
-  accountForCookies(cookieHeader: string | undefined): Promise<Account> {
-    return this.accountFor(readCookie(cookieHeader, SESSION_COOKIE));
-  }
-
-  /**
-   * Same as `accountForCookies`, but `null` instead of `401` without a valid session: for routes
-   * that a visitor may also open (an invitation preview).
+   * Account of the session whose cookie is in a `Cookie` header, or `null`. Web only, for what the
+   * mobile app does not use yet (the map library and the table's picture).
    */
   optionalAccountForCookies(cookieHeader: string | undefined): Promise<Account | null> {
     return this.findAccount(readCookie(cookieHeader, SESSION_COOKIE));

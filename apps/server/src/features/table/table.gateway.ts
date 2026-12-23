@@ -36,6 +36,8 @@ import {
   setTokenVisibilityMessageSchema,
   setWallsMessageSchema,
   setDoorMessageSchema,
+  setFogModeMessageSchema,
+  loadMapMessageSchema,
   TABLE_EVENTS,
   tableHandshakeSchema,
   type CampaignId,
@@ -73,12 +75,15 @@ import { resolveSave } from "./table-saves.js";
 import { createNewTableState } from "./new-table.js";
 import { TABLE_SNAPSHOTS, type TableSnapshots } from "./table-snapshots.js";
 import { DICE_ROLLER, type DiceRoller } from "./dice-roller.js";
+import { TABLE_MAPS, type TableMaps } from "./table-maps.js";
+import { revealSight } from "./auto-fog.js";
 import { projectForPlayers } from "./project-for-players.js";
 import {
   addTokens,
   appendRoll,
   moveToken,
   moveOwnToken,
+  releaseCharacterTokens,
   setTokenOwner,
   setTokenSpeed,
   newRound,
@@ -95,6 +100,8 @@ import {
   setTokenVisibility,
   setWalls,
   setDoor,
+  setFogMode,
+  loadMap,
   type ActionResult,
 } from "./table-actions.js";
 import { applyCombatAction, setInitiative } from "./table-combat.js";
@@ -154,6 +161,7 @@ export class TableGateway
     @Inject(CHARACTER_SHEETS) private readonly sheets: CharacterSheets,
     @Inject(TABLE_SNAPSHOTS) private readonly snapshots: TableSnapshots,
     @Inject(TABLE_ACCOUNTS) private readonly accounts: TableAccounts,
+    @Inject(TABLE_MAPS) private readonly maps: TableMaps,
   ) {}
 
   afterInit(): void {
@@ -209,6 +217,7 @@ export class TableGateway
       this.store.save(state);
       this.logger.log(`New table for campaign ${campaignId}`);
     }
+    this.releaseOrphanTokens(campaignId);
     if (audience === "gm" && role !== "gm") return tableError("FORBIDDEN");
 
     await this.leaveCurrentTable(client);
@@ -316,6 +325,35 @@ export class TableGateway
     );
   }
 
+  @SubscribeMessage(TABLE_EVENTS.setFogMode)
+  setFogMode(@ConnectedSocket() client: TableSocket, @MessageBody() body: unknown): TableAck {
+    return this.runGmAction(client, body, setFogModeMessageSchema, (state, message) =>
+      setFogMode(state, message.mode),
+    );
+  }
+
+  /** Places a library map for everyone at the table: fog and areas start over. */
+  @SubscribeMessage(TABLE_EVENTS.loadMap)
+  async loadMap(
+    @ConnectedSocket() client: TableSocket,
+    @MessageBody() body: unknown,
+  ): Promise<TableAck> {
+    const checked = this.checkGm(client, body, loadMapMessageSchema);
+    if (!checked.ok) return checked.ack;
+    const { campaignId, mapId } = checked.message;
+    return this.withStorage(async () => {
+      const map = await this.maps.findMap(campaignId, mapId);
+      if (map === null) return tableError("MAP_NOT_FOUND");
+      // Read the current state after waiting for the database: it may have changed meanwhile.
+      const current = this.store.get(campaignId);
+      if (current === undefined) return tableError("NOT_JOINED");
+      const result = loadMap(current, map);
+      if (!result.ok) return tableError(result.code, result.message);
+      this.commit(current, result.state);
+      return TABLE_OK;
+    });
+  }
+
   @SubscribeMessage(TABLE_EVENTS.setTokenVisibility)
   setTokenVisibility(
     @ConnectedSocket() client: TableSocket,
@@ -365,7 +403,11 @@ export class TableGateway
   ): Promise<TableAck> {
     const parsed = addCharacterMessageSchema.safeParse(body);
     if (!parsed.success) return tableError("INVALID_MESSAGE");
-    const sheet = await this.sheets.find(parsed.data.characterId);
+    // The GM first: a refusal must not tell whether the character is in the game, and the sheet
+    // is only read for a request that will be kept.
+    const denied = this.deniedAction(client, parsed.data.campaignId, "gm");
+    if (denied !== null) return denied;
+    const sheet = await this.sheets.find(parsed.data.campaignId, parsed.data.characterId);
     if (sheet === null) return tableError("CHARACTER_NOT_FOUND");
     const tokenId = randomUUID();
     const ack = this.runGmAction(client, parsed.data, addCharacterMessageSchema, (state, message) =>
@@ -386,7 +428,7 @@ export class TableGateway
           conditions: [],
           conditionRounds: [],
           saves: sheet.saves,
-          ownerId: null,
+          ownerId: sheet.ownerId,
           speed: sheet.speed,
           movementUsed: 0,
           extraMovement: 0,
@@ -526,9 +568,7 @@ export class TableGateway
       // Read the current state after waiting for the database: it may have changed meanwhile.
       const current = this.store.get(campaignId);
       if (current === undefined) return tableError("NOT_JOINED");
-      const restored: TableState = { ...parsed.data, campaignId, revision: current.revision + 1 };
-      this.store.save(restored);
-      this.broadcast(current, restored);
+      this.commit(current, { ...parsed.data, campaignId, revision: current.revision + 1 }, false);
       return TABLE_OK;
     });
   }
@@ -785,24 +825,59 @@ export class TableGateway
     const parsed = schema.safeParse(body);
     if (!parsed.success) return tableError("INVALID_MESSAGE");
     const message = parsed.data;
+    const denied = this.deniedAction(client, message.campaignId, allowed);
+    if (denied !== null) return denied;
+    const userId = client.data.userId;
+    const state = this.store.get(message.campaignId);
+    if (state === undefined || userId === undefined) return tableError("NOT_JOINED");
+
+    const result = apply(state, message, userId);
+    if (!result.ok) return tableError(result.code, result.message);
+    this.commit(state, result.state);
+    return TABLE_OK;
+  }
+
+  /** Saves a change, after the automatic fog, and sends it to both rooms. */
+  private commit(previous: TableState, changed: TableState, writesSheets = true): void {
+    const next = revealSight(previous, changed);
+    this.store.save(next);
+    this.broadcast(previous, next);
+    if (writesSheets) this.writeSheets(previous, next);
+  }
+
+  /**
+   * Why this connection may not act on this campaign's table, or `null` if it may: it must have
+   * joined it, still be a member, and be in the GM's room as the GM for a GM action (SEC-07).
+   */
+  private deniedAction(
+    client: TableSocket,
+    campaignId: CampaignId,
+    allowed: Allowed,
+  ): TableAck | null {
     const { table, userId } = client.data;
-    if (table === undefined || userId === undefined || table.campaignId !== message.campaignId) {
+    if (table === undefined || userId === undefined || table.campaignId !== campaignId) {
       return tableError("NOT_JOINED");
     }
-    const role = this.membership.roleOf(userId, message.campaignId);
+    const role = this.membership.roleOf(userId, campaignId);
     if (role === null) return tableError("NOT_A_MEMBER");
     if (allowed === "gm" && (table.audience !== "gm" || role !== "gm")) {
       return tableError("FORBIDDEN");
     }
-    const state = this.store.get(message.campaignId);
-    if (state === undefined) return tableError("NOT_JOINED");
+    return null;
+  }
 
-    const result = apply(state, message, userId);
-    if (!result.ok) return tableError(result.code, result.message);
-    this.store.save(result.state);
-    this.broadcast(state, result.state);
-    this.writeSheets(state, result.state);
-    return TABLE_OK;
+  /**
+   * Gives back to nobody the character tokens whose character left the game (`charactersInGame`),
+   * then tells the table. Called whenever the members are read again.
+   */
+  private releaseOrphanTokens(campaignId: CampaignId): void {
+    const inGame = this.membership.charactersInGame(campaignId);
+    const state = this.store.get(campaignId);
+    if (inGame === null || state === undefined) return;
+    const next = releaseCharacterTokens(state, inGame);
+    if (next === null) return;
+    this.store.save(next);
+    this.broadcast(state, next);
   }
 
   /**
@@ -865,7 +940,7 @@ export class TableGateway
   private writeSheets(previous: TableState, next: TableState): void {
     for (const { characterId, change } of hitPointChanges(previous, next)) {
       this.sheetWrites = this.sheetWrites
-        .then(() => this.sheets.changeHitPoints(characterId, change))
+        .then(() => this.sheets.changeHitPoints(next.campaignId, characterId, change))
         .catch((error: unknown) =>
           this.logger.warn(
             `Could not write ${change.type} ${change.amount} on character ${characterId}: ${String(error)}`,
@@ -904,6 +979,7 @@ export class TableGateway
       // change may have turned the "players move their own token" setting on or off, and two
       // quick changes must not leave anyone on a stale value. A lobby change is seen by all, so
       // this resend tells nothing about the table.
+      this.releaseOrphanTokens(campaignId);
       const state = this.store.get(campaignId);
       if (state !== undefined) this.resendPlayerViews(state);
     } catch (error) {

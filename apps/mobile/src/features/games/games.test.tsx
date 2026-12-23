@@ -5,7 +5,8 @@ import { Alert, type AlertButton, Share } from "react-native";
 import { io } from "socket.io-client";
 import { setSessionToken } from "../../shared/api";
 import { AccountProvider } from "../account";
-import { GamesScreen, InvitationScreen, LobbyScreen, NewGameScreen } from ".";
+import { ELARA } from "../characters/test-character";
+import { GamesScreen, InvitationScreen, LobbyScreen, MemberSheetScreen, NewGameScreen } from ".";
 import { inviteCodeFrom, invitationMessage } from "./invitation";
 import { fakeServer, game, GAME_ID, invitation, LEA, refusal, TOM_ID } from "./test-server";
 
@@ -252,6 +253,55 @@ describe("Lobby", () => {
     await act(async () => undefined);
     expect(calls.map(({ route }) => route)).toContain(LEAVE);
     expect(mockRouter.dismissTo).toHaveBeenCalledWith("/games");
+  });
+
+  const ELARA_SUMMARY = {
+    id: ELARA.id,
+    name: "Elara",
+    level: 1,
+    species: { slug: "high-elf", name: "High Elf" },
+    class: { slug: "wizard", name: "Wizard" },
+  };
+  /** Léa's game, once she plays Elara. */
+  const played = () => {
+    const [gm, lea] = game("player").members;
+    return game("player", { members: [gm!, { ...lea!, character: ELARA_SUMMARY }] });
+  };
+
+  it("brings one of the player's characters, whose sheet everyone can read", async () => {
+    const CHOOSE = `PUT /campaigns/${GAME_ID}/character`;
+    const { routes, calls } = fakeServer({
+      [GAME]: game("player"),
+      "GET /characters": [ELARA_SUMMARY],
+      [CHOOSE]: played(),
+    });
+    await show(<LobbyScreen />);
+    expect(await screen.findByText("Player, no character chosen yet")).toBeOnTheScreen();
+    await fireEvent.press(await screen.findByRole("button", { name: "Choose a character" }));
+    routes[GAME] = played();
+    await fireEvent.press(screen.getByRole("radio", { name: "Elara" }));
+    expect(await screen.findByText("You play Elara in this game.")).toBeOnTheScreen();
+    expect(calls).toContainEqual({ route: CHOOSE, body: { characterId: ELARA.id } });
+    await press("See the sheet of Elara");
+    expect(mockRouter.push).toHaveBeenCalledWith({
+      pathname: "/games/[id]/characters/[userId]",
+      params: { id: GAME_ID, userId: LEA.id },
+    });
+  });
+
+  it("offers to create a character to a player who has none", async () => {
+    fakeServer({ [GAME]: game("player"), "GET /characters": [] });
+    await show(<LobbyScreen />);
+    await fireEvent.press(await screen.findByRole("button", { name: "Create a character" }));
+    expect(mockRouter.dismissTo).toHaveBeenCalledWith("/characters");
+  });
+
+  it("shows the sheet a member brings", async () => {
+    mockParams = { id: GAME_ID, userId: TOM_ID };
+    fakeServer({ [`GET /campaigns/${GAME_ID}/members/${TOM_ID}/character`]: ELARA });
+    await show(<MemberSheetScreen />);
+    expect(await screen.findByRole("header", { name: "Elara" })).toBeOnTheScreen();
+    expect(screen.getByLabelText("Armor Class: 12")).toBeOnTheScreen();
   });
 
   it("lets the GM block a player, then unblock them", async () => {

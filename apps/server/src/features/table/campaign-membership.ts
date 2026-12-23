@@ -18,6 +18,11 @@ export interface CampaignMembership {
   nameOf(userId: string, campaignId: CampaignId): string | null;
   /** Whether the game lets players move the tokens the GM gives them (a lobby setting). */
   playersMoveTokens(campaignId: CampaignId): boolean;
+  /**
+   * The characters the players bring to the game, or `null` when the table does not track them
+   * (the demo): a character token whose character left the game goes back to nobody.
+   */
+  charactersInGame(campaignId: CampaignId): ReadonlySet<string> | null;
 }
 
 export const CAMPAIGN_MEMBERSHIP = Symbol("CAMPAIGN_MEMBERSHIP");
@@ -64,6 +69,11 @@ export class DemoCampaignMembership implements CampaignMembership {
   playersMoveTokens(campaignId: CampaignId): boolean {
     return campaignId === DEMO_CAMPAIGN_ID;
   }
+
+  /** The demo's characters are not stored: its tokens keep their owners. */
+  charactersInGame(): ReadonlySet<string> | null {
+    return null;
+  }
 }
 
 function membershipKey(userId: string, campaignId: CampaignId): string {
@@ -74,7 +84,9 @@ function membershipKey(userId: string, campaignId: CampaignId): string {
 export interface CampaignMembersSource {
   tableMembersOf(
     campaignId: string,
-  ): Promise<{ userId: string; role: CampaignRole; displayName: string }[]>;
+  ): Promise<
+    { userId: string; role: CampaignRole; displayName: string; characterId: string | null }[]
+  >;
   tableSettingsOf(campaignId: string): Promise<{ playersMoveTokens: boolean } | null>;
 }
 
@@ -88,6 +100,7 @@ export class CampaignDirectory implements CampaignMembership {
     Map<string, { role: CampaignRole; name: string }>
   >();
   private readonly settings = new Map<CampaignId, { playersMoveTokens: boolean }>();
+  private readonly characters = new Map<CampaignId, ReadonlySet<string>>();
   /** Number of the last read started, and of the last read kept, for each campaign. */
   private readSequence = 0;
   private readonly keptRead = new Map<CampaignId, number>();
@@ -112,6 +125,10 @@ export class CampaignDirectory implements CampaignMembership {
       new Map(members.map((m) => [m.userId, { role: m.role, name: m.displayName }])),
     );
     this.settings.set(campaignId, { playersMoveTokens: settings?.playersMoveTokens ?? false });
+    this.characters.set(
+      campaignId,
+      new Set(members.flatMap((m) => (m.characterId === null ? [] : [m.characterId]))),
+    );
   }
 
   roleOf(userId: string, campaignId: CampaignId): CampaignRole | null {
@@ -127,5 +144,10 @@ export class CampaignDirectory implements CampaignMembership {
   playersMoveTokens(campaignId: CampaignId): boolean {
     if (campaignId === DEMO_CAMPAIGN_ID) return this.demo.playersMoveTokens(campaignId);
     return this.settings.get(campaignId)?.playersMoveTokens ?? false;
+  }
+
+  charactersInGame(campaignId: CampaignId): ReadonlySet<string> | null {
+    if (campaignId === DEMO_CAMPAIGN_ID) return this.demo.charactersInGame(campaignId);
+    return this.characters.get(campaignId) ?? new Set();
   }
 }
