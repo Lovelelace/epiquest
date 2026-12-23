@@ -12,9 +12,10 @@ const asPlayer = `?user=${DEMO_USERS.firstPlayer}`;
 let test: CampaignsTestApp;
 const http = () => test.http();
 
+// Migrations on an embedded database: slow when every test file starts at once.
 beforeAll(async () => {
   test = await startCampaignsTestApp(undefined, { withMaps: true });
-});
+}, 60_000);
 
 afterAll(() => test.close());
 
