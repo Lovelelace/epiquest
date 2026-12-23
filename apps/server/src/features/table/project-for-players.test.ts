@@ -58,6 +58,24 @@ describe("projectForPlayers", () => {
     expect(sent.filter((wall) => wall.door !== undefined)).toEqual([seen]);
   });
 
+  it("sends a version of the masked background, never the GM's image id", () => {
+    const imageId = "8b3e3d9a-5e3c-4f77-9b2a-3c4d5e6f7081";
+    const withImage = { ...state, map: { ...state.map, backgroundImageId: imageId } };
+    const view = projectForPlayers(withImage);
+    expect(view.map.background?.version).toMatch(/^[0-9a-f]{32}$/);
+    expect(JSON.stringify(view)).not.toContain(imageId);
+    expect(projectForPlayers(state).map.background).toBeNull();
+  });
+
+  it("changes the background version when the revealed cells change", () => {
+    const imageId = "8b3e3d9a-5e3c-4f77-9b2a-3c4d5e6f7081";
+    const withImage = { ...state, map: { ...state.map, backgroundImageId: imageId } };
+    const more = { ...withImage, revealedCells: [...state.revealedCells, { column: 9, row: 7 }] };
+    expect(projectForPlayers(more).map.background).not.toEqual(
+      projectForPlayers(withImage).map.background,
+    );
+  });
+
   it("sends no GM notes", () => {
     expect(sentJson).not.toContain("gmNotes");
     expect(sentJson).not.toContain("SECRET-NOTE");

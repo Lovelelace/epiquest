@@ -29,7 +29,8 @@ updating.
   - **Tokens**: every token with its type, position and hit points. The GM also sees the hidden
     tokens and their notes, and moves tokens or changes their hit points from here.
   - **Map** (GM only): the list of walls and doors, with a button to open or close each door,
-    and forms to reveal or cover the fog and to place walls or doors over an area.
+    a map of the library to place, the fog mode, and forms to reveal or cover the fog and to
+    place walls or doors over an area.
 
 "Hide the panel" gives the whole width to the map; "Show the panel" brings it back.
 
@@ -64,6 +65,25 @@ The table applies the SRD conditions to the rolls it makes:
 **Durations:** before ticking a condition, type how many rounds it lasts in "Lasts". A timed
 condition loses a round at the end of each of its creature's turns and ends on its own, with an
 announcement. Leave the field empty for a condition that lasts until you remove it.
+
+## Placing a prepared map
+
+Maps are drawn in advance in the map library ("Maps" in the main menu, see
+[Drawing a map](draw-a-map.md)). In the "Map" tab, "Place a map from the library" puts one on the
+table for everyone, after a confirmation: the fog starts over, tokens outside the new map leave
+the table and areas of effect are removed.
+
+If the map has a picture, it shows under the grid. Players only receive the picture of the
+revealed squares: the server paints the others over before sending it.
+
+## Fog: by hand or automatic
+
+In the "Map" tab, "Fog mode" chooses how the fog is revealed:
+
+- **By hand** (default): the GM reveals and covers squares with the "Fog" tool or the form.
+- **Automatic**: what the visible characters see is revealed as they move, through open doors
+  but not through walls or closed doors. Revealed squares stay revealed, as players remember
+  them; the GM can still cover them by hand. Monsters and hidden tokens reveal nothing.
 
 ## Saving the game
 

@@ -24,6 +24,7 @@ import { SRD_DATABASE } from "../srd/srd.service.js";
 import { CAMPAIGN_LIMITERS, type CampaignLimiters } from "./campaign-limits.js";
 import { CAMPAIGNS_DATABASE } from "./campaigns-database.js";
 import { CampaignsModule } from "./campaigns.module.js";
+import { MapsModule } from "../maps/maps.module.js";
 import { TableModule } from "../table/table.module.js";
 import { InMemoryTableStateStore } from "../table/table-state.store.js";
 
@@ -65,7 +66,11 @@ export interface CampaignsTestApp {
  */
 export async function startCampaignsTestApp(
   limiters: CampaignLimiters = { wrongCodePerIp: unlimited(), wrongCodePerUser: unlimited() },
-  { withTable = false, withSrd = false }: { withTable?: boolean; withSrd?: boolean } = {},
+  {
+    withTable = false,
+    withSrd = false,
+    withMaps = false,
+  }: { withTable?: boolean; withSrd?: boolean; withMaps?: boolean } = {},
 ): Promise<CampaignsTestApp> {
   const client = new PGlite();
   const db = drizzle(client, { schema });
@@ -88,7 +93,12 @@ export async function startCampaignsTestApp(
     { withGames: true },
   );
   const moduleRef = await Test.createTestingModule({
-    imports: [CampaignsModule, RandomModule, ...(withTable ? [table] : [])],
+    imports: [
+      CampaignsModule,
+      RandomModule,
+      ...(withTable ? [table] : []),
+      ...(withMaps ? [MapsModule] : []),
+    ],
   })
     .overrideProvider(AUTH_DATABASE)
     .useValue(db)

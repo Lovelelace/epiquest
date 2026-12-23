@@ -12,9 +12,11 @@ src/
 │   ├── auth/          accounts, cookie sessions and attempt limiting (/auth/...)
 │   ├── campaigns/     games, settings, members and invitations (/campaigns/..., /invitations/...)
 │   ├── dice/          free dice rolls, made by the server, and their history (/dice/rolls)
+│   ├── maps/          map library and pictures of a campaign (/campaigns/:id/maps, /map-images)
 │   ├── srd/           browsing the SRD data (GET /srd/...)
 │   └── table/         GM / player synchronization: Socket.IO rooms, projection for players
 ├── shared/
+│   ├── campaigns/     campaign membership (CAMPAIGN_MEMBERSHIP), demo directory until #96
 │   ├── config/        reading and validating environment variables
 │   ├── database/      Drizzle connection (DATABASE token), provided by @epiquest/db
 │   ├── health/        GET /health
@@ -208,6 +210,36 @@ is rejected (`INVALID_INPUT`), and so is an unknown cursor (`UNKNOWN_CURSOR`).
 Probabilities have no route: the web and mobile apps compute them themselves with
 `diceProbabilities` from `@epiquest/rules`.
 
+### Maps
+
+The GM's map library (ADR 0007). Every route is refused to anyone but the game's GM
+(`UNAUTHENTICATED`, `NOT_A_MEMBER`, `FORBIDDEN`), with the table's rule (`MapAccess`): the
+session cookie in a game, the demo user of `?user=` in the demo campaign only. A deleted game's
+maps and pictures are deleted with it.
+Contracts: `packages/schemas/src/maps.ts`.
+
+| Route                                               | Purpose                                                      |
+| --------------------------------------------------- | ------------------------------------------------------------ |
+| `GET /campaigns/:campaignId/maps`                   | The maps, without their walls: `{ maps }`                    |
+| `POST /campaigns/:campaignId/maps`                  | New empty map `{ name, columns, rows }` (50 per campaign)    |
+| `GET /campaigns/:campaignId/maps/:mapId`            | A map with its walls and doors                               |
+| `PUT /campaigns/:campaignId/maps/:mapId`            | Saves name, size, walls and picture (`WALL_OUTSIDE_MAP`)     |
+| `DELETE /campaigns/:campaignId/maps/:mapId`         | Deletes a map; a table showing it keeps its copy             |
+| `GET /campaigns/:campaignId/map-images`             | The pictures: `{ images }`                                   |
+| `POST /campaigns/:campaignId/map-images`            | Multipart field `image`: PNG, JPEG or WebP, 10 MB, 8192 px   |
+| `GET /campaigns/:campaignId/map-images/:imageId`    | The stored picture (WebP), cached by the browser             |
+| `DELETE /campaigns/:campaignId/map-images/:imageId` | Deletes a picture no map uses (`MAP_IMAGE_IN_USE`)           |
+| `GET /campaigns/:campaignId/table/background`       | For every member: the table's picture masked outside the fog |
+
+An uploaded file is recognized from its first bytes, decoded with `sharp` under a pixel limit and
+re-encoded as WebP (SEC-16): its metadata is dropped. Errors: `UNSUPPORTED_MAP_IMAGE` (415),
+`MAP_IMAGE_TOO_LARGE` (413, while receiving), `MAP_IMAGE_DIMENSIONS_TOO_LARGE` (400),
+`TOO_MANY_MAP_IMAGES` (409).
+
+The masked picture is made from the table state at the time of the request, so it never shows
+more than the players' view; its version, in `playerView.map.background.version`, changes with
+the revealed cells and only serves the cache. The last 32 masked pictures are kept in memory.
+
 ## Real-time table
 
 Each Socket.IO connection is identified by the session cookie sent with the handshake (ADR 0005),
@@ -217,10 +249,15 @@ the view projected by `projectForPlayers` (`table:player-view`), the only functi
 what players see (SEC-09). The contracts are in `@epiquest/schemas` (`src/table.ts`).
 
 GM actions (`table:move-token`, `table:set-fog`, `table:set-token-visibility`,
-`table:set-hit-points`, `table:roll`) are validated, refused to any connection that is not in the
+`table:set-hit-points`, `table:roll`, `table:set-fog-mode`, `table:load-map`…) are validated, refused to any connection that is not in the
 GM room, applied by pure functions (`table-actions.ts`), then broadcast: full state to the GM,
 projected view to the players, only if what they see has changed (a secret roll or a hidden token
 being moved sends them nothing). Rolls are made by the server.
+
+With the automatic fog (`fogMode: "automatic"`), every change that may change what characters see
+(a move, a door, a visible character, a new map) reveals the cells they see, with `visibleCells`
+from the rules, before the state is saved and sent (`auto-fog.ts`). `table:load-map` copies a
+library map into the table state: editing the library afterwards does not change the table.
 
 `table:roll` receives `{ campaignId, label, expression, visibility }` and rolls the expression
 with the dice engine (`EngineDiceRoller`, `DiceRoller` interface), like `POST /dice/rolls`: the

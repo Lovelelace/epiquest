@@ -6,6 +6,7 @@ import type {
   HitPoints,
   PlayerCombat,
   PlayerRoll,
+  PlayerMapBackground,
   PlayerTableView,
   PlayerToken,
   PlayerTokenHealth,
@@ -15,6 +16,7 @@ import type {
   TableToken,
   Wall,
 } from "@epiquest/schemas";
+import { backgroundVersion } from "./table-maps.js";
 
 /** A creature is "bloodied" at half its maximum HP or less (5e convention). */
 const BLOODIED_RATIO = 0.5;
@@ -54,7 +56,7 @@ export function projectForPlayers(
       columns: state.map.columns,
       rows: state.map.rows,
       walls: state.map.walls.filter((wall) => isWallSeen(wall, revealed)).map(copyWall),
-      background: null,
+      background: backgroundOf(state),
     },
     tokens: state.tokens
       .filter(isSeen)
@@ -117,6 +119,11 @@ export function healthStatusOf(hitPoints: HitPoints): HealthStatus {
 function isTokenVisibleToPlayers(token: TableToken, revealed: ReadonlySet<string>): boolean {
   if (!token.isVisibleToPlayers) return false;
   return token.kind === "character" || revealed.has(cellKey(token.position));
+}
+
+function backgroundOf(state: TableState): PlayerMapBackground | null {
+  const version = backgroundVersion(state.map, state.revealedCells);
+  return version === null ? null : { version };
 }
 
 function isWallSeen(wall: Wall, revealed: ReadonlySet<string>): boolean {
