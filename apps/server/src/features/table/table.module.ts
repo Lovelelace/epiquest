@@ -23,6 +23,10 @@ import { createDemoTableState } from "./demo-table.js";
 import { RandomModule, ROLL_DIE } from "../../shared/random/random.module.js";
 import { DICE_ROLLER, EngineDiceRoller } from "./dice-roller.js";
 import { TableGateway } from "./table.gateway.js";
+import { MapsModule } from "../maps/maps.module.js";
+import { MapsService } from "../maps/maps.service.js";
+import { TableBackgroundController } from "./table-background.controller.js";
+import { InMemoryTableMaps, TABLE_MAPS, tableUsesImage, type TableMaps } from "./table-maps.js";
 import type { DatabaseConnection } from "@epiquest/db";
 import { DATABASE } from "../../shared/database/database.module.js";
 import { DrizzleTableStateRepository, TABLE_STATE_REPOSITORY } from "./table-state.repository.js";
@@ -57,9 +61,9 @@ const forgetDeletedTables: Provider = {
 
 /**
  * GM / player synchronization. Rolls go through the dice engine; character tokens read their
- * sheet through the characters feature; tables are saved in the database. The session cookie says
- * who connects and the games feature who belongs to which game; the demo campaign keeps its demo
- * users. Maps do not exist yet (ARCH-16).
+ * sheet through the characters feature and place the maps of the maps feature; tables are saved
+ * in the database. The session cookie says who connects and the games feature who belongs to
+ * which game; the demo campaign keeps its demo users.
  */
 @Module({
   imports: [RandomModule],
@@ -77,8 +81,16 @@ export class TableModule {
   static withCharacters(): DynamicModule {
     return {
       module: TableModule,
-      imports: [CharactersModule, AuthModule, CampaignsModule],
+      imports: [CharactersModule, AuthModule, CampaignsModule, MapsModule],
+      controllers: [TableBackgroundController],
       providers: [
+        { provide: TABLE_MAPS, useExisting: MapsService },
+        {
+          provide: Symbol("KEEP_TABLE_PICTURES"),
+          inject: [MapsService, TABLE_STATE_STORE, TABLE_SNAPSHOTS],
+          useFactory: (maps: MapsService, store: TableStateStore, snapshots: TableSnapshots) =>
+            maps.addImageUseCheck(tableUsesImage(store, snapshots)),
+        },
         {
           provide: CAMPAIGN_MEMBERSHIP,
           inject: [CampaignsService],
@@ -122,7 +134,10 @@ export class TableModule {
   static withSheets(
     sheets: CharacterSheets,
     store: TableStateStore = new InMemoryTableStateStore([createDemoTableState()]),
-    { withGames = false }: { withGames?: boolean } = {},
+    {
+      withGames = false,
+      maps = new InMemoryTableMaps(),
+    }: { withGames?: boolean; maps?: TableMaps } = {},
   ): DynamicModule {
     return {
       module: TableModule,
@@ -146,6 +161,7 @@ export class TableModule {
         { provide: TABLE_STATE_STORE, useValue: store },
         ...(withGames ? [forgetDeletedTables] : []),
         { provide: TABLE_SNAPSHOTS, useValue: new InMemoryTableSnapshots() },
+        { provide: TABLE_MAPS, useValue: maps },
       ],
     };
   }

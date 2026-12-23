@@ -10,6 +10,7 @@ import { Test } from "@nestjs/testing";
 import type { AddressInfo } from "node:net";
 import { io, type Socket } from "socket.io-client";
 import type { CharacterSheets } from "./character-sheets.js";
+import type { TableMaps } from "./table-maps.js";
 import type { TableStateStore } from "./table-state.store.js";
 import { TableModule } from "./table.module.js";
 
@@ -30,10 +31,11 @@ export async function startTableTestApp(
     changeHitPoints: () => Promise.resolve(),
   },
   store?: TableStateStore,
+  maps?: TableMaps,
 ): Promise<TableTestApp> {
   // Character sheets come from a stand-in: table tests do not read the database.
   const moduleRef = await Test.createTestingModule({
-    imports: [TableModule.withSheets(sheets, store)],
+    imports: [TableModule.withSheets(sheets, store, maps === undefined ? {} : { maps })],
   }).compile();
   const app = moduleRef.createNestApplication({ logger: false });
   app.useWebSocketAdapter(new IoAdapter(app));

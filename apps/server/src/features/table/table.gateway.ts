@@ -36,6 +36,8 @@ import {
   setTokenVisibilityMessageSchema,
   setWallsMessageSchema,
   setDoorMessageSchema,
+  setFogModeMessageSchema,
+  loadMapMessageSchema,
   TABLE_EVENTS,
   tableHandshakeSchema,
   type CampaignId,
@@ -73,6 +75,8 @@ import { resolveSave } from "./table-saves.js";
 import { createNewTableState } from "./new-table.js";
 import { TABLE_SNAPSHOTS, type TableSnapshots } from "./table-snapshots.js";
 import { DICE_ROLLER, type DiceRoller } from "./dice-roller.js";
+import { TABLE_MAPS, type TableMaps } from "./table-maps.js";
+import { revealSight } from "./auto-fog.js";
 import { projectForPlayers } from "./project-for-players.js";
 import {
   addTokens,
@@ -95,6 +99,8 @@ import {
   setTokenVisibility,
   setWalls,
   setDoor,
+  setFogMode,
+  loadMap,
   type ActionResult,
 } from "./table-actions.js";
 import { applyCombatAction, setInitiative } from "./table-combat.js";
@@ -154,6 +160,7 @@ export class TableGateway
     @Inject(CHARACTER_SHEETS) private readonly sheets: CharacterSheets,
     @Inject(TABLE_SNAPSHOTS) private readonly snapshots: TableSnapshots,
     @Inject(TABLE_ACCOUNTS) private readonly accounts: TableAccounts,
+    @Inject(TABLE_MAPS) private readonly maps: TableMaps,
   ) {}
 
   afterInit(): void {
@@ -314,6 +321,35 @@ export class TableGateway
     return this.runGmAction(client, body, setDoorMessageSchema, (state, message) =>
       setDoor(state, message.edge, message.isOpen),
     );
+  }
+
+  @SubscribeMessage(TABLE_EVENTS.setFogMode)
+  setFogMode(@ConnectedSocket() client: TableSocket, @MessageBody() body: unknown): TableAck {
+    return this.runGmAction(client, body, setFogModeMessageSchema, (state, message) =>
+      setFogMode(state, message.mode),
+    );
+  }
+
+  /** Places a library map for everyone at the table: fog and areas start over. */
+  @SubscribeMessage(TABLE_EVENTS.loadMap)
+  async loadMap(
+    @ConnectedSocket() client: TableSocket,
+    @MessageBody() body: unknown,
+  ): Promise<TableAck> {
+    const checked = this.checkGm(client, body, loadMapMessageSchema);
+    if (!checked.ok) return checked.ack;
+    const { campaignId, mapId } = checked.message;
+    return this.withStorage(async () => {
+      const map = await this.maps.findMap(campaignId, mapId);
+      if (map === null) return tableError("MAP_NOT_FOUND");
+      // Read the current state after waiting for the database: it may have changed meanwhile.
+      const current = this.store.get(campaignId);
+      if (current === undefined) return tableError("NOT_JOINED");
+      const result = loadMap(current, map);
+      if (!result.ok) return tableError(result.code, result.message);
+      this.commit(current, result.state);
+      return TABLE_OK;
+    });
   }
 
   @SubscribeMessage(TABLE_EVENTS.setTokenVisibility)
@@ -526,9 +562,7 @@ export class TableGateway
       // Read the current state after waiting for the database: it may have changed meanwhile.
       const current = this.store.get(campaignId);
       if (current === undefined) return tableError("NOT_JOINED");
-      const restored: TableState = { ...parsed.data, campaignId, revision: current.revision + 1 };
-      this.store.save(restored);
-      this.broadcast(current, restored);
+      this.commit(current, { ...parsed.data, campaignId, revision: current.revision + 1 }, false);
       return TABLE_OK;
     });
   }
@@ -799,10 +833,16 @@ export class TableGateway
 
     const result = apply(state, message, userId);
     if (!result.ok) return tableError(result.code, result.message);
-    this.store.save(result.state);
-    this.broadcast(state, result.state);
-    this.writeSheets(state, result.state);
+    this.commit(state, result.state);
     return TABLE_OK;
+  }
+
+  /** Saves a change, after the automatic fog, and sends it to both rooms. */
+  private commit(previous: TableState, changed: TableState, writesSheets = true): void {
+    const next = revealSight(previous, changed);
+    this.store.save(next);
+    this.broadcast(previous, next);
+    if (writesSheets) this.writeSheets(previous, next);
   }
 
   /**

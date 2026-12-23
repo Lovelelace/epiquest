@@ -4,6 +4,7 @@ import { isInteriorWall, wallKey, wallOnSide } from "@epiquest/rules";
 import {
   TABLE_EVENTS,
   type GridPosition,
+  type MapSummary,
   type TableRollVisibility,
   type TableState,
   type TablePing,
@@ -28,6 +29,7 @@ import { GmSavePoints } from "./GmSavePoints";
 import { GmJournalPanel } from "./JournalPanels";
 import { GmCombatPanel } from "./GmCombatPanel";
 import { GmMapControls, GmTokenControls, type SendAction } from "./GmControls";
+import { GmMapPicker } from "./GmMapPicker";
 import { DiceTrayPanel, useDiceTray } from "./DiceTrayPanel";
 import { GmDiceRoller, VISIBILITY_NOTES } from "./GmDiceRoller";
 import { GmTokenTable } from "./GmTokenTable";
@@ -85,6 +87,12 @@ const CLICK_MODES: { value: ClickMode; label: string; symbol: string; descriptio
   },
 ];
 
+export interface TableMapLibrary {
+  list: () => Promise<MapSummary[]>;
+  imageUrl: (imageId: string) => string;
+  href: string;
+}
+
 /** GM view: the full table state and access to the player view in a second window. */
 export function GmTable({
   state,
@@ -94,6 +102,7 @@ export function GmTable({
   send,
   pings = [],
   players = [],
+  library,
 }: {
   state: TableState | null;
   status: ConnectionStatus;
@@ -104,6 +113,8 @@ export function GmTable({
   players?: readonly TablePlayer[];
   /** Pings of the last few seconds. */
   pings?: readonly TablePing[];
+  /** The campaign's map library: maps to place, and the URL of the map's picture. */
+  library?: TableMapLibrary;
 }) {
   const [clickMode, setClickMode] = useState<ClickMode>("fog");
   const [mapFeedback, setMapFeedback] = useState("");
@@ -315,6 +326,11 @@ export function GmTable({
           <div className="flex w-full flex-col gap-3">
             <TableMap
               map={state.map}
+              backgroundUrl={
+                library === undefined || state.map.backgroundImageId === null
+                  ? null
+                  : library.imageUrl(state.map.backgroundImageId)
+              }
               revealedCells={state.revealedCells}
               tokens={state.tokens.map((token) => ({
                 ...token,
@@ -462,6 +478,14 @@ export function GmTable({
                       doors.
                     </p>
                     <WallList walls={state.map.walls} onDoorToggle={toggleDoor} />
+                    {library === undefined ? null : (
+                      <GmMapPicker
+                        state={state}
+                        send={send}
+                        listMaps={library.list}
+                        libraryHref={library.href}
+                      />
+                    )}
                     <GmMapControls state={state} send={send} />
                     <GmSavePoints campaignId={state.campaignId} send={send} />
                   </>

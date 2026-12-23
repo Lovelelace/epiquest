@@ -1,3 +1,5 @@
+"use client";
+
 import { wallKey, type CellSide } from "@epiquest/rules";
 import type {
   GridPosition,
@@ -79,6 +81,7 @@ export function TableMap({
   pings = [],
   fitsViewport = false,
   reachable,
+  backgroundUrl = null,
   onCellActivate,
   onTokenDrop,
 }: {
@@ -102,6 +105,8 @@ export function TableMap({
    * The "My tokens" panel says the same in words (A11Y-11).
    */
   reachable?: ReadonlyMap<string, number> | undefined;
+  /** Image stretched over the whole grid; players get it already masked by the server. */
+  backgroundUrl?: string | null;
   /** Mouse shortcut (GM view). Always backed by a keyboard control (A11Y-05). */
   onCellActivate?: (cell: GridPosition, activation: CellActivation) => void;
   /**
@@ -145,8 +150,14 @@ export function TableMap({
     >
       <div aria-hidden="true" className={`relative w-full ${fitsViewport ? "" : "max-w-3xl"}`}>
         <div
-          className="grid w-full border-2 border-tavern-500 shadow-[0_8px_30px_rgb(0_0_0/0.5)]"
-          style={{ gridTemplateColumns: `repeat(${map.columns}, minmax(0, 1fr))` }}
+          className="grid w-full border-2 border-tavern-500 bg-no-repeat shadow-[0_8px_30px_rgb(0_0_0/0.5)]"
+          data-testid="map-grid"
+          style={{
+            gridTemplateColumns: `repeat(${map.columns}, minmax(0, 1fr))`,
+            ...(backgroundUrl === null
+              ? {}
+              : { backgroundImage: `url("${backgroundUrl}")`, backgroundSize: "100% 100%" }),
+          }}
         >
           {cells.map((cell) => {
             const key = cellKey(cell);
@@ -181,7 +192,7 @@ export function TableMap({
                           isShift: event.shiftKey,
                         })
                 }
-                className={`relative flex aspect-square items-center justify-center border border-map-line/60 ${fogClass(isRevealed, fog)} ${onCellActivate === undefined ? "" : "cursor-pointer"} ${dropTarget === key ? "outline-4 -outline-offset-4 outline-ember-400" : ""}`}
+                className={`relative flex aspect-square items-center justify-center border border-map-line/60 ${fogClass(isRevealed, fog, backgroundUrl !== null)} ${onCellActivate === undefined ? "" : "cursor-pointer"} ${dropTarget === key ? "outline-4 -outline-offset-4 outline-ember-400" : ""}`}
               >
                 {isReachable ? (
                   <span className="pointer-events-none absolute inset-0.5 rounded-sm border-2 border-dashed border-gold-500 bg-gold-300/35" />
@@ -305,11 +316,17 @@ function clickedSide(event: MouseEvent<HTMLDivElement>): CellSide {
   );
 }
 
-function fogClass(isRevealed: boolean, fog: "opaque" | "translucent"): string {
-  if (isRevealed) return "bg-map-revealed";
-  return fog === "opaque"
-    ? "bg-tavern-night"
-    : "bg-map-fog-gm bg-[repeating-linear-gradient(45deg,transparent,transparent_4px,rgb(0_0_0/0.18)_4px,rgb(0_0_0/0.18)_8px)]";
+/** Over a background image, revealed cells let it show and the GM's fog only darkens it. */
+function fogClass(
+  isRevealed: boolean,
+  fog: "opaque" | "translucent",
+  hasBackground: boolean,
+): string {
+  if (isRevealed) return hasBackground ? "bg-transparent" : "bg-map-revealed";
+  if (fog === "opaque") return "bg-tavern-night";
+  const hatching =
+    "bg-[repeating-linear-gradient(45deg,transparent,transparent_4px,rgb(0_0_0/0.18)_4px,rgb(0_0_0/0.18)_8px)]";
+  return `${hasBackground ? "bg-tavern-night/40" : "bg-map-fog-gm"} ${hatching}`;
 }
 
 function cellKey(position: GridPosition): string {
