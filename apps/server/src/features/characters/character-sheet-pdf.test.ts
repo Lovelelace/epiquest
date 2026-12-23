@@ -1,4 +1,3 @@
-import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { renderCharacterSheetPdf } from "./character-sheet-pdf.js";
 import { createTestApp, type TestApp } from "./test-app.js";
@@ -6,7 +5,7 @@ import { createWizard } from "./test-characters.js";
 
 describe("Sheet PDF export", () => {
   let testApp: TestApp;
-  const http = () => request(testApp.app.getHttpServer());
+  const http = () => testApp.http();
 
   beforeAll(async () => {
     testApp = await createTestApp();

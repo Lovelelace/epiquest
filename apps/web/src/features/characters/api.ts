@@ -3,6 +3,7 @@ import {
   characterHistoryEntrySchema,
   characterRollSchema,
   characterSchema,
+  characterSummarySchema,
   creationOptionsSchema,
   creationPreviewSchema,
   levelUpOptionsSchema,
@@ -15,6 +16,7 @@ import {
   type CharacterHistoryEntry,
   type CharacterRoll,
   type CharacterRollRequest,
+  type CharacterSummary,
   type CharacterDraftUpdate,
   type CreationOptions,
   type CreationPreview,
@@ -67,6 +69,11 @@ export function getCreationPreview(id: string): Promise<CreationPreview> {
 
 export function createCharacter(draftId: string): Promise<Character> {
   return apiRequest(characterSchema, `/character-drafts/${draftId}/character`, { method: "POST" });
+}
+
+/** The signed-in account's characters, the last changed first. */
+export function listMyCharacters(): Promise<CharacterSummary[]> {
+  return apiRequest(characterSummarySchema.array(), "/characters");
 }
 
 export function getCharacter(id: string): Promise<Character> {

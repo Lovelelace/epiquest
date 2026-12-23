@@ -36,15 +36,17 @@ updating.
 
 ## Putting the characters on the map
 
-Each player copies the address of their character sheet page (`/characters/…`) and sends it to
-the GM. In the "Tokens" tab, the GM pastes it under "Add a character" and chooses "Add to the
-map": the token goes next to the cell chosen with the "Place" tool, with the sheet's hit points,
-Armor Class, initiative bonus and attacks. The server reads the sheet itself.
+Each player chooses their character in the game's lobby. In the "Tokens" tab, the GM finds them
+under "Players' characters" and clicks "Add … to the map": the token goes next to the cell chosen
+with the "Place" tool, with the sheet's hit points, Armor Class, initiative bonus and attacks, and
+belongs to its player at once. The server reads the sheet itself. The demo game has its own
+characters.
 
 The token stays linked to the sheet: damage and healing it takes at the table (an attack, a
 saving throw, a change in the token's hit points) are written on the character sheet, and appear
 in its history ("Took 3 damage."). Temporary hit points are handled by the sheet: it spends them
-first.
+first. If the player takes the character out of the game, the token stays on the map but no longer
+changes the sheet.
 
 ## Condition effects
 

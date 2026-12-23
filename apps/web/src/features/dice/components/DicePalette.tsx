@@ -32,7 +32,7 @@ const MODES: { mode: RollMode; label: string }[] = [
 ];
 
 const SECONDARY =
-  "rounded-lg border border-slate-600 bg-slate-800 text-slate-50 hover:border-amber-400 disabled:cursor-not-allowed disabled:opacity-50";
+  "rounded-lg border border-tavern-600 bg-tavern-800 text-parchment-100 hover:border-gold-400 disabled:cursor-not-allowed disabled:opacity-50";
 
 export interface DicePaletteProps {
   pool: DicePool;
@@ -62,9 +62,9 @@ export function DicePalette({
   return (
     <section
       aria-labelledby={`${id}-title`}
-      className="flex flex-col gap-5 rounded-2xl border border-slate-700 bg-slate-900 p-5 text-slate-50"
+      className="flex flex-col gap-5 rounded-xl border border-tavern-600 bg-linear-to-b from-tavern-750 to-tavern-850 p-5 text-parchment-100"
     >
-      <h2 id={`${id}-title`} className="font-serif text-xl font-semibold">
+      <h2 id={`${id}-title`} className="font-display text-xl font-bold text-parchment-50">
         Your dice
       </h2>
 
@@ -81,8 +81,8 @@ export function DicePalette({
             <svg width="34" height="34" viewBox="0 0 100 100" aria-hidden="true">
               <polygon
                 points={SHAPES[die]}
-                fill="#f4ead7"
-                stroke="#8a6a3c"
+                fill="var(--color-parchment-100)"
+                stroke="var(--color-gold-700)"
                 strokeWidth="5"
                 strokeLinejoin="round"
               />
@@ -91,7 +91,7 @@ export function DicePalette({
             {pool[die] > 0 ? (
               <span
                 aria-hidden="true"
-                className="absolute right-1.5 top-1.5 flex h-[22px] min-w-[22px] items-center justify-center rounded-full bg-amber-400 px-1 text-sm font-bold text-stone-900"
+                className="absolute right-1.5 top-1.5 flex h-[22px] min-w-[22px] items-center justify-center rounded-full bg-gold-400 px-1 text-sm font-bold text-ink"
               >
                 {pool[die]}
               </span>
@@ -100,7 +100,7 @@ export function DicePalette({
         ))}
       </div>
       {full ? (
-        <p className="text-sm text-slate-300">Tray full: {MAX_TRAY_DICE} dice at most.</p>
+        <p className="text-sm text-parchment-300">Tray full: {MAX_TRAY_DICE} dice at most.</p>
       ) : null}
 
       <div className="flex flex-col gap-2">
@@ -148,8 +148,8 @@ export function DicePalette({
                 onClick={() => onModeChange(option)}
                 className={`min-h-11 flex-auto whitespace-nowrap rounded-lg border px-3 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${
                   pressed
-                    ? "border-amber-400 bg-amber-400 text-stone-900"
-                    : "border-slate-600 bg-slate-800 text-slate-50 hover:border-amber-400"
+                    ? "border-gold-400 bg-gold-400 text-ink"
+                    : "border-tavern-600 bg-tavern-800 text-parchment-100 hover:border-gold-400"
                 }`}
               >
                 {label}
@@ -157,7 +157,7 @@ export function DicePalette({
             );
           })}
         </div>
-        <p className="text-sm text-slate-300">
+        <p className="text-sm text-parchment-300">
           {advantage
             ? "Advantage rolls 2d20 and keeps the higher; disadvantage keeps the lower."
             : "Advantage and disadvantage: with exactly one d20 in the tray."}
@@ -171,7 +171,7 @@ export function DicePalette({
           onPoolChange(EMPTY_POOL);
           onModeChange("normal");
         }}
-        className={`${SECONDARY} min-h-11 self-start bg-transparent px-4`}
+        className={`${SECONDARY} min-h-11 self-start px-4 font-semibold`}
       >
         Clear the tray
       </button>

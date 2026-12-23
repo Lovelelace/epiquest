@@ -8,6 +8,8 @@ All notable changes are recorded here. The format follows
 
 ### Added
 
+- Characters belong to accounts (#94, SEC-07; migration 0014). "Characters" lists the account's own (`GET /characters`); every `/characters` route answers for the owner only, and someone else's character does not exist (404). The creation wizard stays open to visitors, and saving the character asks them to sign in, then brings them back to their draft; a draft started by an account is its own. Characters and drafts made before accounts are deleted by the migration: they belonged to nobody.
+- Players bring a character to a game: chosen in the lobby (`PUT /campaigns/:id/character`), one per player and in one game at a time. Every member of the game can read its sheet (`GET /campaigns/:id/members/:userId/character`), without the player's notes. At the table, the GM adds the characters of the game's players from a list instead of pasting a link, and the token belongs to its player at once. The table only reads and writes the sheets of the characters in its game.
 - Map library and editor (`/maps`, "Maps" in the main menu, then `/campaigns/<game>/maps`; `maps` and `map_images` tables, migration 0013, deleted with their game): the GM of a game, or the demo GM, creates up to 50 maps per game, draws walls and doors with the mouse or the keyboard form, resizes them, and saves them; a short guide and a written legend explain each tool. A 3-minute demo script is in `docs/user/draw-a-map.md`.
 - Map pictures (`POST /campaigns/:campaignId/map-images`, ADR 0007): PNG, JPEG or WebP up to 10 MB and 8192 pixels per side, recognized from their content and re-encoded as WebP (metadata dropped); up to 20 per campaign, shown under the grid. Players get a copy masked by the server outside the revealed squares (`GET /campaigns/:campaignId/table/background`), versioned in their view and at most 2048 pixels per side; cost measured with `pnpm --filter @epiquest/server measure:map-images` (`docs/measurements/map-images.md`).
 - Placing a library map on the game table (`table:load-map`): the table gets its own copy, the fog starts over, tokens outside the new map leave the table and the combat, areas of effect are removed.
@@ -94,6 +96,7 @@ All notable changes are recorded here. The format follows
 
 ### Changed
 
+- The dice tray and the `/dice` page move to the "tavern" style (ARCH-21): palette, odds, result and history use the theme's colors and the shared buttons and fields. The odds' table of values can be scrolled from the keyboard. Rolls work as before.
 - The game table moves to the "tavern" style (ARCH-21), for the GM and the players: dark wood panels, gold tabs and tools, parchment map with colors of its own in `globals.css` (cells, fog, token shapes, health bars, areas), and the shared buttons and fields everywhere (new `controlClasses` for compact fields, and a shared `Dialog`). The player's token list marks their own tokens "(yours)".
 - Table rolls (GM) made by the dice engine: the full notation (`2d20kh1 + 5`, `4d6kh3`, `2d6ro2`…), detail of each die in the roll log, precise message for an invalid expression. The `table:roll` message sends `expression` instead of `notation`.
 - GM view: the roll form is replaced by the 3D dice roller (palette, dice tray, odds), with the choice between a public roll and a secret roll.

@@ -8,7 +8,7 @@ import {
   type TableState,
 } from "@epiquest/schemas";
 import { gmState } from "../test-fixtures";
-import { characterIdFrom, GmAddCharacter } from "./GmAddCharacter";
+import { GmAddCharacter } from "./GmAddCharacter";
 import { describeOutcome, GmAttackPanel } from "./GmAttackPanel";
 
 afterEach(cleanup);
@@ -106,37 +106,43 @@ describe("describeOutcome", () => {
 });
 
 describe("GmAddCharacter", () => {
-  it("finds the character id in a sheet link", () => {
-    expect(
-      characterIdFrom("http://localhost:3001/characters/1B2C3D4E-0000-4000-8000-000000000001"),
-    ).toBe("1b2c3d4e-0000-4000-8000-000000000001");
-    expect(characterIdFrom("not a link")).toBeNull();
-  });
+  const ELARA = { id: "1b2c3d4e-0000-4000-8000-000000000001", name: "Elara" };
+  const LEA = { id: "22222222-2222-4222-8222-222222222222", name: "Léa", character: ELARA };
+  const TOM = { id: "44444444-4444-4444-8444-444444444444", name: "Tom", character: null };
+  const game = { ...gmState, campaignId: "77777777-7777-4777-8777-777777777777" };
+  const placeAt = { column: 0, row: 0 };
 
-  it("asks the server to add the character next to the chosen cell", async () => {
+  it("places a player's character next to the chosen cell", async () => {
     const send = spy({ ok: true, tokenIds: ["aaaaaaaa-0000-4000-8000-000000000001"] });
-    render(<GmAddCharacter state={gmState} send={send} placeAt={{ column: 0, row: 0 }} />);
-    fireEvent.change(screen.getByLabelText("Link to the character sheet"), {
-      target: { value: "http://localhost:3001/characters/1b2c3d4e-0000-4000-8000-000000000001" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Add to the map" }));
+    render(<GmAddCharacter state={game} send={send} placeAt={placeAt} players={[LEA, TOM]} />);
+    expect(screen.getByText("Tom: no character chosen yet")).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Add Elara to the map" }));
     expect(send).toHaveBeenCalledWith(TABLE_EVENTS.addCharacter, {
-      campaignId: gmState.campaignId,
-      characterId: "1b2c3d4e-0000-4000-8000-000000000001",
+      campaignId: game.campaignId,
+      characterId: ELARA.id,
       position: { column: 1, row: 0 },
     });
-    expect(await screen.findByText(/^Character placed at column 2, row 1/)).toBeDefined();
+    expect(await screen.findByText(/^Elara placed at column 2, row 1.*Léa's\.$/)).toBeDefined();
   });
 
-  it("explains a link without a character id", () => {
-    const send = spy({ ok: true });
-    render(<GmAddCharacter state={gmState} send={send} placeAt={{ column: 0, row: 0 }} />);
-    fireEvent.change(screen.getByLabelText("Link to the character sheet"), {
-      target: { value: "my character" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Add to the map" }));
-    expect(send).not.toHaveBeenCalled();
-    expect(screen.getByText(/^Paste the link to a character sheet/)).toBeDefined();
+  it("does not offer a character already on the map", () => {
+    const [token, ...others] = game.tokens;
+    const tokens = [{ ...token!, characterId: ELARA.id }, ...others];
+    render(
+      <GmAddCharacter
+        state={{ ...game, tokens }}
+        send={spy({ ok: true })}
+        placeAt={placeAt}
+        players={[LEA]}
+      />,
+    );
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.getByText("On the map")).toBeDefined();
+  });
+
+  it("says when nobody has joined yet", () => {
+    render(<GmAddCharacter state={game} send={spy({ ok: true })} placeAt={placeAt} players={[]} />);
+    expect(screen.getByText("No player has joined the game yet.")).toBeDefined();
   });
 });
 

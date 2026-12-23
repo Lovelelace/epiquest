@@ -1,4 +1,4 @@
-import request from "supertest";
+import type request from "supertest";
 import type { TestApp } from "./test-app.js";
 
 /** High elf acolyte wizard: the "high-elf-wizard" reference character at level 1. */
@@ -14,9 +14,15 @@ export const WIZARD_CHOICES = {
   spells: ["magic-missile", "shield"],
 };
 
+/** Requests of one account or visitor. */
+type TestRequests = Pick<ReturnType<typeof request>, "get" | "post" | "patch">;
+
 /** Creates a draft with these choices and the first option of each equipment choice. */
-export async function draftWith(testApp: TestApp, choices: object): Promise<string> {
-  const http = () => request(testApp.app.getHttpServer());
+export async function draftWith(
+  testApp: { http: () => TestRequests },
+  choices: object,
+): Promise<string> {
+  const { http } = testApp;
   const { body } = await http().post("/character-drafts");
   const id = body.id as string;
   await http().patch(`/character-drafts/${id}`).send({ choices });
@@ -31,8 +37,6 @@ export async function draftWith(testApp: TestApp, choices: object): Promise<stri
 /** Creates the reference character directly and returns its id. */
 export async function createWizard(testApp: TestApp, overrides: object = {}): Promise<string> {
   const draftId = await draftWith(testApp, { ...WIZARD_CHOICES, ...overrides });
-  const response = await request(testApp.app.getHttpServer()).post(
-    `/character-drafts/${draftId}/character`,
-  );
+  const response = await testApp.http().post(`/character-drafts/${draftId}/character`);
   return response.body.id as string;
 }

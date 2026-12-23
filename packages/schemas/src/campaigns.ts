@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { characterSummarySchema } from "./characters.js";
 
 /** Limits of a game's settings. */
 export const MAX_CAMPAIGN_NAME_LENGTH = 80;
@@ -71,11 +72,16 @@ export const transferGmRequestSchema = z.strictObject({ userId: z.uuid() });
 /** Removing and blocking a player: `POST /campaigns/:id/bans`, GM only. */
 export const banMemberRequestSchema = z.strictObject({ userId: z.uuid() });
 
+/** A player choosing their character for the game, or none: `PUT /campaigns/:id/character`. */
+export const chooseCharacterRequestSchema = z.strictObject({ characterId: z.uuid().nullable() });
+
 /** A member as the lobby shows them: their display name, never their email address. */
 export const campaignMemberSchema = z.object({
   userId: z.uuid(),
   displayName: z.string(),
   role: campaignRoleSchema,
+  /** The character a player brings to the game; `null` for none, and for the GM. */
+  character: characterSummarySchema.nullable(),
   joinedAt: z.iso.datetime({ offset: true }),
 });
 
@@ -165,6 +171,7 @@ export type CampaignRole = z.infer<typeof campaignRoleSchema>;
 export type CreateCampaignRequest = z.infer<typeof createCampaignRequestSchema>;
 export type UpdateCampaignRequest = z.infer<typeof updateCampaignRequestSchema>;
 export type TransferGmRequest = z.infer<typeof transferGmRequestSchema>;
+export type ChooseCharacterRequest = z.infer<typeof chooseCharacterRequestSchema>;
 export type CampaignMember = z.infer<typeof campaignMemberSchema>;
 export type Campaign = z.infer<typeof campaignSchema>;
 export type CampaignSummary = z.infer<typeof campaignSummarySchema>;

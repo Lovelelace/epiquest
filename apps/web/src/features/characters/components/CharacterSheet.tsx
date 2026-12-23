@@ -9,6 +9,9 @@ import type {
   RollVisibility,
 } from "@epiquest/schemas";
 import { useEffect, useState } from "react";
+import { signInThenBack } from "@/features/account";
+import { ButtonLink } from "@/shared/components";
+import { ApiError } from "@/shared/lib/http";
 import { getCharacter, getRecentRolls, rollFromSheet, sheetPdfUrl } from "../api";
 import { describeRoll, signed, VISIBILITY_LABELS } from "../roll-text";
 import { LevelUpPanel } from "./LevelUpPanel";
@@ -49,11 +52,15 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
   const [mode, setMode] = useState<D20Mode>("normal");
   const [announcement, setAnnouncement] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [needsSignIn, setNeedsSignIn] = useState(false);
 
   useEffect(() => {
     getCharacter(characterId)
       .then(setCharacter)
-      .catch(() => setError("This character could not be found."));
+      .catch((failure: unknown) => {
+        if (failure instanceof ApiError && failure.status === 401) setNeedsSignIn(true);
+        else setError("This character does not exist, or it is not yours.");
+      });
     getRecentRolls(characterId)
       .then(setRolls)
       .catch(() => setRolls([]));
@@ -76,6 +83,14 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
     }
   }
 
+  if (needsSignIn)
+    return (
+      <div className="grid justify-items-start gap-3">
+        <h1 className="text-3xl font-bold">Character sheet</h1>
+        <p>Sign in with the account this character belongs to.</p>
+        <ButtonLink href={signInThenBack(`/characters/${characterId}`)}>Sign in</ButtonLink>
+      </div>
+    );
   if (error) return <p role="alert">{error}</p>;
   if (!character) return <p>Loading character…</p>;
   const { statistics } = character;

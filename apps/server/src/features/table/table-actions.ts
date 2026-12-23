@@ -113,6 +113,26 @@ export function setTokenOwner(
   return updateToken(state, tokenId, (token) => ({ ok: true, token: { ...token, ownerId } }));
 }
 
+/**
+ * Character tokens whose character no longer is in the game (its player chose another one, or
+ * left) go back to nobody: their former player can no longer walk them nor see them hidden.
+ * `null` when nothing changes.
+ */
+export function releaseCharacterTokens(
+  state: TableState,
+  charactersInGame: ReadonlySet<string>,
+): TableState | null {
+  const isOrphan = (token: TableToken) =>
+    token.ownerId !== null &&
+    token.characterId !== null &&
+    !charactersInGame.has(token.characterId);
+  if (!state.tokens.some(isOrphan)) return null;
+  const tokens = state.tokens.map((token) =>
+    isOrphan(token) ? { ...token, ownerId: null } : token,
+  );
+  return nextRevision(state, { tokens });
+}
+
 export function setTokenSpeed(state: TableState, tokenId: string, speed: number): ActionResult {
   return updateToken(state, tokenId, (token) => ({ ok: true, token: { ...token, speed } }));
 }

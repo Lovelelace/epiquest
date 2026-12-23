@@ -2,6 +2,12 @@
 
 The creation wizard starts from the home page, with the "Create a character" link. It guides you step by step and saves each choice on the server: you can close the page and pick up later from the same address.
 
+You can try the wizard without an account. Saving the character needs one: the summary step then offers "Sign in to save", and brings you back to your choices once you are signed in.
+
+## My characters
+
+"Characters" in the main menu lists the characters of your account, the last changed first. A character belongs to the account that saved it: nobody else can change it, roll from its sheet or read its history. When you bring it to a game (see [Creating and joining a game](create-and-join-a-game.md)), the members of that game can read its sheet, but not your notes.
+
 ## Quick start: ready-made characters
 
 On a new draft, the first step offers five ready-made characters, from the simplest to play to the most demanding: sturdy soldier (human fighter), raging warrior (half-orc barbarian), silent scout (lightfoot halfling rogue), healing priest (hill dwarf cleric) and arcane scholar (high elf wizard). "Use the …" fills every step with choices that work well together and opens the summary: check the choices, change what you like with the "Change" buttons, give a name and create the character.
@@ -86,4 +92,4 @@ The "Export the sheet as PDF" link, under the character's name, downloads their 
 ## Current limitations
 
 - The half-elf (bonuses and skills of your choice) is not offered correctly yet.
-- There are no accounts yet: a draft is accessible to anyone who has its address.
+- A draft started without an account is accessible to anyone who has its address, until the character is saved. A draft started while signed in is yours alone.

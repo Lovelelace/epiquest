@@ -72,27 +72,44 @@ Contracts: `createCampaignRequestSchema`, `updateCampaignRequestSchema`,
 `transferGmRequestSchema`, `banMemberRequestSchema`, `campaignSchema` and `campaignSummarySchema`
 in `@epiquest/schemas`. Every route needs a session (`401 UNAUTHENTICATED` otherwise).
 
-| Route                                   | Purpose                                                                                         |
-| --------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `POST /campaigns`                       | Creates a game `{ name, description?, maxPlayers?, playersMoveTokens? }`; its creator is the GM |
-| `GET /campaigns`                        | The user's games, newest first: role, GM name, player count                                     |
-| `GET /campaigns/:id`                    | The game, its settings, members and invite code; blocked players for the GM only                |
-| `PATCH /campaigns/:id`                  | Changes settings (GM only, at least one)                                                        |
-| `DELETE /campaigns/:id`                 | Deletes the game and its memberships (GM only, `204`)                                           |
-| `DELETE /campaigns/:id/members/:userId` | Removes a player (GM), or leaves the game (a player with their own identifier)                  |
-| `POST /campaigns/:id/transfer-gm`       | Hands the GM role to a player `{ userId }`; the former GM becomes a player                      |
-| `POST /campaigns/:id/invite-code`       | Draws a new invite code (GM only): the old one stops working; closed invitations reopen         |
-| `DELETE /campaigns/:id/invite-code`     | Closes invitations (GM only): `inviteCode` becomes `null`                                       |
-| `POST /campaigns/:id/bans`              | Removes a player and blocks them `{ userId }` (GM only)                                         |
-| `DELETE /campaigns/:id/bans/:userId`    | Unblocks a player (GM only, `204`)                                                              |
+| Route                                          | Purpose                                                                                         |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `POST /campaigns`                              | Creates a game `{ name, description?, maxPlayers?, playersMoveTokens? }`; its creator is the GM |
+| `GET /campaigns`                               | The user's games, newest first: role, GM name, player count                                     |
+| `GET /campaigns/:id`                           | The game, its settings, members and invite code; blocked players for the GM only                |
+| `PATCH /campaigns/:id`                         | Changes settings (GM only, at least one)                                                        |
+| `DELETE /campaigns/:id`                        | Deletes the game and its memberships (GM only, `204`)                                           |
+| `DELETE /campaigns/:id/members/:userId`        | Removes a player (GM), or leaves the game (a player with their own identifier)                  |
+| `PUT /campaigns/:id/character`                 | A player's character for the game `{ characterId }`, one of theirs, or `null`                   |
+| `GET /campaigns/:id/members/:userId/character` | The sheet of a member's character, to read, for any member                                      |
+| `POST /campaigns/:id/transfer-gm`              | Hands the GM role to a player `{ userId }`; the former GM becomes a player                      |
+| `POST /campaigns/:id/invite-code`              | Draws a new invite code (GM only): the old one stops working; closed invitations reopen         |
+| `DELETE /campaigns/:id/invite-code`            | Closes invitations (GM only): `inviteCode` becomes `null`                                       |
+| `POST /campaigns/:id/bans`                     | Removes a player and blocks them `{ userId }` (GM only)                                         |
+| `DELETE /campaigns/:id/bans/:userId`           | Unblocks a player (GM only, `204`)                                                              |
 
 A game has 1 to 8 players (5 by default), the GM not counted, and always exactly one GM: a
 partial unique index refuses a second one. Members are shown by display name, never by email
 address. Errors: `CAMPAIGN_NOT_FOUND` (`404`, also for a game the user is not a member of, so as
 not to reveal which games exist), `GM_ONLY` (`403`), `MEMBER_NOT_FOUND` (`404`),
 `GM_CANNOT_LEAVE` (`409`: hand over the role or delete the game), `MAX_PLAYERS_TOO_LOW`
-(`409`, with `details.playerCount`) and `BAN_NOT_FOUND` (`404`). `playersMoveTokens` is stored
-but not applied yet: tokens do not belong to players until characters are attached to games.
+(`409`, with `details.playerCount`) and `BAN_NOT_FOUND` (`404`). `playersMoveTokens` applies
+at the table (see below).
+
+A player brings one character to the game, one of theirs, in one game at a time. Errors:
+`CHARACTER_NOT_FOUND` (`404`, also for someone else's), `GM_HAS_NO_CHARACTER` and
+`CHARACTER_IN_ANOTHER_GAME` (`409`), `NO_CHARACTER_CHOSEN` (`404`, when reading the sheet). The
+character leaves the game with its player, or when they become the GM. The sheet read through the
+game comes without the player's notes.
+
+### Characters
+
+Every `/characters` route needs a session and answers for that account's characters only:
+someone else's is `404 CHARACTER_NOT_FOUND`, as if it did not exist (SEC-07). `GET /characters`
+lists them, the last changed first. The creation wizard (`/character-drafts`) also works without a
+session: a visitor's draft opens for whoever has its address, an account's draft for that account
+only. `POST /character-drafts/:id/character` needs a session: the character belongs to it, and the
+draft is deleted. The games feature depends on this one, never the other way round.
 
 ### Invitations
 
@@ -274,6 +291,10 @@ on the walls in the fog (ADR 0004); then the shortest
 walk (`movementCost` in `@epiquest/rules`: 5 ft a cell, diagonals included, no wall, closed door or
 cut corner crossed) must fit in the movement left (`NOT_ENOUGH_MOVEMENT`, or `BLOCKED_BY_WALL` when
 no walk gets there). The GM's own moves (`table:move-token`) stay free.
+
+`table:add-character` only places a character that a player brought to the game
+(`CHARACTER_NOT_FOUND` otherwise), and its token is that player's. Damage and healing are written on
+the sheet only while the character is in the game.
 
 Each player gets their own projection (`projectForPlayers(state, viewerId)`): the tokens the GM gave
 them are always shown to them, hidden or in the fog, with exact hit points and

@@ -463,7 +463,12 @@ export function GmTable({
                     </button>
                     <GmTokenTable tokens={state.tokens} players={players} />
                     <GmTokenControls state={state} send={send} players={players} />
-                    <GmAddCharacter state={state} send={send} placeAt={placeAtOrCenter} />
+                    <GmAddCharacter
+                      state={state}
+                      send={send}
+                      placeAt={placeAtOrCenter}
+                      players={players}
+                    />
                   </>
                 ),
               },
