@@ -83,6 +83,6 @@ export class DraftsController {
 
   /** The signed-in account, or `null` for a visitor. */
   private async userId(request: Request): Promise<string | null> {
-    return (await this.auth.optionalAccountForCookies(request.headers.cookie))?.id ?? null;
+    return (await this.auth.optionalAccountForHeaders(request.headers))?.id ?? null;
   }
 }

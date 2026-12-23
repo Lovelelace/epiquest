@@ -9,7 +9,7 @@
 ## Authentication and sessions
 
 - **SEC-04** — Passwords are hashed with a dedicated algorithm (argon2id or bcrypt). Never stored in plain text or reversibly.
-- **SEC-05** — Sessions use `HttpOnly`, `Secure` and `SameSite` cookies, or short-lived tokens. No token in `localStorage`.
+- **SEC-05** — Sessions use `HttpOnly`, `Secure` and `SameSite` cookies, or short-lived tokens. No token in `localStorage`. The mobile app keeps its session token in the phone's secure storage (`expo-secure-store`), never in plain files (ADR 0005).
 - **SEC-06** — Authentication routes are rate limited.
 
 ## Permissions

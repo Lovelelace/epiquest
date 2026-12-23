@@ -1,5 +1,6 @@
 export {
   accountSchema,
+  appSessionSchema,
   emailSchema,
   loginRequestSchema,
   MAX_DISPLAY_NAME_LENGTH,
@@ -9,7 +10,8 @@ export {
   passwordSchema,
   registerRequestSchema,
 } from "./auth.js";
-export type { Account, LoginRequest, RegisterRequest } from "./auth.js";
+export { accountFieldErrors, type FieldErrors } from "./auth-messages.js";
+export type { Account, AppSession, LoginRequest, RegisterRequest } from "./auth.js";
 export {
   banMemberRequestSchema,
   campaignBanSchema,
@@ -186,3 +188,31 @@ export type {
 } from "./characters.js";
 export * from "./maps.js";
 export * from "./table.js";
+export {
+  TOKEN_KIND_LABELS,
+  HEALTH_STATUS_LABELS,
+  describePosition,
+  describeHealth,
+  tokenInitials,
+  CELL_SIDE_LABELS,
+  describeWall,
+  wallKind,
+  conditionLabel,
+  describeConditions,
+  vitalityOf,
+} from "./table-text/labels.js";
+export {
+  AREA_SHAPE_LABELS,
+  describeArea,
+  cellsOf,
+  tokensInArea,
+  type MapArea,
+} from "./table-text/areas.js";
+export { orderedCombatants, describeCombat, type OrderedCombatant } from "./table-text/combat.js";
+export { describeChanges } from "./table-text/announcements.js";
+export {
+  describeDistance,
+  reachableFrom,
+  walkPermission,
+  type WalkPermission,
+} from "./table-movement.js";

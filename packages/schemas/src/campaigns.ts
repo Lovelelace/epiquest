@@ -142,8 +142,8 @@ export const invitationPreviewSchema = z.object({
 });
 
 /**
- * Lobby real time, on the Socket.IO namespace `/lobby`. The session cookie identifies the
- * connection. The client watches one game; the server then sends `changed` after every change
+ * Lobby real time, on the Socket.IO namespace `/lobby`. The session identifies the
+ * connection (a cookie, or the mobile app's token in `auth.token`). The client watches one game; the server then sends `changed` after every change
  * to its settings, members or invitations, and the client reads the game again over HTTP.
  */
 export const LOBBY_NAMESPACE = "/lobby";

@@ -7,6 +7,12 @@ import { rejectIfLimited } from "../../shared/rate-limit/too-many-attempts.js";
 import { emailTaken, invalidCredentials, unauthenticated } from "./auth-errors.js";
 import { AUTH_LIMITERS, type AuthLimiters } from "./auth-limits.js";
 import { PASSWORD_HASHER, type PasswordHasher } from "./password-hasher.js";
+import {
+  type SessionHandshake,
+  sessionTokenFrom,
+  sessionTokenFromHandshake,
+  type SessionHeaders,
+} from "./request-token.js";
 import { readCookie, SESSION_COOKIE } from "./session-cookie.js";
 import { hashSessionToken, newSessionToken, SESSION_DURATION_MS } from "./session-token.js";
 
@@ -96,16 +102,29 @@ export class AuthService {
   }
 
   /**
-   * Account of the session whose cookie is in a `Cookie` header (HTTP request or Socket.IO
-   * handshake). For the other features: they never read the cookie themselves (ARCH-14).
+   * Account of a request, from the web app (cookie) or the mobile app (bearer token). For the
+   * other features: they never read the session themselves (ARCH-14).
    */
-  accountForCookies(cookieHeader: string | undefined): Promise<Account> {
-    return this.accountFor(readCookie(cookieHeader, SESSION_COOKIE));
+  accountForHeaders(headers: SessionHeaders): Promise<Account> {
+    return this.accountFor(sessionTokenFrom(headers));
   }
 
   /**
-   * Same as `accountForCookies`, but `null` instead of `401` without a valid session: for routes
+   * Same as `accountForHeaders`, but `null` instead of `401` without a valid session: for routes
    * that a visitor may also open (an invitation preview).
+   */
+  optionalAccountForHeaders(headers: SessionHeaders): Promise<Account | null> {
+    return this.findAccount(sessionTokenFrom(headers));
+  }
+
+  /** Account of a Socket.IO connection, from either app, or `null`. */
+  optionalAccountForHandshake(handshake: SessionHandshake): Promise<Account | null> {
+    return this.findAccount(sessionTokenFromHandshake(handshake));
+  }
+
+  /**
+   * Account of the session whose cookie is in a `Cookie` header, or `null`. Web only, for what the
+   * mobile app does not use yet (the map library and the table's picture).
    */
   optionalAccountForCookies(cookieHeader: string | undefined): Promise<Account | null> {
     return this.findAccount(readCookie(cookieHeader, SESSION_COOKIE));

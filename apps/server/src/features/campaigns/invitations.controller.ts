@@ -29,7 +29,7 @@ export class InvitationsController {
   /** The game behind the code, and where the visitor stands (`open`, `full`, `member`, `banned`). */
   @Get(":code")
   async preview(@Req() request: Request, @Param("code") code: string): Promise<InvitationPreview> {
-    const account = await this.auth.optionalAccountForCookies(request.headers.cookie);
+    const account = await this.auth.optionalAccountForHeaders(request.headers);
     const preview = await this.invitations.preview(code, {
       ip: clientIp(request),
       userId: account?.id ?? null,
@@ -41,7 +41,7 @@ export class InvitationsController {
   @Post(":code/join")
   @HttpCode(HttpStatus.OK)
   async join(@Req() request: Request, @Param("code") code: string): Promise<Campaign> {
-    const account = await this.auth.accountForCookies(request.headers.cookie);
+    const account = await this.auth.accountForHeaders(request.headers);
     return this.invitations.join(code, { ip: clientIp(request), userId: account.id });
   }
 }

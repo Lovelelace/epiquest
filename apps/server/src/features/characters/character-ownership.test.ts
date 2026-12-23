@@ -65,6 +65,37 @@ describe("character ownership (SEC-07)", () => {
     });
   });
 
+  it("lets the mobile app in with its token, as the same account", async () => {
+    const { body: opened } = await testApp
+      .visitor()
+      .post("/auth/app/register")
+      .send({ email: "nora@example.com", password: "correct horse battery", displayName: "Nora" })
+      .expect(201);
+    const authorization = `Bearer ${(opened as { token: string }).token}`;
+    const draftId = await draftWith({ http: testApp.visitor }, WIZARD_CHOICES);
+    const created = await testApp
+      .visitor()
+      .post(`/character-drafts/${draftId}/character`)
+      .set("Authorization", authorization)
+      .expect(201);
+    const { id } = created.body as { id: string };
+    const list = await testApp.visitor().get("/characters").set("Authorization", authorization);
+    expect(list.body).toEqual([expect.objectContaining({ id })]);
+    await testApp
+      .visitor()
+      .post(`/characters/${id}/actions`)
+      .set("Authorization", authorization)
+      .send({ type: "damage", amount: 1 })
+      .expect(200);
+    // Someone else's draft, now that it has an owner.
+    const draft = await testApp
+      .visitor()
+      .post("/character-drafts")
+      .set("Authorization", authorization);
+    const { id: ownDraft } = draft.body as { id: string };
+    await testApp.visitor().get(`/character-drafts/${ownDraft}`).expect(404);
+  });
+
   it("lets a visitor prepare a draft, and save it once signed in", async () => {
     const draftId = await draftWith({ http: testApp.visitor }, WIZARD_CHOICES);
     const preview = await testApp.visitor().get(`/character-drafts/${draftId}/preview`);

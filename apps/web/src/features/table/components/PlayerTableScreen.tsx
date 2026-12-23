@@ -1,9 +1,8 @@
 "use client";
 
-import type { PlayerTableView } from "@epiquest/schemas";
+import { describeChanges, type PlayerTableView } from "@epiquest/schemas";
 import { useEffect, useRef, useState } from "react";
 import { tableBackgroundUrl } from "@/shared/lib/maps";
-import { describeChanges } from "../announcements";
 import { useLoadedImage } from "../use-loaded-image";
 import { useTableConnection } from "../use-table-connection";
 import { PlayerTable } from "./PlayerTable";

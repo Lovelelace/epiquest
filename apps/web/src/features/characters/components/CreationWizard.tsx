@@ -9,12 +9,21 @@ import type {
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { getCreationOptions, getDraft, rollAbilities, updateDraft } from "../api";
-import { applyBuild, applyPreset, type CharacterPreset } from "../presets";
-import { clearedChoices } from "./DependentChoicesNotice";
+import {
+  applyBuild,
+  applyPreset,
+  type CharacterPreset,
+  clearedChoices,
+  CREATION_STEPS,
+  firstIncompleteStep,
+} from "@epiquest/character-guide";
 import { QuickStart } from "./QuickStart";
 import { StepGuide } from "./StepGuide";
 import { StepList } from "./StepList";
-import { firstIncompleteStep, WIZARD_STEPS, type StepContext } from "./wizard-steps";
+import { STEP_FORMS, type StepContext } from "./wizard-steps";
+
+/** The API calls the shared builds need. */
+const draftApi = { getCreationOptions, updateDraft };
 
 interface CreationWizardProps {
   draftId: string;
@@ -79,9 +88,9 @@ export function CreationWizard({ draftId }: CreationWizardProps) {
 
   const stepIndex = Math.max(
     0,
-    WIZARD_STEPS.findIndex((step) => step.id === draft?.step),
+    CREATION_STEPS.findIndex((step) => step.id === draft?.step),
   );
-  const step = WIZARD_STEPS[stepIndex];
+  const step = CREATION_STEPS[stepIndex];
 
   useEffect(() => {
     // Focus moves to the step heading after navigating, not on first render.
@@ -108,7 +117,7 @@ export function CreationWizard({ draftId }: CreationWizardProps) {
 
   async function choosePreset(preset: CharacterPreset) {
     await fill(
-      () => applyPreset(draftId, preset),
+      () => applyPreset(draftApi, draftId, preset),
       `${preset.title} ready: check the choices below, change what you like and give a name.`,
     );
   }
@@ -118,7 +127,7 @@ export function CreationWizard({ draftId }: CreationWizardProps) {
     if (!current?.class) return;
     await fill(
       () =>
-        applyBuild(draftId, {
+        applyBuild(draftApi, draftId, {
           species,
           class: current.class ?? "",
           background: current.background ?? "acolyte",
@@ -143,10 +152,10 @@ export function CreationWizard({ draftId }: CreationWizardProps) {
   }
 
   function goTo(target: WizardStep) {
-    const index = WIZARD_STEPS.findIndex((item) => item.id === target);
-    const label = WIZARD_STEPS[index]?.label ?? target;
+    const index = CREATION_STEPS.findIndex((item) => item.id === target);
+    const label = CREATION_STEPS[index]?.label ?? target;
     hasNavigated.current = true;
-    void save({ step: target }, `Step ${index + 1} of ${WIZARD_STEPS.length}: ${label}.`);
+    void save({ step: target }, `Step ${index + 1} of ${CREATION_STEPS.length}: ${label}.`);
   }
 
   if (error && !draft) return <p role="alert">{error}</p>;
@@ -168,26 +177,28 @@ export function CreationWizard({ draftId }: CreationWizardProps) {
     options,
     revision,
   };
-  const previous = WIZARD_STEPS[stepIndex - 1];
-  const next = WIZARD_STEPS[stepIndex + 1];
+  const previous = CREATION_STEPS[stepIndex - 1];
+  const next = CREATION_STEPS[stepIndex + 1];
   const missing = step.missing(draft, options);
   const firstIncomplete = firstIncompleteStep(draft, options);
   // An earlier step can become incomplete again, for example after a class change.
   const earlierIncomplete =
-    firstIncomplete !== null && firstIncomplete < stepIndex ? WIZARD_STEPS[firstIncomplete] : null;
+    firstIncomplete !== null && firstIncomplete < stepIndex
+      ? CREATION_STEPS[firstIncomplete]
+      : null;
   const canContinue = missing === null && earlierIncomplete === null;
-  const position = `${stepIndex + 1} of ${WIZARD_STEPS.length}`;
+  const position = `${stepIndex + 1} of ${CREATION_STEPS.length}`;
 
   return (
     <div className="grid gap-6">
       <StepList
-        steps={WIZARD_STEPS.map((item) => ({
+        steps={CREATION_STEPS.map((item) => ({
           id: item.id,
           label: item.label,
           isComplete: item.missing(draft, options) === null,
         }))}
         currentIndex={stepIndex}
-        reachableUntil={firstIncomplete ?? WIZARD_STEPS.length - 1}
+        reachableUntil={firstIncomplete ?? CREATION_STEPS.length - 1}
         onSelect={goTo}
       />
 
@@ -223,7 +234,7 @@ export function CreationWizard({ draftId }: CreationWizardProps) {
           apply={(updates, message) => void saveAll(updates, message)}
           applyBuild={(species) => void chooseStrongestBuild(species)}
         />
-        {step.render(context)}
+        {STEP_FORMS[step.id](context)}
       </section>
 
       <div className="flex flex-wrap gap-3">

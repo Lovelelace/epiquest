@@ -54,6 +54,20 @@ describe("Character life", () => {
     );
   });
 
+  it("uses a spell slot, and only gives back a used one", async () => {
+    const api = mockApi();
+    render(<LifePanel character={TEST_CHARACTER} onChange={vi.fn()} />);
+    expect(screen.getByText("Level 1: 2 of 2 left")).toBeDefined();
+    expect(screen.getByRole("button", { name: "Get a slot back: Level 1" })).toHaveProperty(
+      "disabled",
+      true,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Use a slot: Level 1" }));
+    await waitFor(() =>
+      expect(api.actions).toEqual([{ type: "spell-slot", slot: 1, change: "spend" }]),
+    );
+  });
+
   it("has no automatically detectable accessibility violations", async () => {
     mockApi();
     const { container } = render(<LifePanel character={TEST_CHARACTER} onChange={vi.fn()} />);

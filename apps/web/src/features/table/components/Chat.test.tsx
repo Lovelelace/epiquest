@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import axe from "axe-core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TABLE_EVENTS, type TableAck } from "@epiquest/schemas";
-import { describeChanges } from "../announcements";
+import { describeChanges } from "@epiquest/schemas";
 import { gmState, playerView } from "../test-fixtures";
 import { ChatComposer } from "./ChatComposer";
 import { ChatLog } from "./ChatLog";

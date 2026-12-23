@@ -50,7 +50,7 @@ export class CharactersController {
     @Req() request: Request,
     @Param("id", ParseUUIDPipe) id: string,
   ): Promise<CreationPreview> {
-    const account = await this.auth.optionalAccountForCookies(request.headers.cookie);
+    const account = await this.auth.optionalAccountForHeaders(request.headers);
     return this.characters.preview(id, account?.id ?? null);
   }
 
@@ -177,6 +177,6 @@ export class CharactersController {
   }
 
   private async userId(request: Request): Promise<string> {
-    return (await this.auth.accountForCookies(request.headers.cookie)).id;
+    return (await this.auth.accountForHeaders(request.headers)).id;
   }
 }

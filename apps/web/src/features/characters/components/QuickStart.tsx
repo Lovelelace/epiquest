@@ -1,7 +1,11 @@
 "use client";
 
-import { classGuide, DIFFICULTY_NAMES } from "../class-guides";
-import { CHARACTER_PRESETS, type CharacterPreset } from "../presets";
+import {
+  CHARACTER_PRESETS,
+  type CharacterPreset,
+  classGuide,
+  DIFFICULTY_NAMES,
+} from "@epiquest/character-guide";
 
 interface QuickStartProps {
   onChoose: (preset: CharacterPreset) => void;

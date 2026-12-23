@@ -1,5 +1,6 @@
 "use client";
 
+import { describeCharacter } from "@epiquest/character-guide";
 import type { CharacterSummary } from "@epiquest/schemas";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
@@ -15,7 +16,6 @@ import {
   TavernPage,
 } from "@/shared/components";
 import { listMyCharacters } from "../api";
-import { describeCharacter } from "../describe-character";
 
 type Characters =
   | { status: "loading" }

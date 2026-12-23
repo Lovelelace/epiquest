@@ -3,6 +3,7 @@ import {
   addItem,
   applyDamage,
   changeMoney,
+  changeSpellSlot,
   type DerivedStatistics,
   deriveStatistics,
   equipItem,
@@ -109,6 +110,14 @@ export function applyAction(
       return {
         state: withHitPoints({ ...state, ...rest }, hitPoints),
         summary: "Long rest: HP, hit dice and spells recovered.",
+      };
+    }
+    case "spell-slot": {
+      const slots = context.statistics.spellcasting?.slots ?? { slots: [], pact: null };
+      const name = action.slot === "pact" ? "Pact Magic slot" : `level ${action.slot} spell slot`;
+      return {
+        state: changeSpellSlot(state, slots, action.slot, action.change),
+        summary: `${action.change === "spend" ? "Used" : "Got back"} a ${name}.`,
       };
     }
     case "add-item": {

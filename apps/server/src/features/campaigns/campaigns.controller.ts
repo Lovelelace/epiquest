@@ -170,7 +170,7 @@ export class CampaignsController {
   }
 
   private async userId(request: Request): Promise<string> {
-    return (await this.auth.accountForCookies(request.headers.cookie)).id;
+    return (await this.auth.accountForHeaders(request.headers)).id;
   }
 }
 

@@ -53,12 +53,13 @@ Responds `{ "status": "ok" }`.
 Detailed choices in ADR 0005. Contracts: `registerRequestSchema`, `loginRequestSchema` and
 `accountSchema` in `@epiquest/schemas`.
 
-| Route                 | Purpose                                                                     |
-| --------------------- | --------------------------------------------------------------------------- |
-| `POST /auth/register` | Creates an account `{ email, displayName, password }` and opens its session |
-| `POST /auth/login`    | Opens a session `{ email, password }`                                       |
-| `POST /auth/logout`   | Closes the session and clears the cookie (`204`, even without a session)    |
-| `GET /auth/me`        | Account of the open session `{ id, email, displayName }`, or `401`          |
+| Route                                             | Purpose                                                                                                                     |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `POST /auth/register`                             | Creates an account `{ email, displayName, password }` and opens its session                                                 |
+| `POST /auth/login`                                | Opens a session `{ email, password }`                                                                                       |
+| `POST /auth/app/register`, `POST /auth/app/login` | Same for the mobile app: returns `{ token, account }`, without a cookie. The app then sends `Authorization: Bearer <token>` |
+| `POST /auth/logout`                               | Closes the session and clears the cookie (`204`, even without a session)                                                    |
+| `GET /auth/me`                                    | Account of the open session `{ id, email, displayName }`, or `401`                                                          |
 
 The session lives in the `epiquest_session` cookie (`HttpOnly`, `Secure`, `SameSite=Lax`,
 30 days): the web app calls the API with `credentials: "include"`. Errors: `INVALID_CREDENTIALS`

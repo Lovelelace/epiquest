@@ -2,7 +2,7 @@
 
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { listOptions, type OriginEntity, type SrdOption, type SrdOptionDetail } from "../api";
-import { subspecies } from "../srd-details";
+import { subspecies } from "@epiquest/character-guide";
 import { OptionDetail } from "./OptionDetail";
 import { OptionList } from "./OptionList";
 

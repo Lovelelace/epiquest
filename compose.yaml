@@ -62,6 +62,7 @@ services:
       - /app/apps/mobile/node_modules
       - /app/apps/server/node_modules
       - /app/apps/web/node_modules
+      - /app/packages/character-guide/node_modules
       - /app/packages/rules/node_modules
       - /app/packages/schemas/node_modules
     depends_on:

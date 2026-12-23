@@ -1,5 +1,7 @@
 # Creating and joining a game
 
+This page describes the website; the last section is about the mobile app.
+
 Everything starts from **Games** in the main menu. You need an account: without one, the page
 offers to sign in or create one, and the demo game stays open to everyone.
 
@@ -52,3 +54,17 @@ The lobby updates by itself when someone joins or leaves, or when the GM changes
 - **Everyone** can open the sheet of a player's character from the list of players, to read it. The
   player's own notes are not shown.
 - **Player**: "Leave the game". You can come back later with the code, unless the GM blocked you.
+
+## In the mobile app
+
+The **Games** tab does the same, with the same account:
+
+- "Join with a code or a link" takes the code, the link, or the whole message you received;
+  "See the invitation" shows the game, then "Join the game";
+- "Create a game" and the lobby work as above. "Share the invitation" sends it with the phone's
+  apps; as GM, "Manage" under a player's name shows what you can do;
+- "Your character" chooses who you play, among the characters of your account; "See the sheet"
+  under a player's name opens the character they bring;
+- "Join the table" opens the live map (see
+  [Using the game table](use-the-game-table.md#in-the-mobile-app)). The GM runs the game from the
+  website: their phone opens the player view.

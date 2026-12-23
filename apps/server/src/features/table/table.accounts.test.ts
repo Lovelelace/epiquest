@@ -97,6 +97,27 @@ describe("Table of a real game", () => {
     expect((await join(lea, "gm")).ack).toMatchObject({ ok: false, error: { code: "FORBIDDEN" } });
   });
 
+  it("lets the mobile app in with its token, as the same player", async () => {
+    const { body } = await test
+      .http()
+      .post("/auth/app/register")
+      .send({ email: "nora@example.com", password: "correct horse battery", displayName: "Nora" })
+      .expect(201);
+    const { token } = body as { token: string };
+    await test
+      .http()
+      .post(`/invitations/${game.inviteCode}/join`)
+      .set("Authorization", `Bearer ${token}`);
+    const socket = await connect(undefined, { token });
+    const first = nextMessage<PlayerTableView>(socket, TABLE_EVENTS.playerView);
+    const players = { campaignId: game.id, audience: "players" };
+    expect(await emitWithAck(socket, TABLE_EVENTS.join, players)).toEqual({ ok: true });
+    expect(await first).toMatchObject({ campaignId: game.id });
+    expect(
+      await emitWithAck(socket, TABLE_EVENTS.join, { ...players, audience: "gm" }),
+    ).toMatchObject({ ok: false, error: { code: "FORBIDDEN" } });
+  });
+
   it("refuses a non-member, a visitor without a session and a demo name", async () => {
     const tomSocket = await connect(tom);
     expect(
