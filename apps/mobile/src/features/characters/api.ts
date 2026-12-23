@@ -1,5 +1,14 @@
 import {
   type Character,
+  type CharacterAction,
+  characterHistoryEntrySchema,
+  type CharacterHistoryEntry,
+  type CharacterRoll,
+  characterRollSchema,
+  type CharacterRollRequest,
+  levelUpOptionsSchema,
+  type LevelUpOptions,
+  type LevelUpRequest,
   characterDraftSchema,
   type CharacterDraft,
   type CharacterDraftUpdate,
@@ -89,4 +98,51 @@ export function getCreationPreview(draftId: string): Promise<CreationPreview> {
 /** Creates the character from the draft; refused (422) if a rule is not met. */
 export function createCharacter(draftId: string): Promise<Character> {
   return apiRequest(characterSchema, `/character-drafts/${draftId}/character`, { method: "POST" });
+}
+
+export function rollFromSheet(
+  characterId: string,
+  request: CharacterRollRequest,
+): Promise<CharacterRoll> {
+  return apiRequest(characterRollSchema, `/characters/${characterId}/rolls`, {
+    method: "POST",
+    body: request,
+  });
+}
+
+export function getRecentRolls(characterId: string): Promise<CharacterRoll[]> {
+  return apiRequest(characterRollSchema.array(), `/characters/${characterId}/rolls`);
+}
+
+export function actOnCharacter(characterId: string, action: CharacterAction): Promise<Character> {
+  return apiRequest(characterSchema, `/characters/${characterId}/actions`, {
+    method: "POST",
+    body: action,
+  });
+}
+
+export function getHistory(characterId: string): Promise<CharacterHistoryEntry[]> {
+  return apiRequest(characterHistoryEntrySchema.array(), `/characters/${characterId}/history`);
+}
+
+/** Searches SRD equipment by (English) name. */
+export async function searchItems(query: string): Promise<SrdOption[]> {
+  const params = new URLSearchParams({ q: query, kind: "equipment", pageSize: "10" });
+  const page = await apiRequest(
+    srdPageSchema(srdSummarySchemas.items),
+    `/srd/items?${params.toString()}`,
+  );
+  return page.items;
+}
+
+export function getLevelUpOptions(characterId: string): Promise<LevelUpOptions> {
+  return apiRequest(levelUpOptionsSchema, `/characters/${characterId}/level-up`);
+}
+
+/** Advances to the next level: the server validates the choices and rolls the hit die if needed. */
+export function levelUp(characterId: string, request: LevelUpRequest): Promise<Character> {
+  return apiRequest(characterSchema, `/characters/${characterId}/level-up`, {
+    method: "POST",
+    body: request,
+  });
 }

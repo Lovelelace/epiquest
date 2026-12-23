@@ -293,6 +293,12 @@ export const characterActionSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("temporary-hit-points"), amount: z.number().int().min(0).max(1000) }),
   z.object({ type: z.literal("short-rest"), hitDice: z.number().int().min(0).max(20) }),
   z.object({ type: z.literal("long-rest") }),
+  z.object({
+    type: z.literal("spell-slot"),
+    /** Spell level of the slot, or a slot of Pact Magic. */
+    slot: z.union([z.number().int().min(1).max(9), z.literal("pact")]),
+    change: z.enum(["spend", "recover"]),
+  }),
   z.object({ type: z.literal("add-item"), slug, quantity: z.number().int().min(1).max(1000) }),
   z.object({ type: z.literal("remove-item"), slug, quantity: z.number().int().min(1).max(1000) }),
   z.object({ type: z.literal("equip-item"), slug, isEquipped: z.boolean() }),

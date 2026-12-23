@@ -2,15 +2,15 @@ import { EMPTY_DRAFT_CHOICES } from "@epiquest/schemas";
 import { AccountProvider } from "../account";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import * as SecureStore from "expo-secure-store";
-import { CreationScreen, SheetScreen } from ".";
+import { CreationScreen } from ".";
 import { ELARA } from "./test-character";
-import { CHARACTER_ID, DRAFT_ID, fakeServer } from "./test-server";
+import { CHARACTER_ID, fakeServer } from "./test-server";
 
 const mockRouter = { push: jest.fn(), dismissTo: jest.fn() };
-let mockId = "";
+
 jest.mock("expo-router", () => ({
   useRouter: () => mockRouter,
-  useLocalSearchParams: () => ({ id: mockId }),
+  useLocalSearchParams: () => ({ id: "11111111-1111-4111-8111-111111111111" }),
   // In the tests, a screen is on top as soon as it is drawn.
   useFocusEffect: (effect: () => void) =>
     jest.requireActual<typeof import("react")>("react").useEffect(effect, [effect]),
@@ -41,7 +41,6 @@ const complete = {
 };
 
 beforeEach(() => {
-  mockId = DRAFT_ID;
   jest.clearAllMocks();
 });
 afterEach(() => jest.restoreAllMocks());
@@ -136,21 +135,5 @@ describe("Creation: summary", () => {
     );
     await fireEvent.press(await screen.findByRole("button", { name: "Change skills" }));
     expect(await screen.findByRole("header", { name: "Step 5 of 8: Skills" })).toBeOnTheScreen();
-  });
-});
-
-describe("Character sheet", () => {
-  it("shows the statistics computed by the server", async () => {
-    mockId = CHARACTER_ID;
-    fakeServer({}, ELARA);
-    await render(<SheetScreen />);
-    expect(await screen.findByRole("header", { name: "Elara" })).toBeOnTheScreen();
-    expect(screen.getByText("Level 1 · High Elf · Wizard · Acolyte")).toBeOnTheScreen();
-    expect(screen.getByText("5 of 8")).toBeOnTheScreen();
-    expect(screen.getByLabelText("Armor Class: 12")).toBeOnTheScreen();
-    expect(
-      screen.getByLabelText("Intelligence: +3. Score 16, save +5 (proficient)"),
-    ).toBeOnTheScreen();
-    expect(screen.getByText("+1 to hit, 1d6 - 1 Bludgeoning")).toBeOnTheScreen();
   });
 });

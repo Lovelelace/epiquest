@@ -85,6 +85,7 @@ export {
   addItem,
   applyDamage,
   changeMoney,
+  changeSpellSlot,
   COIN_VALUES_IN_COPPER,
   COINS,
   equipItem,
@@ -104,6 +105,7 @@ export type {
   RestState,
   ShortRestInput,
   ShortRestResult,
+  SpellSlotKind,
 } from "./life.js";
 export { extendUsedSlots, hitPointGain, levelUpGains } from "./level-up.js";
 export type { HitPointMethod, LevelUpGains } from "./level-up.js";

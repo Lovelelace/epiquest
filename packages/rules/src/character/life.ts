@@ -1,9 +1,15 @@
 import type { RollDie } from "../dice/random.js";
+import type { SpellSlots } from "./spell-slots.js";
 
 /** Rule error on the character state, with a stable code (CODE-16). */
 export class LifeRuleError extends Error {
   constructor(
-    readonly code: "NO_HIT_DICE_LEFT" | "INSUFFICIENT_FUNDS" | "ITEM_NOT_IN_INVENTORY",
+    readonly code:
+      | "NO_HIT_DICE_LEFT"
+      | "NO_SPELL_SLOT_LEFT"
+      | "NO_SPELL_SLOT_USED"
+      | "INSUFFICIENT_FUNDS"
+      | "ITEM_NOT_IN_INVENTORY",
     message: string,
   ) {
     super(message);
@@ -95,6 +101,37 @@ export function longRest(state: RestState, maximum: number, level: number): Rest
     hitDiceRemaining: Math.min(level, state.hitDiceRemaining + recovered),
     spellSlotsUsed: state.spellSlotsUsed.map(() => 0),
     pactSlotsUsed: 0,
+  };
+}
+
+/** A slot by its spell level, or a slot of Pact Magic. */
+export type SpellSlotKind = number | "pact";
+
+/**
+ * Spends a slot (a spell is cast), or gives one back (Arcane Recovery, or a slip). Refuses to
+ * spend more slots than the character has, and to give back one that was not spent.
+ */
+export function changeSpellSlot<T extends Pick<RestState, "spellSlotsUsed" | "pactSlotsUsed">>(
+  state: T,
+  available: SpellSlots,
+  slot: SpellSlotKind,
+  change: "spend" | "recover",
+): T {
+  const total = slot === "pact" ? (available.pact?.count ?? 0) : (available.slots[slot - 1] ?? 0);
+  const used = slot === "pact" ? state.pactSlotsUsed : (state.spellSlotsUsed[slot - 1] ?? 0);
+  if (change === "spend" && used >= total) {
+    throw new LifeRuleError("NO_SPELL_SLOT_LEFT", "No spell slot of this level is left.");
+  }
+  if (change === "recover" && used === 0) {
+    throw new LifeRuleError("NO_SPELL_SLOT_USED", "No spell slot of this level was used.");
+  }
+  const next = used + (change === "spend" ? 1 : -1);
+  if (slot === "pact") return { ...state, pactSlotsUsed: next };
+  return {
+    ...state,
+    spellSlotsUsed: available.slots.map((_, index) =>
+      index === slot - 1 ? next : (state.spellSlotsUsed[index] ?? 0),
+    ),
   };
 }
 
