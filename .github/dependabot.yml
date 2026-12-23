@@ -15,6 +15,23 @@ updates:
     commit-message:
       prefix: chore
       include: scope
+    ignore:
+      # Expo chooses react-native and its packages: upgrade them with `npx expo install --fix`.
+      - dependency-name: react-native
+      - dependency-name: "@react-native/*"
+      # A new Expo SDK is an upgrade done by hand (`npx expo upgrade`), all its packages at once.
+      - dependency-name: expo
+        update-types: [version-update:semver-major]
+      - dependency-name: "expo-*"
+        update-types: [version-update:semver-major]
+      - dependency-name: jest-expo
+        update-types: [version-update:semver-major]
+      # The project runs on Node 22 (.nvmrc): its types follow that version.
+      - dependency-name: "@types/node"
+        update-types: [version-update:semver-major]
+      # typescript-eslint does not support TypeScript 7 yet.
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
     groups:
       npm-minor-patch:
         update-types: [minor, patch]
