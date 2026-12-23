@@ -11,7 +11,7 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { useAccount } from "@/features/account";
+import { signInThenBack, useAccount } from "@/features/account";
 import {
   Alert,
   Button,
@@ -28,7 +28,7 @@ import {
 } from "@/shared/components";
 import { ApiError } from "@/shared/lib/http";
 import { createGame } from "../api";
-import { gamesPaths, signInThenBack } from "../paths";
+import { gamesPaths } from "../paths";
 
 export const PLAYER_COUNTS = Array.from(
   { length: MAX_CAMPAIGN_PLAYERS - MIN_CAMPAIGN_PLAYERS + 1 },
@@ -122,7 +122,7 @@ function NewGameForm(): React.JSX.Element {
       </SelectField>
       <CheckboxField
         label="Players move their own token"
-        hint="Saved now; it will apply once characters are tied to the game."
+        hint="Players then walk the tokens you give them at the table, within their speed."
         checked={playersMoveTokens}
         onChange={(event) => setPlayersMoveTokens(event.target.checked)}
       />

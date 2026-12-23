@@ -112,7 +112,7 @@ export class CharacterRollsService {
     private readonly characters: CharactersService,
   ) {}
 
-  // TODO(#27): determine the recipient (player, GM) from the session once authentication exists.
+  // Only the owner rolls from the sheet and reads its rolls (checked by the controller).
   /** Makes the requested roll, stores it and returns it as the player should see it. */
   async roll(characterId: string, request: CharacterRollRequest): Promise<CharacterRoll | null> {
     const character = await this.characters.get(characterId);

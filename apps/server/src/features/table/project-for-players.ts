@@ -1,10 +1,12 @@
 import { cellsAlongWall } from "@epiquest/rules";
+import { movementLeft } from "./table-actions.js";
 import type {
   GridPosition,
   HealthStatus,
   HitPoints,
   PlayerCombat,
   PlayerRoll,
+  PlayerMapBackground,
   PlayerTableView,
   PlayerToken,
   PlayerTokenHealth,
@@ -14,6 +16,7 @@ import type {
   TableToken,
   Wall,
 } from "@epiquest/schemas";
+import { backgroundVersion } from "./table-maps.js";
 
 /** A creature is "bloodied" at half its maximum HP or less (5e convention). */
 const BLOODIED_RATIO = 0.5;
@@ -32,9 +35,19 @@ const BLOODIED_RATIO = 0.5;
  * - combatants whose token players cannot see, and whose turn it is while such a combatant acts;
  * - walls and doors with neither of their two cells revealed: the layout of an area in the fog
  *   does not leak (ADR 0004).
+ *
+ * `viewerId` is the player who will see it: the tokens the GM gave them are always shown to them,
+ * hidden or in the fog, with their exact HP and their movement left. Nobody learns whose another
+ * token is: every other token only says `isMine: false`.
  */
-export function projectForPlayers(state: TableState): PlayerTableView {
+export function projectForPlayers(
+  state: TableState,
+  viewerId?: string,
+  playersMoveTokens = false,
+): PlayerTableView {
   const revealed = new Set(state.revealedCells.map(cellKey));
+  const isSeen = (token: TableToken) =>
+    isOwnedBy(token, viewerId) || isTokenVisibleToPlayers(token, revealed);
   return {
     campaignId: state.campaignId,
     revision: state.revision,
@@ -43,11 +56,11 @@ export function projectForPlayers(state: TableState): PlayerTableView {
       columns: state.map.columns,
       rows: state.map.rows,
       walls: state.map.walls.filter((wall) => isWallSeen(wall, revealed)).map(copyWall),
-      background: null,
+      background: backgroundOf(state),
     },
     tokens: state.tokens
-      .filter((token) => isTokenVisibleToPlayers(token, revealed))
-      .map(projectToken),
+      .filter(isSeen)
+      .map((token) => projectToken(token, isOwnedBy(token, viewerId))),
     revealedCells: state.revealedCells.map(copyPosition),
     rolls: state.rolls.filter((roll) => roll.visibility === "public").map(projectRoll),
     handouts: state.handouts
@@ -72,20 +85,17 @@ export function projectForPlayers(state: TableState): PlayerTableView {
         text: message.text,
         sentAt: message.sentAt,
       })),
-    combat: state.combat === null ? null : projectCombat(state, state.combat, revealed),
+    combat: state.combat === null ? null : projectCombat(state, state.combat, isSeen),
+    playersMoveTokens,
   };
 }
 
 function projectCombat(
   state: TableState,
   combat: TableCombat,
-  revealed: ReadonlySet<string>,
+  isSeen: (token: TableToken) => boolean,
 ): PlayerCombat {
-  const seen = new Set(
-    state.tokens
-      .filter((token) => isTokenVisibleToPlayers(token, revealed))
-      .map((token) => token.id),
-  );
+  const seen = new Set(state.tokens.filter(isSeen).map((token) => token.id));
   return {
     round: combat.round,
     currentTokenId:
@@ -111,6 +121,11 @@ function isTokenVisibleToPlayers(token: TableToken, revealed: ReadonlySet<string
   return token.kind === "character" || revealed.has(cellKey(token.position));
 }
 
+function backgroundOf(state: TableState): PlayerMapBackground | null {
+  const version = backgroundVersion(state.map, state.revealedCells);
+  return version === null ? null : { version };
+}
+
 function isWallSeen(wall: Wall, revealed: ReadonlySet<string>): boolean {
   return cellsAlongWall(wall).some((cell) => revealed.has(cellKey(cell)));
 }
@@ -120,20 +135,27 @@ function copyWall(wall: Wall): Wall {
   return wall.door === undefined ? edge : { ...edge, door: { isOpen: wall.door.isOpen } };
 }
 
-function projectToken(token: TableToken): PlayerToken {
+/** Whether the GM gave the token to the viewer. */
+function isOwnedBy(token: TableToken, viewerId: string | undefined): boolean {
+  return viewerId !== undefined && token.ownerId === viewerId;
+}
+
+function projectToken(token: TableToken, isMine: boolean): PlayerToken {
   return {
     id: token.id,
     name: token.name,
     kind: token.kind,
     position: copyPosition(token.position),
-    health: projectHealth(token),
+    health: projectHealth(token, isMine),
     conditions: [...token.conditions],
+    isMine,
+    movement: isMine ? { speed: token.speed, left: movementLeft(token) } : null,
   };
 }
 
-function projectHealth(token: TableToken): PlayerTokenHealth | null {
+function projectHealth(token: TableToken, isMine: boolean): PlayerTokenHealth | null {
   if (token.hitPoints === null) return null;
-  if (token.kind === "character") {
+  if (isMine || token.kind === "character") {
     return { type: "exact", current: token.hitPoints.current, maximum: token.hitPoints.maximum };
   }
   return { type: "approximate", status: healthStatusOf(token.hitPoints) };

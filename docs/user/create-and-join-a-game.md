@@ -9,8 +9,9 @@ offers to sign in or create one, and the demo game stays open to everyone.
 
 - a **name** (80 characters at most) and an optional **description**;
 - the **maximum number of players**, from 1 to 8, the GM not counted;
-- whether **players move their own token**. The setting is saved now; it will apply once
-  characters are tied to the game.
+- whether **players move their own token**: at the table, a player then walks the tokens you give
+  them, within their speed (see [Using the game table](use-the-game-table.md)). You can change it
+  later in the lobby; players at the table see the change at once.
 
 You become the game's GM and land in its **lobby**.
 
@@ -44,4 +45,10 @@ The lobby updates by itself when someone joins or leaves, or when the GM changes
 - **GM**: change the settings; for each player, "Make GM" (you become a player), "Remove" (they
   can come back with the code) or "Remove and block" (they cannot, until you unblock them in
   "Blocked players"); "Delete the game". Each of these asks for confirmation first.
+- **Player**: "Your character" chooses who you play, among the characters of your account; the GM
+  then puts them on the map. You bring one character per game, and a character plays in one game at
+  a time: take it out of the first game ("No character yet") to play it in another. Leaving the
+  game, or becoming its GM, takes it out too.
+- **Everyone** can open the sheet of a player's character from the list of players, to read it. The
+  player's own notes are not shown.
 - **Player**: "Leave the game". You can come back later with the code, unless the GM blocked you.

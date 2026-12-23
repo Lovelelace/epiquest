@@ -2,8 +2,13 @@ import { EMPTY_DRAFT_CHOICES, type CharacterDraft } from "@epiquest/schemas";
 import { vi } from "vitest";
 import { TEST_CHARACTER } from "./test-character";
 
+const OWNER_ID = "44444444-4444-4444-8444-444444444444";
+
 /** Fake server for the wizard tests: in-memory draft and a few SRD entries. */
-export function mockApi(initial: Partial<CharacterDraft> = {}) {
+export function mockApi(
+  initial: Partial<CharacterDraft> = {},
+  { signedIn = true }: { signedIn?: boolean } = {},
+) {
   let draft: CharacterDraft = {
     id: "11111111-1111-4111-8111-111111111111",
     step: "species",
@@ -102,6 +107,16 @@ export function mockApi(initial: Partial<CharacterDraft> = {}) {
   const fetchMock = vi.fn((input: string, init?: RequestInit) => {
     const url = new URL(input);
     const [, first, second, third] = url.pathname.split("/");
+    if (first === "auth" && second === "me")
+      return signedIn
+        ? json({ id: OWNER_ID, email: "lea@epiquest.fr", displayName: "Léa" })
+        : json({ code: "UNAUTHENTICATED", message: "You are not signed in." }, 401);
+    if (first === "characters" && !signedIn)
+      return json({ code: "UNAUTHENTICATED", message: "You are not signed in." }, 401);
+    if (first === "characters" && !second) {
+      const { id, name, level, species, class: characterClass } = TEST_CHARACTER;
+      return json([{ id, name, level, species, class: characterClass }]);
+    }
     if (first === "characters" && third === "rolls" && init?.method === "POST") {
       const request = JSON.parse(String(init.body)) as {
         kind: string;

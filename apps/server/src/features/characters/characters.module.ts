@@ -1,4 +1,5 @@
 import { Module } from "@nestjs/common";
+import { AuthModule } from "../auth/auth.module.js";
 import { SrdModule } from "../srd/srd.module.js";
 import { characterDatabaseProvider } from "./character-database.js";
 import { CharacterLevelUpService } from "./character-level-up.service.js";
@@ -13,7 +14,7 @@ import { DraftsService } from "./drafts.service.js";
 
 /** Characters: creation wizard, sheet, character life and level-up. */
 @Module({
-  imports: [SrdModule],
+  imports: [SrdModule, AuthModule],
   controllers: [DraftsController, CharactersController],
   providers: [
     DraftsService,
@@ -25,7 +26,8 @@ import { DraftsService } from "./drafts.service.js";
     CharacterLevelUpService,
     characterDatabaseProvider,
   ],
-  // The game table reads sheets to put characters on the map, and writes the damage they take.
+  // The game table reads sheets to put characters on the map, and writes the damage they take;
+  // the lobby shows the players' characters.
   exports: [CharactersService, CharacterLifeService],
 })
 export class CharactersModule {}

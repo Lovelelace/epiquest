@@ -25,10 +25,12 @@ export async function apiRequest<T extends z.ZodType>(
   path: string,
   init: { method?: string; body?: unknown } = {},
 ): Promise<z.infer<T>> {
+  // A form (file upload) goes as is: the browser sets its multipart type.
+  const form = init.body instanceof FormData ? init.body : null;
   const response = await fetch(`${API_URL}${path}`, {
     method: init.method ?? "GET",
-    headers: init.body === undefined ? {} : { "Content-Type": "application/json" },
-    body: init.body === undefined ? null : JSON.stringify(init.body),
+    headers: init.body === undefined || form !== null ? {} : { "Content-Type": "application/json" },
+    body: form ?? (init.body === undefined ? null : JSON.stringify(init.body)),
     credentials: "include",
   });
   const payload: unknown = await response.json().catch(() => null);

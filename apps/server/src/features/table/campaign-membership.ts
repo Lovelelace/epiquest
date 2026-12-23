@@ -16,6 +16,13 @@ export interface CampaignMembership {
   roleOf(userId: string, campaignId: CampaignId): CampaignRole | null;
   /** The user's display name in the campaign (roll log), or `null`. */
   nameOf(userId: string, campaignId: CampaignId): string | null;
+  /** Whether the game lets players move the tokens the GM gives them (a lobby setting). */
+  playersMoveTokens(campaignId: CampaignId): boolean;
+  /**
+   * The characters the players bring to the game, or `null` when the table does not track them
+   * (the demo): a character token whose character left the game goes back to nobody.
+   */
+  charactersInGame(campaignId: CampaignId): ReadonlySet<string> | null;
 }
 
 export const CAMPAIGN_MEMBERSHIP = Symbol("CAMPAIGN_MEMBERSHIP");
@@ -57,6 +64,16 @@ export class DemoCampaignMembership implements CampaignMembership {
   nameOf(userId: string, campaignId: CampaignId): string | null {
     return this.members.get(membershipKey(userId, campaignId))?.name ?? null;
   }
+
+  /** The demo lets its players move Lyra and Brann. */
+  playersMoveTokens(campaignId: CampaignId): boolean {
+    return campaignId === DEMO_CAMPAIGN_ID;
+  }
+
+  /** The demo's characters are not stored: its tokens keep their owners. */
+  charactersInGame(): ReadonlySet<string> | null {
+    return null;
+  }
 }
 
 function membershipKey(userId: string, campaignId: CampaignId): string {
@@ -67,7 +84,10 @@ function membershipKey(userId: string, campaignId: CampaignId): string {
 export interface CampaignMembersSource {
   tableMembersOf(
     campaignId: string,
-  ): Promise<{ userId: string; role: CampaignRole; displayName: string }[]>;
+  ): Promise<
+    { userId: string; role: CampaignRole; displayName: string; characterId: string | null }[]
+  >;
+  tableSettingsOf(campaignId: string): Promise<{ playersMoveTokens: boolean } | null>;
 }
 
 /**
@@ -79,6 +99,8 @@ export class CampaignDirectory implements CampaignMembership {
     CampaignId,
     Map<string, { role: CampaignRole; name: string }>
   >();
+  private readonly settings = new Map<CampaignId, { playersMoveTokens: boolean }>();
+  private readonly characters = new Map<CampaignId, ReadonlySet<string>>();
   /** Number of the last read started, and of the last read kept, for each campaign. */
   private readSequence = 0;
   private readonly keptRead = new Map<CampaignId, number>();
@@ -91,13 +113,21 @@ export class CampaignDirectory implements CampaignMembership {
   async load(campaignId: CampaignId): Promise<void> {
     if (campaignId === DEMO_CAMPAIGN_ID) return;
     const read = ++this.readSequence;
-    const members = await this.games.tableMembersOf(campaignId);
+    const [members, settings] = await Promise.all([
+      this.games.tableMembersOf(campaignId),
+      this.games.tableSettingsOf(campaignId),
+    ]);
     // A slower read started earlier must never put back a member removed since.
     if (read < (this.keptRead.get(campaignId) ?? 0)) return;
     this.keptRead.set(campaignId, read);
     this.campaigns.set(
       campaignId,
       new Map(members.map((m) => [m.userId, { role: m.role, name: m.displayName }])),
+    );
+    this.settings.set(campaignId, { playersMoveTokens: settings?.playersMoveTokens ?? false });
+    this.characters.set(
+      campaignId,
+      new Set(members.flatMap((m) => (m.characterId === null ? [] : [m.characterId]))),
     );
   }
 
@@ -109,5 +139,15 @@ export class CampaignDirectory implements CampaignMembership {
   nameOf(userId: string, campaignId: CampaignId): string | null {
     if (campaignId === DEMO_CAMPAIGN_ID) return this.demo.nameOf(userId, campaignId);
     return this.campaigns.get(campaignId)?.get(userId)?.name ?? null;
+  }
+
+  playersMoveTokens(campaignId: CampaignId): boolean {
+    if (campaignId === DEMO_CAMPAIGN_ID) return this.demo.playersMoveTokens(campaignId);
+    return this.settings.get(campaignId)?.playersMoveTokens ?? false;
+  }
+
+  charactersInGame(campaignId: CampaignId): ReadonlySet<string> | null {
+    if (campaignId === DEMO_CAMPAIGN_ID) return this.demo.charactersInGame(campaignId);
+    return this.characters.get(campaignId) ?? new Set();
   }
 }

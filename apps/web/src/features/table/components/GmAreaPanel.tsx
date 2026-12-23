@@ -10,8 +10,9 @@ import {
 import { useId, useState, type FormEvent } from "react";
 import { AREA_SHAPE_LABELS, describeArea, tokensInArea } from "../areas";
 import type { SendAction } from "./GmControls";
+import { buttonClasses, controlClasses } from "@/shared/components";
 
-const FIELD = "w-20 rounded border border-slate-500 px-2 py-1";
+const FIELD = `w-20 ${controlClasses}`;
 
 /** The area the GM is preparing: shown on the map before it is drawn for everyone. */
 export interface AreaDraft {
@@ -135,12 +136,12 @@ export function GmAreaPanel({
   return (
     <section
       aria-labelledby={`${ids}-title`}
-      className="space-y-3 rounded border-2 border-slate-300 p-3"
+      className="space-y-3 rounded border-2 border-tavern-700 p-3"
     >
-      <h2 id={`${ids}-title`} className="text-lg font-semibold">
+      <h2 id={`${ids}-title`} className="font-display text-lg font-bold text-parchment-50">
         Areas of effect
       </h2>
-      <p className="text-sm text-slate-700">
+      <p className="text-sm text-parchment-300">
         With the &quot;Area&quot; map tool, click the center of a sphere, or the start of a cone,
         cube or line and then the cell it points at. The fields do the same.
       </p>
@@ -152,7 +153,7 @@ export function GmAreaPanel({
               value={draft.label}
               maxLength={80}
               onChange={(event) => update({ label: event.target.value })}
-              className="w-40 rounded border border-slate-500 px-2 py-1"
+              className={`w-40 ${controlClasses}`}
             />
           </label>
           <label className="flex flex-col gap-1">
@@ -163,7 +164,7 @@ export function GmAreaPanel({
                 const shape = event.target.value as AreaShape;
                 update({ shape, size: DEFAULT_AREA_SIZES[shape], step: "origin" });
               }}
-              className="rounded border border-slate-500 px-2 py-1"
+              className={controlClasses}
             >
               {AREA_SHAPES.map((shape) => (
                 <option key={shape} value={shape}>
@@ -250,7 +251,7 @@ export function GmAreaPanel({
         <label className="flex items-center gap-2">
           <input
             type="checkbox"
-            className="h-5 w-5"
+            className="h-5 w-5 accent-gold-400"
             checked={draft.isVisibleToPlayers}
             onChange={(event) => update({ isVisibleToPlayers: event.target.checked })}
           />
@@ -265,10 +266,7 @@ export function GmAreaPanel({
               : `Inside: ${caught.map((token) => token.name).join(", ")}.`;
           })()}
         </p>
-        <button
-          type="submit"
-          className="min-h-6 rounded border-2 border-slate-900 bg-slate-900 px-3 py-1 font-semibold text-white hover:bg-slate-700"
-        >
+        <button type="submit" className={buttonClasses("primary", "sm")}>
           Draw the area
         </button>
       </form>
@@ -277,12 +275,12 @@ export function GmAreaPanel({
       </p>
       {state.templates.length === 0 ? null : (
         <>
-          <h3 className="font-semibold">On the map</h3>
+          <h3 className="font-display font-semibold text-gold-300">On the map</h3>
           <ul className="space-y-2">
             {state.templates.map((template) => {
               const caught = tokensInArea(template, state.map, state.tokens);
               return (
-                <li key={template.id} className="rounded border border-slate-300 p-2">
+                <li key={template.id} className="rounded border border-tavern-700 p-2">
                   <p>
                     <span className="font-semibold">{template.label}</span>:{" "}
                     {describeArea(template)}
@@ -296,7 +294,7 @@ export function GmAreaPanel({
                   <button
                     type="button"
                     onClick={() => void erase(template.id, template.label)}
-                    className="mt-1 min-h-6 rounded border-2 border-slate-900 bg-white px-2 py-0.5 text-sm font-medium hover:bg-slate-100"
+                    className={`mt-1 ${buttonClasses("quiet", "sm")}`}
                   >
                     Erase <span className="sr-only">{template.label}</span>
                   </button>

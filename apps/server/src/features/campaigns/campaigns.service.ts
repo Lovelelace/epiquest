@@ -6,20 +6,25 @@ import {
   type CampaignMember,
   type CampaignRole,
   type CampaignSummary,
+  type Character,
   type CreateCampaignRequest,
   type UpdateCampaignRequest,
 } from "@epiquest/schemas";
 import { Inject, Injectable } from "@nestjs/common";
 import { and, asc, count, desc, eq, inArray } from "drizzle-orm";
+import { CharactersService } from "../characters/characters.service.js";
 import { CampaignEvents } from "./campaign-events.js";
 import { CAMPAIGNS_DATABASE } from "./campaigns-database.js";
 import {
   banNotFound,
   campaignNotFound,
+  characterInAnotherGame,
   gmCannotLeave,
+  gmHasNoCharacter,
   gmOnly,
   maxPlayersTooLow,
   memberNotFound,
+  noCharacterChosen,
 } from "./campaign-errors.js";
 import { newInviteCode } from "./invite-code.js";
 
@@ -52,6 +57,7 @@ export class CampaignsService {
   constructor(
     @Inject(CAMPAIGNS_DATABASE) private readonly db: SrdDatabase,
     private readonly events: CampaignEvents,
+    private readonly characters: CharactersService,
   ) {}
 
   /** Creates a game; whoever creates it becomes its GM. */
@@ -196,7 +202,8 @@ export class CampaignsService {
       if (demoted.length === 0) throw gmOnly();
       const promoted = await tx
         .update(campaignMembers)
-        .set({ role: "gm" })
+        // The GM runs the game: the character they played leaves it.
+        .set({ role: "gm", characterId: null })
         .where(
           and(
             eq(campaignMembers.campaignId, campaignId),
@@ -209,6 +216,70 @@ export class CampaignsService {
     });
     this.events.changed(campaignId);
     return this.get(userId, campaignId);
+  }
+
+  /**
+   * A player chooses the character they bring to the game, or none (`null`): one of their own,
+   * not already in another game.
+   */
+  async chooseCharacter(
+    userId: string,
+    campaignId: string,
+    characterId: string | null,
+  ): Promise<Campaign> {
+    const { role } = await this.membership(userId, campaignId);
+    if (role !== "player") throw gmHasNoCharacter();
+    if (characterId !== null) await this.characters.requireOwner(characterId, userId);
+    try {
+      await this.db
+        .update(campaignMembers)
+        .set({ characterId })
+        .where(
+          and(
+            eq(campaignMembers.campaignId, campaignId),
+            eq(campaignMembers.userId, userId),
+            eq(campaignMembers.role, "player"),
+          ),
+        );
+    } catch (error) {
+      if (isUniqueViolation(error)) throw characterInAnotherGame();
+      throw error;
+    }
+    this.events.changed(campaignId);
+    return this.get(userId, campaignId);
+  }
+
+  /**
+   * The sheet of the character a member brings to the game, for any member of the game, to read.
+   * The player's own notes stay theirs: they come back empty for the others.
+   */
+  async memberCharacter(userId: string, campaignId: string, memberId: string): Promise<Character> {
+    await this.membership(userId, campaignId);
+    const member = await this.findMember(campaignId, memberId);
+    if (!member) throw memberNotFound();
+    if (member.characterId === null) throw noCharacterChosen();
+    const character = await this.characters.get(member.characterId);
+    if (memberId === userId) return character;
+    return { ...character, state: { ...character.state, notes: "" } };
+  }
+
+  /**
+   * The player who brings this character to the game, or `null` if it is not in the game: the
+   * table only reads and writes the sheets of the game's characters (ARCH-14, SEC-07).
+   */
+  async characterOwnerIn(campaignId: string, characterId: string): Promise<string | null> {
+    if (!UUID.test(campaignId)) return null;
+    const [row] = await this.db
+      .select({ userId: campaignMembers.userId })
+      .from(campaignMembers)
+      .where(
+        and(
+          eq(campaignMembers.campaignId, campaignId),
+          eq(campaignMembers.characterId, characterId),
+        ),
+      )
+      .limit(1);
+    return row?.userId ?? null;
   }
 
   /** Draws a new invite code (GM only): the old one stops working, and closed invitations reopen. */
@@ -267,18 +338,32 @@ export class CampaignsService {
    */
   async tableMembersOf(
     campaignId: string,
-  ): Promise<{ userId: string; role: CampaignRole; displayName: string }[]> {
+  ): Promise<
+    { userId: string; role: CampaignRole; displayName: string; characterId: string | null }[]
+  > {
     if (!UUID.test(campaignId)) return [];
     const rows = await this.db
       .select({
         userId: campaignMembers.userId,
         role: campaignMembers.role,
         displayName: users.displayName,
+        characterId: campaignMembers.characterId,
       })
       .from(campaignMembers)
       .innerJoin(users, eq(users.id, campaignMembers.userId))
       .where(eq(campaignMembers.campaignId, campaignId));
     return rows.map((row) => ({ ...row, role: toRole(row.role) }));
+  }
+
+  /** The settings the table applies, or `null` for an unknown game. For the table (ARCH-14). */
+  async tableSettingsOf(campaignId: string): Promise<{ playersMoveTokens: boolean } | null> {
+    if (!UUID.test(campaignId)) return null;
+    const [row] = await this.db
+      .select({ playersMoveTokens: campaigns.playersMoveTokens })
+      .from(campaigns)
+      .where(eq(campaigns.id, campaignId))
+      .limit(1);
+    return row ?? null;
   }
 
   /** The user's role in the game, or `null` if they are not a member. For the table (ARCH-14). */
@@ -331,13 +416,13 @@ export class CampaignsService {
   private async findMember(
     campaignId: string,
     userId: string,
-  ): Promise<{ role: CampaignRole } | undefined> {
+  ): Promise<{ role: CampaignRole; characterId: string | null } | undefined> {
     const [row] = await this.db
-      .select({ role: campaignMembers.role })
+      .select({ role: campaignMembers.role, characterId: campaignMembers.characterId })
       .from(campaignMembers)
       .where(and(eq(campaignMembers.campaignId, campaignId), eq(campaignMembers.userId, userId)))
       .limit(1);
-    return row ? { role: toRole(row.role) } : undefined;
+    return row ? { ...row, role: toRole(row.role) } : undefined;
   }
 
   /** Members, GM first, then players in their order of arrival. */
@@ -347,15 +432,20 @@ export class CampaignsService {
         userId: campaignMembers.userId,
         displayName: users.displayName,
         role: campaignMembers.role,
+        characterId: campaignMembers.characterId,
         joinedAt: campaignMembers.joinedAt,
       })
       .from(campaignMembers)
       .innerJoin(users, eq(users.id, campaignMembers.userId))
       .where(eq(campaignMembers.campaignId, campaignId))
       .orderBy(asc(campaignMembers.joinedAt), asc(campaignMembers.userId));
-    const members = rows.map((row) => ({
+    const characters = await this.characters.summariesOf(
+      rows.flatMap((row) => (row.characterId === null ? [] : [row.characterId])),
+    );
+    const members = rows.map(({ characterId, ...row }) => ({
       ...row,
       role: toRole(row.role),
+      character: characterId === null ? null : (characters.get(characterId) ?? null),
       joinedAt: row.joinedAt.toISOString(),
     }));
     return [...members.filter((m) => m.role === "gm"), ...members.filter((m) => m.role !== "gm")];

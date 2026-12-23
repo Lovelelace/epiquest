@@ -4,6 +4,6 @@ export { Alert, type AlertTone } from "./Alert";
 export { Avatar, Badge, type BadgeTone } from "./Badge";
 export { Button, ButtonLink, buttonClasses, type ButtonSize, type ButtonVariant } from "./Button";
 export { Card, cardClasses, type CardTone } from "./Card";
-export { ConfirmDialog } from "./ConfirmDialog";
-export { CheckboxField, SelectField, TextAreaField, TextField } from "./Fields";
+export { ConfirmDialog, Dialog } from "./ConfirmDialog";
+export { CheckboxField, controlClasses, SelectField, TextAreaField, TextField } from "./Fields";
 export { PageHeader, SectionTitle, TavernPage } from "./Page";

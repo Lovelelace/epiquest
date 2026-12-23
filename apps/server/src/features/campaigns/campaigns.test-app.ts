@@ -1,5 +1,5 @@
 import { PGlite } from "@electric-sql/pglite";
-import { migrationsFolder, schema } from "@epiquest/db";
+import { importSrd, migrationsFolder, schema } from "@epiquest/db";
 import type { INestApplication } from "@nestjs/common";
 import { IoAdapter } from "@nestjs/platform-socket.io";
 import { Test } from "@nestjs/testing";
@@ -10,13 +10,21 @@ import request from "supertest";
 import { APP_CONFIG } from "../../shared/config/config.module.js";
 import type { AppConfig } from "../../shared/config/config.js";
 import { DATABASE } from "../../shared/database/database.module.js";
+import { RandomModule } from "../../shared/random/random.module.js";
 import { AttemptLimiter } from "../../shared/rate-limit/attempt-limiter.js";
 import { AUTH_DATABASE } from "../auth/auth-database.js";
 import { AUTH_LIMITERS, type AuthLimiters } from "../auth/auth-limits.js";
 import { PASSWORD_HASHER, type PasswordHasher } from "../auth/password-hasher.js";
+import { CharacterLifeService } from "../characters/character-life.service.js";
+import { CharactersService } from "../characters/characters.service.js";
+import { CharactersServiceSheets } from "../table/character-sheets.js";
+import { CampaignsService } from "./campaigns.service.js";
+import { CHARACTER_DATABASE } from "../characters/character-database.js";
+import { SRD_DATABASE } from "../srd/srd.service.js";
 import { CAMPAIGN_LIMITERS, type CampaignLimiters } from "./campaign-limits.js";
 import { CAMPAIGNS_DATABASE } from "./campaigns-database.js";
 import { CampaignsModule } from "./campaigns.module.js";
+import { MapsModule } from "../maps/maps.module.js";
 import { TableModule } from "../table/table.module.js";
 import { InMemoryTableStateStore } from "../table/table-state.store.js";
 
@@ -58,23 +66,47 @@ export interface CampaignsTestApp {
  */
 export async function startCampaignsTestApp(
   limiters: CampaignLimiters = { wrongCodePerIp: unlimited(), wrongCodePerUser: unlimited() },
-  { withTable = false }: { withTable?: boolean } = {},
+  {
+    withTable = false,
+    withSrd = false,
+    withMaps = false,
+  }: { withTable?: boolean; withSrd?: boolean; withMaps?: boolean } = {},
 ): Promise<CampaignsTestApp> {
   const client = new PGlite();
   const db = drizzle(client, { schema });
   await migrate(db, { migrationsFolder });
-  // The table, when asked, keeps its states in memory, with stand-in character sheets.
+  // Slow: only for the tests that create characters.
+  if (withSrd) await importSrd(db);
+  // The table, when asked, keeps its states in memory, and reads the real character sheets.
+  const sheets = () =>
+    new CharactersServiceSheets(
+      moduleRef.get(CharactersService, { strict: false }),
+      moduleRef.get(CharacterLifeService, { strict: false }),
+      moduleRef.get(CampaignsService, { strict: false }),
+    );
   const table = TableModule.withSheets(
-    { find: () => Promise.resolve(null), changeHitPoints: () => Promise.resolve() },
+    {
+      find: (...query) => sheets().find(...query),
+      changeHitPoints: (...change) => sheets().changeHitPoints(...change),
+    },
     new InMemoryTableStateStore([]),
     { withGames: true },
   );
   const moduleRef = await Test.createTestingModule({
-    imports: withTable ? [CampaignsModule, table] : [CampaignsModule],
+    imports: [
+      CampaignsModule,
+      RandomModule,
+      ...(withTable ? [table] : []),
+      ...(withMaps ? [MapsModule] : []),
+    ],
   })
     .overrideProvider(AUTH_DATABASE)
     .useValue(db)
     .overrideProvider(CAMPAIGNS_DATABASE)
+    .useValue(db)
+    .overrideProvider(CHARACTER_DATABASE)
+    .useValue(db)
+    .overrideProvider(SRD_DATABASE)
     .useValue(db)
     .overrideProvider(PASSWORD_HASHER)
     .useValue(plainHasher)

@@ -2,6 +2,7 @@ import { playerTableViewSchema, TABLE_EVENTS, type TableRoll } from "@epiquest/s
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Socket } from "socket.io-client";
 import { DEMO_CAMPAIGN_ID, DEMO_USERS } from "./campaign-membership.js";
+import { InMemoryTableMaps } from "./table-maps.js";
 import type { HitPointChange } from "./character-sheets.js";
 import { InMemoryTableStateStore } from "./table-state.store.js";
 import { createDemoTableState } from "./demo-table.js";
@@ -20,6 +21,58 @@ const tokenNamed = (name: string) => demo.tokens.find((token) => token.name === 
 const GOBLIN = tokenNamed("Goblin Scout");
 const CHIEF = tokenNamed("Goblin Boss");
 const campaignId = DEMO_CAMPAIGN_ID;
+
+describe("TableGateway: placing a library map", () => {
+  const crypt = {
+    id: "7a2d2c8f-4d2b-4e66-8a1f-2b3c4d5e6f70",
+    campaignId,
+    name: "Crypt",
+    columns: 8,
+    rows: 6,
+    walls: [],
+    backgroundImageId: null,
+    createdAt: "2026-12-16T10:00:00.000Z",
+    updatedAt: "2026-12-16T10:00:00.000Z",
+  };
+  let table: TableTestApp;
+  let gm: Socket;
+  let player: Socket;
+
+  beforeEach(async () => {
+    table = await startTableTestApp(undefined, undefined, new InMemoryTableMaps([crypt]));
+    gm = await table.connect(DEMO_USERS.gameMaster);
+    player = await table.connect(DEMO_USERS.firstPlayer);
+    const joined = Promise.all([nextGmState(gm), nextPlayerView(player)]);
+    await emitWithAck(gm, TABLE_EVENTS.join, { campaignId, audience: "gm" });
+    await emitWithAck(player, TABLE_EVENTS.join, { campaignId, audience: "players" });
+    await joined;
+  });
+
+  afterEach(async () => {
+    await table.close();
+  });
+
+  it("places the map for everyone, with the fog starting over", async () => {
+    const publicUpdate = nextPlayerView(player);
+    expect(await emitWithAck(gm, TABLE_EVENTS.loadMap, { campaignId, mapId: crypt.id })).toEqual({
+      ok: true,
+    });
+    const view = await publicUpdate;
+    expect(view.map).toMatchObject({ name: "Crypt", columns: 8, rows: 6, background: null });
+    expect(view.revealedCells).toEqual([]);
+  });
+
+  it("refuses a map that is not in the library, and a player placing one", async () => {
+    const missing = { campaignId, mapId: "11111111-1111-4111-8111-111111111111" };
+    expect(await emitWithAck(gm, TABLE_EVENTS.loadMap, missing)).toMatchObject({
+      ok: false,
+      error: { code: "MAP_NOT_FOUND" },
+    });
+    expect(
+      await emitWithAck(player, TABLE_EVENTS.loadMap, { campaignId, mapId: crypt.id }),
+    ).toMatchObject({ ok: false, error: { code: "FORBIDDEN" } });
+  });
+});
 
 describe("TableGateway: synchronizing GM actions", () => {
   let table: TableTestApp;
@@ -218,6 +271,14 @@ describe("TableGateway: synchronizing GM actions", () => {
     });
   });
 
+  it("reveals to players what the characters see once the GM turns the fog automatic", async () => {
+    const publicUpdate = playerViewAtRevision(player, 1);
+    expect(
+      await emitWithAck(gm, TABLE_EVENTS.setFogMode, { campaignId, mode: "automatic" }),
+    ).toEqual({ ok: true });
+    expect((await publicUpdate).revealedCells.length).toBeGreaterThan(demo.revealedCells.length);
+  });
+
   it("refuses an action from a player", async () => {
     const ack = await emitWithAck(player, TABLE_EVENTS.moveToken, {
       campaignId,
@@ -373,6 +434,8 @@ describe("TableGateway: combat", () => {
       position: { column: 1, row: 0 },
       health: { type: "approximate", status: "unharmed" },
       conditions: [],
+      isMine: false,
+      movement: null,
     });
   });
 
@@ -417,19 +480,21 @@ describe("TableGateway: characters and attacks", () => {
   beforeEach(async () => {
     written = [];
     table = await startTableTestApp({
-      changeHitPoints: (characterId, change) => {
+      changeHitPoints: (_campaignId, characterId, change) => {
         written.push({ characterId, change });
         return Promise.resolve();
       },
-      find: (id) =>
+      find: (_campaignId, id) =>
         Promise.resolve(
           id === SHEET_ID
             ? {
                 id: SHEET_ID,
+                ownerId: DEMO_USERS.firstPlayer,
                 name: "Mira",
                 hitPoints: { current: 9, maximum: 11 },
                 armorClass: 17,
                 initiativeBonus: 2,
+                speed: 25,
                 attacks: [
                   { name: "Mace", attackBonus: 4, damage: "1d6 + 2", damageType: "bludgeoning" },
                 ],
@@ -476,6 +541,9 @@ describe("TableGateway: characters and attacks", () => {
       position: { column: 0, row: 2 },
       health: { type: "exact", current: 9, maximum: 11 },
       conditions: [],
+      // Its player brought it: the token is theirs at once.
+      isMine: true,
+      movement: { speed: 25, left: 25 },
     });
   });
 

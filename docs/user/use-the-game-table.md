@@ -15,7 +15,8 @@ updating.
   the GM a link that opens the player view in a second window.
 - **Tool rail** (GM only), on the left: what a click on the map does. "Fog" reveals or covers
   the cell; "Walls" places or removes the wall on the nearest side of the cell; "Doors" places a
-  closed door there, then opens or closes it; "Place" chooses
+  closed door there, then opens or closes it; "Token" opens the form to add a token of your own on
+  the cell; "Place" chooses
   the cell where the "Bestiary" tab puts monsters; "Measure" measures a distance.
 - **Map**, in the middle: it grows to fill the screen, with square cells.
 - **Panel**, on the right, in tabs:
@@ -28,21 +29,24 @@ updating.
   - **Tokens**: every token with its type, position and hit points. The GM also sees the hidden
     tokens and their notes, and moves tokens or changes their hit points from here.
   - **Map** (GM only): the list of walls and doors, with a button to open or close each door,
-    and forms to reveal or cover the fog and to place walls or doors over an area.
+    a map of the library to place, the fog mode, and forms to reveal or cover the fog and to
+    place walls or doors over an area.
 
 "Hide the panel" gives the whole width to the map; "Show the panel" brings it back.
 
 ## Putting the characters on the map
 
-Each player copies the address of their character sheet page (`/characters/…`) and sends it to
-the GM. In the "Tokens" tab, the GM pastes it under "Add a character" and chooses "Add to the
-map": the token goes next to the cell chosen with the "Place" tool, with the sheet's hit points,
-Armor Class, initiative bonus and attacks. The server reads the sheet itself.
+Each player chooses their character in the game's lobby. In the "Tokens" tab, the GM finds them
+under "Players' characters" and clicks "Add … to the map": the token goes next to the cell chosen
+with the "Place" tool, with the sheet's hit points, Armor Class, initiative bonus and attacks, and
+belongs to its player at once. The server reads the sheet itself. The demo game has its own
+characters.
 
 The token stays linked to the sheet: damage and healing it takes at the table (an attack, a
 saving throw, a change in the token's hit points) are written on the character sheet, and appear
 in its history ("Took 3 damage."). Temporary hit points are handled by the sheet: it spends them
-first.
+first. If the player takes the character out of the game, the token stays on the map but no longer
+changes the sheet.
 
 ## Condition effects
 
@@ -61,6 +65,25 @@ The table applies the SRD conditions to the rolls it makes:
 **Durations:** before ticking a condition, type how many rounds it lasts in "Lasts". A timed
 condition loses a round at the end of each of its creature's turns and ends on its own, with an
 announcement. Leave the field empty for a condition that lasts until you remove it.
+
+## Placing a prepared map
+
+Maps are drawn in advance in the map library ("Maps" in the main menu, see
+[Drawing a map](draw-a-map.md)). In the "Map" tab, "Place a map from the library" puts one on the
+table for everyone, after a confirmation: the fog starts over, tokens outside the new map leave
+the table and areas of effect are removed.
+
+If the map has a picture, it shows under the grid. Players only receive the picture of the
+revealed squares: the server paints the others over before sending it.
+
+## Fog: by hand or automatic
+
+In the "Map" tab, "Fog mode" chooses how the fog is revealed:
+
+- **By hand** (default): the GM reveals and covers squares with the "Fog" tool or the form.
+- **Automatic**: what the visible characters see is revealed as they move, through open doors
+  but not through walls or closed doors. Revealed squares stay revealed, as players remember
+  them; the GM can still cover them by hand. Monsters and hidden tokens reveal nothing.
 
 ## Saving the game
 
@@ -206,6 +229,51 @@ follows the same rules as from the "Tokens" tab: it is refused if walls close ev
 cell, and the header says why ("Goblin Scout cannot go there: A wall blocks this move."). From the
 keyboard, select the token in the "Tokens" tab and use the arrow keys or the move buttons.
 
+## Players moving their own tokens
+
+The GM can give a token to a player: in the "Tokens" tab, select the token and choose the player
+in "Player" ("Nobody (GM only)" takes it back). A player only moves tokens given to them, and only
+if the game allows it: the GM turns on "Players move their own token" in the game's settings, in
+the lobby. The demo game always allows it.
+
+A player always sees the tokens given to them, even hidden or in the fog, with a star (★), their
+exact hit points and the movement they have left. Nobody else learns whose a token is.
+
+To walk a token, click it on the map: the cells it can reach are outlined. Click one of them to
+go there. Any other click measures a distance, as before. From the keyboard, the "My tokens"
+panel under the map does the same: "Move", then the arrow keys or the direction buttons, one cell
+at a time.
+
+Every cell costs 1.5 m (5 ft), diagonals included, as on a grid in the SRD rules. Walls and closed
+doors block the way, and a diagonal cannot cut a corner that a wall touches. A token cannot walk
+further than its speed, and only walks on revealed cells: the fog stays the GM's to open. A token
+that is grappled, restrained, paralyzed, petrified, stunned, unconscious or at 0 hit points cannot
+move at all; its movement left shows 0. Prone or incapacitated alone still lets it move (crawling
+is left to the GM).
+
+Outside and in combat:
+
+- **Outside combat**, the GM gives everyone their movement back with "New round" in the "Tokens"
+  tab, or one token with "Give … its movement back".
+- **In combat**, a token can only walk on its own turn, and gets its whole movement back when its
+  turn starts.
+- **Dash**: when a creature takes the Dash action (or a bonus action that does the same), the GM
+  clicks "Dash" in the "Tokens" tab: the token gets its speed again until its movement is given
+  back.
+
+The GM's own moves are free.
+
+### Speeds
+
+A character put on the map from its sheet has its sheet's speed; a monster from the bestiary, its
+walking speed; any other token, 9 m (30 ft). The GM changes it in the "Tokens" tab ("Speed (m)").
+
+### Adding a token of your own
+
+Pick the "Token" tool and click a cell, or click "Add a token…" in the "Tokens" tab. Give it a
+name, a kind, its maximum hit points (none for an object), its speed in metres, whether players
+see it, and the player it belongs to.
+
 ## Measuring a distance
 
 Click a start cell, then an end cell: a line joins them and the distance shows under the map,
@@ -245,6 +313,7 @@ Everything on the table works with the keyboard alone:
 - In the panel, the arrow keys move from one tab to the next, Home and End go to the first and
   the last tab, and Tab goes into the tab's content.
 - In the "Tokens" tab, the arrow keys move the selected token while a move button has focus.
+- For a player, the arrow keys walk their token in the "My tokens" panel, once "Move" is pressed.
 - In the "Map" tab, the "Fog" and "Walls" forms do what a click on the map does, over a whole
   area. See [Drawing walls and doors on the map](draw-walls.md).
 

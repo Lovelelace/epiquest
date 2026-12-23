@@ -10,11 +10,17 @@ function controlledSource() {
   const pending: ((members: Members) => void)[] = [];
   const source: CampaignMembersSource = {
     tableMembersOf: () => new Promise<Members>((resolve) => pending.push(resolve)),
+    tableSettingsOf: () => Promise.resolve({ playersMoveTokens: false }),
   };
   return { source, pending };
 }
 
-const lea: Members[number] = { userId: "lea", role: "player", displayName: "Léa" };
+const lea: Members[number] = {
+  userId: "lea",
+  role: "player",
+  displayName: "Léa",
+  characterId: null,
+};
 
 describe("CampaignDirectory", () => {
   it("keeps the newest read when an older one finishes last", async () => {

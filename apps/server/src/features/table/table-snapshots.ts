@@ -16,6 +16,8 @@ export interface TableSnapshots {
   remove(campaignId: CampaignId, snapshotId: string): Promise<boolean>;
   /** Deletes every save point of the campaign (the game was deleted). */
   removeAll(campaignId: CampaignId): Promise<void>;
+  /** Whether a save point of the campaign shows this map picture. */
+  usesImage(campaignId: CampaignId, imageId: string): Promise<boolean>;
 }
 
 export const TABLE_SNAPSHOTS = Symbol("TABLE_SNAPSHOTS");
@@ -74,6 +76,20 @@ export class DrizzleTableSnapshots implements TableSnapshots {
   async removeAll(campaignId: CampaignId): Promise<void> {
     await this.db.delete(tableSnapshots).where(eq(tableSnapshots.campaignId, campaignId));
   }
+
+  async usesImage(campaignId: CampaignId, imageId: string): Promise<boolean> {
+    const rows = await this.db
+      .select({ id: tableSnapshots.id })
+      .from(tableSnapshots)
+      .where(
+        and(
+          eq(tableSnapshots.campaignId, campaignId),
+          sql`${tableSnapshots.state} -> 'map' ->> 'backgroundImageId' = ${imageId}`,
+        ),
+      )
+      .limit(1);
+    return rows.length > 0;
+  }
 }
 
 /** Save points in memory, for tests. */
@@ -127,5 +143,13 @@ export class InMemoryTableSnapshots implements TableSnapshots {
     for (let i = this.snapshots.length - 1; i >= 0; i -= 1)
       if (this.snapshots[i]?.campaignId === campaignId) this.snapshots.splice(i, 1);
     return Promise.resolve();
+  }
+
+  usesImage(campaignId: CampaignId, imageId: string): Promise<boolean> {
+    return Promise.resolve(
+      this.snapshots.some(
+        (item) => item.campaignId === campaignId && item.state.map.backgroundImageId === imageId,
+      ),
+    );
   }
 }

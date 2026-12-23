@@ -1,10 +1,9 @@
-import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createTestApp, type TestApp } from "./test-app.js";
 
 describe("Creation options and ability score rolls", () => {
   let testApp: TestApp;
-  const http = () => request(testApp.app.getHttpServer());
+  const http = () => testApp.http();
 
   beforeAll(async () => {
     // Fixed dice: 6, 5, 4, 3, 6, 5, 4, 3… → every roll is 6 + 5 + 4 = 15.

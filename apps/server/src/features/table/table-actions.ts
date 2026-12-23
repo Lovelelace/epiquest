@@ -1,4 +1,11 @@
-import { isInteriorWall, isMoveBlocked, wallKey } from "@epiquest/rules";
+import {
+  FEET_PER_CELL,
+  immobilizedBy,
+  isInteriorWall,
+  isMoveBlocked,
+  movementCost,
+  wallKey,
+} from "@epiquest/rules";
 import {
   MAX_ROLL_HISTORY,
   MAX_CHAT_MESSAGES,
@@ -15,6 +22,8 @@ import {
   type TableRoll,
   type TableState,
   type TableToken,
+  type FogMode,
+  type SavedMap,
   type Wall,
   type WallEdge,
 } from "@epiquest/schemas";
@@ -42,6 +51,113 @@ export function moveToken(
     }
     return { ok: true, token: { ...token, position } };
   });
+}
+
+/**
+ * Its owner walks a token (the caller checked that the game allows it and whose turn it is):
+ * walls and closed doors block, and the shortest way there (every cell 5 ft, diagonals included)
+ * must fit in the movement left. The GM's own moves (`moveToken`) are free.
+ *
+ * The walk stays on revealed cells (the start aside, for a token in the fog): a walk into or
+ * through the fog would let a player probe the hidden walls cell by cell from the answers
+ * (ADR 0004). Every wall between two revealed cells is one players already see, so telling
+ * "blocked by a wall" from "not enough movement" gives nothing away.
+ */
+export function moveOwnToken(
+  state: TableState,
+  tokenId: string,
+  position: GridPosition,
+  userId: string,
+): ActionResult {
+  if (!isInsideMap(state, position)) return { ok: false, code: "OUT_OF_MAP" };
+  return updateToken(state, tokenId, (token) => {
+    if (token.ownerId !== userId) return { ok: false, code: "NOT_YOUR_TOKEN" };
+    if (isImmobilized(token)) return { ok: false, code: "TOKEN_CANNOT_MOVE" };
+    const revealed = new Set(state.revealedCells.map((cell) => `${cell.column}:${cell.row}`));
+    const isRevealed = (cell: GridPosition) => revealed.has(`${cell.column}:${cell.row}`);
+    if (!isRevealed(position)) return { ok: false, code: "CELL_IN_FOG" };
+    const leftCells = Math.floor(movementLeft(token) / FEET_PER_CELL);
+    const { walls } = state.map;
+    const from = token.position;
+    const cells = movementCost(walls, state.map, from, position, leftCells, isRevealed);
+    if (cells === null) {
+      const anyLength = state.map.columns * state.map.rows;
+      const reachable = movementCost(walls, state.map, from, position, anyLength, isRevealed);
+      return { ok: false, code: reachable === null ? "BLOCKED_BY_WALL" : "NOT_ENOUGH_MOVEMENT" };
+    }
+    const movementUsed = token.movementUsed + cells * FEET_PER_CELL;
+    return { ok: true, token: { ...token, position, movementUsed } };
+  });
+}
+
+/**
+ * Feet a token may still walk: its speed, plus its Dashes, minus what it walked; none while a
+ * condition or 0 HP keeps it from moving.
+ */
+export function movementLeft(token: TableToken): number {
+  if (isImmobilized(token)) return 0;
+  return Math.max(0, token.speed + token.extraMovement - token.movementUsed);
+}
+
+/** Grappled, restrained, paralyzed, petrified, stunned, unconscious, or at 0 HP (SRD 5.1). */
+export function isImmobilized(token: TableToken): boolean {
+  return immobilizedBy(token.conditions, token.hitPoints?.current ?? null) !== null;
+}
+
+/** Gives a token to a player, or takes it back (`null`). The caller checks the player. */
+export function setTokenOwner(
+  state: TableState,
+  tokenId: string,
+  ownerId: string | null,
+): ActionResult {
+  return updateToken(state, tokenId, (token) => ({ ok: true, token: { ...token, ownerId } }));
+}
+
+/**
+ * Character tokens whose character no longer is in the game (its player chose another one, or
+ * left) go back to nobody: their former player can no longer walk them nor see them hidden.
+ * `null` when nothing changes.
+ */
+export function releaseCharacterTokens(
+  state: TableState,
+  charactersInGame: ReadonlySet<string>,
+): TableState | null {
+  const isOrphan = (token: TableToken) =>
+    token.ownerId !== null &&
+    token.characterId !== null &&
+    !charactersInGame.has(token.characterId);
+  if (!state.tokens.some(isOrphan)) return null;
+  const tokens = state.tokens.map((token) =>
+    isOrphan(token) ? { ...token, ownerId: null } : token,
+  );
+  return nextRevision(state, { tokens });
+}
+
+export function setTokenSpeed(state: TableState, tokenId: string, speed: number): ActionResult {
+  return updateToken(state, tokenId, (token) => ({ ok: true, token: { ...token, speed } }));
+}
+
+/** Movement back to full: for every token, or only `tokenId`. Dashes end with it. */
+export function newRound(state: TableState, tokenId?: string): ActionResult {
+  if (tokenId !== undefined) {
+    return updateToken(state, tokenId, (token) => ({ ok: true, token: freshMovement(token) }));
+  }
+  return { ok: true, state: nextRevision(state, { tokens: state.tokens.map(freshMovement) }) };
+}
+
+/** The token Dashes (SRD: an action, or a bonus action for some): its speed again until the next reset. */
+export function dash(state: TableState, tokenId: string): ActionResult {
+  return updateToken(state, tokenId, (token) => ({
+    ok: true,
+    token: { ...token, extraMovement: token.extraMovement + token.speed },
+  }));
+}
+
+/** A token at the start of its turn, or after a "New round": nothing walked, no Dash. */
+export function freshMovement(token: TableToken): TableToken {
+  return token.movementUsed === 0 && token.extraMovement === 0
+    ? token
+    : { ...token, movementUsed: 0, extraMovement: 0 };
 }
 
 export function setTokenVisibility(
@@ -187,6 +303,39 @@ export function setWalls(
   const kept = state.map.walls.filter((wall) => !changed.has(wallKey(wall)));
   const next = isPresent ? [...kept, ...uniqueWalls(walls)] : kept;
   return { ok: true, state: nextRevision(state, { map: { ...state.map, walls: next } }) };
+}
+
+export function setFogMode(state: TableState, fogMode: FogMode): ActionResult {
+  return { ok: true, state: nextRevision(state, { fogMode }) };
+}
+
+/**
+ * Places a library map: the fog and the areas of effect start over, tokens that no longer fit
+ * leave the table (and the combat). The library map stays as it was (ADR 0007).
+ */
+export function loadMap(state: TableState, map: SavedMap): ActionResult {
+  let next = state;
+  for (const token of state.tokens) {
+    if (token.position.column < map.columns && token.position.row < map.rows) continue;
+    const removed = removeToken(next, token.id);
+    if (!removed.ok) return removed;
+    next = removed.state;
+  }
+  return {
+    ok: true,
+    state: nextRevision(next, {
+      map: {
+        name: map.name,
+        columns: map.columns,
+        rows: map.rows,
+        walls: map.walls.map((wall) => ({ ...wall })),
+        sourceMapId: map.id,
+        backgroundImageId: map.backgroundImageId,
+      },
+      revealedCells: [],
+      templates: [],
+    }),
+  };
 }
 
 /** Opens or closes the door already on an edge; a plain wall has no door to open. */

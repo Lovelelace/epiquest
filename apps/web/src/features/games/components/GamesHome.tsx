@@ -3,7 +3,7 @@
 import type { CampaignSummary } from "@epiquest/schemas";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { useAccount } from "@/features/account";
+import { signInThenBack, signUpThenBack, useAccount } from "@/features/account";
 import { DEMO_CAMPAIGN_ID } from "@/features/table";
 import {
   Alert,
@@ -17,7 +17,7 @@ import {
   TavernPage,
 } from "@/shared/components";
 import { listGames } from "../api";
-import { gamesPaths, signInThenBack, signUpThenBack } from "../paths";
+import { gamesPaths } from "../paths";
 import { JoinWithCodeForm } from "./JoinWithCodeForm";
 
 type Games =

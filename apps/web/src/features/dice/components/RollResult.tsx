@@ -6,7 +6,9 @@ function Die({ value, from, kept }: { value: number; from: number | null; kept: 
   return (
     <li
       className={`rounded border px-2 py-1 font-mono ${
-        kept ? "border-slate-500" : "border-dashed border-slate-400 text-slate-600 line-through"
+        kept
+          ? "border-tavern-500 bg-tavern-800"
+          : "border-dashed border-tavern-500 text-parchment-400 line-through"
       }`}
     >
       {from === null ? (
@@ -58,12 +60,15 @@ export function RollResult({ roll, heading = "h2" }: { roll: DiceRoll; heading?:
   const id = useId();
   const Heading = heading;
   return (
-    <section aria-labelledby={`${id}-title`} className="rounded border border-slate-300 p-4">
-      <Heading id={`${id}-title`} className="text-xl font-semibold">
+    <section
+      aria-labelledby={`${id}-title`}
+      className="rounded-xl border border-tavern-600 bg-tavern-900 p-4 text-parchment-100"
+    >
+      <Heading id={`${id}-title`} className="font-display text-xl font-bold text-parchment-50">
         {roll.label ? `${roll.label}: ` : ""}
         <span className="font-mono">{roll.expression}</span>
       </Heading>
-      <p className="mt-2 text-3xl font-bold">Total: {roll.total}</p>
+      <p className="mt-2 font-display text-3xl font-bold text-gold-400">Total: {roll.total}</p>
       {roll.groups.length > 0 ? (
         <ul className="mt-3 space-y-2">
           {roll.groups.map((group, index) => (
@@ -71,7 +76,7 @@ export function RollResult({ roll, heading = "h2" }: { roll: DiceRoll; heading?:
           ))}
         </ul>
       ) : null}
-      <p className="mt-3 font-mono text-sm text-slate-700">{roll.detail}</p>
+      <p className="mt-3 font-mono text-sm text-parchment-300">{roll.detail}</p>
     </section>
   );
 }

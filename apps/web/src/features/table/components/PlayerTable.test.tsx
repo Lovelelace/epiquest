@@ -146,4 +146,121 @@ describe("PlayerTable", () => {
     const results = await axe.run(container);
     expect(results.violations).toEqual([]);
   });
+
+  describe("walking one's own token", () => {
+    const lyra = { ...playerView.tokens[0]!, isMine: true, movement: { speed: 30, left: 10 } };
+    const everyCell = Array.from(
+      { length: playerView.map.columns * playerView.map.rows },
+      (_, i) => ({
+        column: i % playerView.map.columns,
+        row: Math.floor(i / playerView.map.columns),
+      }),
+    );
+    const myView = {
+      ...playerView,
+      tokens: [lyra, ...playerView.tokens.slice(1)],
+      revealedCells: everyCell,
+      playersMoveTokens: true,
+    };
+    const renderMine = (send = vi.fn(() => Promise.resolve<TableAck>({ ok: true }))) => {
+      render(
+        <PlayerTable
+          view={myView}
+          status="connected"
+          refusal={null}
+          announcements={[]}
+          send={send}
+        />,
+      );
+      return send;
+    };
+
+    it("highlights where the token can go, around the walls, and walks it there", async () => {
+      const send = renderMine();
+      fireEvent.click(screen.getByTestId("cell-0-0"));
+      expect(screen.getByTestId("cell-0-2").dataset.reachable).toBe("true");
+      // The wall east of the token: the cell behind it is three steps away.
+      expect(screen.getByTestId("cell-1-0").dataset.reachable).toBeUndefined();
+      fireEvent.click(screen.getByTestId("cell-0-2"));
+      expect(send).toHaveBeenCalledWith(TABLE_EVENTS.moveOwnToken, {
+        campaignId: myView.campaignId,
+        tokenId: lyra.id,
+        position: { column: 0, row: 2 },
+      });
+      expect(await screen.findByText("Lyra walked to column 1, row 3.")).toBeDefined();
+    });
+
+    it("does not offer the fog, nor a move to a token that cannot move", () => {
+      const send = vi.fn(() => Promise.resolve<TableAck>({ ok: true }));
+      const { rerender } = render(
+        <PlayerTable
+          view={{
+            ...myView,
+            revealedCells: [
+              { column: 0, row: 0 },
+              { column: 0, row: 1 },
+            ],
+          }}
+          status="connected"
+          refusal={null}
+          announcements={[]}
+          send={send}
+        />,
+      );
+      fireEvent.click(screen.getByTestId("cell-0-0"));
+      expect(screen.getByTestId("cell-0-1").dataset.reachable).toBe("true");
+      expect(screen.getByTestId("cell-0-2").dataset.reachable).toBeUndefined();
+      const grappled = { ...lyra, conditions: ["grappled" as const] };
+      rerender(
+        <PlayerTable
+          view={{ ...myView, tokens: [grappled, ...myView.tokens.slice(1)] }}
+          status="connected"
+          refusal={null}
+          announcements={[]}
+          send={send}
+        />,
+      );
+      expect(screen.getAllByText("Lyra cannot move: grappled.").length).toBeGreaterThan(0);
+      expect(screen.getByTestId("cell-0-1").dataset.reachable).toBeUndefined();
+    });
+
+    it("keeps measuring with a click anywhere else", () => {
+      const send = renderMine();
+      fireEvent.click(screen.getByTestId("cell-3-2"));
+      expect(screen.getByText("Measuring from column 4, row 3: click the end cell.")).toBeDefined();
+      expect(send).not.toHaveBeenCalled();
+    });
+
+    it("walks from the keyboard, and says the movement left", async () => {
+      const send = renderMine();
+      expect(screen.getByText("Movement left: 3 m (10 ft) of 9 m (30 ft).")).toBeDefined();
+      fireEvent.click(screen.getByRole("button", { name: "Move" }));
+      fireEvent.keyDown(screen.getByRole("group", { name: /Walk Lyra one cell/ }), {
+        key: "ArrowDown",
+      });
+      expect(send).toHaveBeenCalledWith(TABLE_EVENTS.moveOwnToken, {
+        campaignId: myView.campaignId,
+        tokenId: lyra.id,
+        position: { column: 0, row: 1 },
+      });
+      await screen.findByText("Lyra walked to column 1, row 2.");
+      const results = await axe.run(document.body);
+      expect(results.violations).toEqual([]);
+    });
+
+    it("says when the game keeps moves to the GM", () => {
+      render(
+        <PlayerTable
+          view={{ ...myView, playersMoveTokens: false }}
+          status="connected"
+          refusal={null}
+          announcements={[]}
+          send={vi.fn()}
+        />,
+      );
+      expect(screen.getByText("In this game, only the GM moves the tokens.")).toBeDefined();
+      fireEvent.click(screen.getByTestId("cell-0-0"));
+      expect(screen.getByTestId("cell-0-1").dataset.reachable).toBeUndefined();
+    });
+  });
 });

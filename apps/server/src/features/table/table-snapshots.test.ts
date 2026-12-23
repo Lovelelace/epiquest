@@ -39,4 +39,13 @@ describe("DrizzleTableSnapshots", () => {
     expect(await snapshots.remove(demo.campaignId, first)).toBe(true);
     expect(await snapshots.remove(demo.campaignId, first)).toBe(false);
   });
+
+  it("tells whether a save point of the campaign shows a picture", async () => {
+    const imageId = "22222222-2222-4222-8222-222222222222";
+    const withPicture = { ...demo, map: { ...demo.map, backgroundImageId: imageId } };
+    await snapshots.create("Mill", withPicture);
+    expect(await snapshots.usesImage(demo.campaignId, imageId)).toBe(true);
+    expect(await snapshots.usesImage(otherCampaign, imageId)).toBe(false);
+    expect(await snapshots.usesImage(demo.campaignId, otherCampaign)).toBe(false);
+  });
 });

@@ -1,15 +1,26 @@
-import type { Character, TableState, TokenAttack, TokenSaves } from "@epiquest/schemas";
+import {
+  MAX_TOKEN_SPEED_FEET,
+  type Character,
+  type TableState,
+  type TokenAttack,
+  type TokenSaves,
+} from "@epiquest/schemas";
 import { NotFoundException } from "@nestjs/common";
+import type { CampaignsService } from "../campaigns/campaigns.service.js";
 import type { CharacterLifeService } from "../characters/character-life.service.js";
 import type { CharactersService } from "../characters/characters.service.js";
 
 /** What the table takes from a character sheet to make its token. */
 export interface TableCharacterSheet {
   id: string;
+  /** The player who brings the character to the game: its token is theirs. */
+  ownerId: string | null;
   name: string;
   hitPoints: { current: number; maximum: number };
   armorClass: number;
   initiativeBonus: number;
+  /** Walking speed in feet, a multiple of 5 within the table's bounds. */
+  speed: number;
   attacks: TokenAttack[];
   saves: TokenSaves;
 }
@@ -22,10 +33,13 @@ export interface HitPointChange {
 
 /** Character sheets as seen by the table (ARCH-14): the characters feature provides them. */
 export interface CharacterSheets {
-  /** The sheet, or `null` if no character has this id. */
-  find(characterId: string): Promise<TableCharacterSheet | null>;
-  /** Writes damage or healing taken at the table on the sheet, in the character's history. */
-  changeHitPoints(characterId: string, change: HitPointChange): Promise<void>;
+  /** The sheet, or `null` if no player brings this character to the game. */
+  find(campaignId: string, characterId: string): Promise<TableCharacterSheet | null>;
+  /**
+   * Writes damage or healing taken at the table on the sheet, in the character's history. Does
+   * nothing for a character that is not, or no longer, in the game.
+   */
+  changeHitPoints(campaignId: string, characterId: string, change: HitPointChange): Promise<void>;
 }
 
 /**
@@ -56,20 +70,31 @@ export function hitPointChanges(
 
 export const CHARACTER_SHEETS = Symbol("CHARACTER_SHEETS");
 
-/** Reads the sheets through the characters feature's service. */
+/**
+ * Reads the sheets through the characters feature, for the characters that players brought to the
+ * game (games feature): a GM never reaches the sheet of a character outside their game (SEC-07).
+ */
 export class CharactersServiceSheets implements CharacterSheets {
   constructor(
     private readonly characters: Pick<CharactersService, "get">,
     private readonly life: Pick<CharacterLifeService, "act">,
+    private readonly games: Pick<CampaignsService, "characterOwnerIn">,
   ) {}
 
-  async changeHitPoints(characterId: string, change: HitPointChange): Promise<void> {
+  async changeHitPoints(
+    campaignId: string,
+    characterId: string,
+    change: HitPointChange,
+  ): Promise<void> {
+    if ((await this.games.characterOwnerIn(campaignId, characterId)) === null) return;
     await this.life.act(characterId, change);
   }
 
-  async find(characterId: string): Promise<TableCharacterSheet | null> {
+  async find(campaignId: string, characterId: string): Promise<TableCharacterSheet | null> {
+    const ownerId = await this.games.characterOwnerIn(campaignId, characterId);
+    if (ownerId === null) return null;
     try {
-      return toTableSheet(await this.characters.get(characterId));
+      return { ...toTableSheet(await this.characters.get(characterId)), ownerId };
     } catch (error) {
       if (error instanceof NotFoundException) return null;
       throw error;
@@ -77,7 +102,7 @@ export class CharactersServiceSheets implements CharacterSheets {
   }
 }
 
-export function toTableSheet(character: Character): TableCharacterSheet {
+export function toTableSheet(character: Character): Omit<TableCharacterSheet, "ownerId"> {
   const maximum = Math.max(1, character.statistics.hitPointMaximum);
   return {
     id: character.id,
@@ -85,6 +110,7 @@ export function toTableSheet(character: Character): TableCharacterSheet {
     hitPoints: { current: Math.min(maximum, character.state.currentHitPoints), maximum },
     armorClass: Math.min(50, Math.max(0, character.statistics.armorClass)),
     initiativeBonus: Math.min(20, Math.max(-10, character.statistics.initiative)),
+    speed: tokenSpeed(character.statistics.speed),
     saves: {
       str: bounded(character.statistics.savingThrows.str.modifier),
       dex: bounded(character.statistics.savingThrows.dex.modifier),
@@ -100,6 +126,11 @@ export function toTableSheet(character: Character): TableCharacterSheet {
       damageType: attack.damageType.toLowerCase(),
     })),
   };
+}
+
+/** A sheet's speed as a token's: down to a whole cell (5 ft), within the table's bounds. */
+function tokenSpeed(feet: number): number {
+  return Math.min(MAX_TOKEN_SPEED_FEET, Math.max(0, Math.floor(feet / 5) * 5));
 }
 
 function bounded(bonus: number): number {

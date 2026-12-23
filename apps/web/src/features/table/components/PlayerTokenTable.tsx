@@ -8,7 +8,7 @@ export function PlayerTokenTable({ tokens }: { tokens: readonly PlayerToken[] })
     <table className="w-full max-w-3xl border-collapse text-left">
       <caption className="sr-only">Visible tokens on the map</caption>
       <thead>
-        <tr className="border-b border-slate-700">
+        <tr className="border-b border-tavern-500">
           <th scope="col" className="py-1 pr-4">
             Name
           </th>
@@ -28,9 +28,10 @@ export function PlayerTokenTable({ tokens }: { tokens: readonly PlayerToken[] })
       </thead>
       <tbody>
         {tokens.map((token) => (
-          <tr key={token.id} className="border-b border-slate-200">
+          <tr key={token.id} className="border-b border-tavern-750">
             <th scope="row" className="py-1 pr-4 font-medium">
               {token.name}
+              {token.isMine ? <span className="font-normal text-gold-300"> (yours)</span> : null}
             </th>
             <td className="py-1 pr-4">{TOKEN_KIND_LABELS[token.kind]}</td>
             <td className="py-1 pr-4">{describePosition(token.position)}</td>

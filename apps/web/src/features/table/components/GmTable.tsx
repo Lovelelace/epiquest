@@ -4,6 +4,7 @@ import { isInteriorWall, wallKey, wallOnSide } from "@epiquest/rules";
 import {
   TABLE_EVENTS,
   type GridPosition,
+  type MapSummary,
   type TableRollVisibility,
   type TableState,
   type TablePing,
@@ -28,6 +29,7 @@ import { GmSavePoints } from "./GmSavePoints";
 import { GmJournalPanel } from "./JournalPanels";
 import { GmCombatPanel } from "./GmCombatPanel";
 import { GmMapControls, GmTokenControls, type SendAction } from "./GmControls";
+import { GmMapPicker } from "./GmMapPicker";
 import { DiceTrayPanel, useDiceTray } from "./DiceTrayPanel";
 import { GmDiceRoller, VISIBILITY_NOTES } from "./GmDiceRoller";
 import { GmTokenTable } from "./GmTokenTable";
@@ -37,9 +39,12 @@ import { RulesLookup } from "./RulesLookup";
 import { TableLayout } from "./TableLayout";
 import { TableMap, type CellActivation } from "./TableMap";
 import { WallList } from "./WallList";
+import { TokenCreateDialog } from "./TokenCreateDialog";
+import type { TablePlayer } from "../players";
+import { buttonClasses } from "@/shared/components";
 
 /** What a click on a map cell does. */
-type ClickMode = "fog" | "walls" | "doors" | "place" | "measure" | "area";
+type ClickMode = "fog" | "walls" | "doors" | "token" | "place" | "measure" | "area";
 
 const CLICK_MODES: { value: ClickMode; label: string; symbol: string; description: string }[] = [
   { value: "fog", label: "Fog", symbol: "▒", description: "A click reveals or covers the cell" },
@@ -54,6 +59,12 @@ const CLICK_MODES: { value: ClickMode; label: string; symbol: string; descriptio
     label: "Doors",
     symbol: "🚪",
     description: "A click places a closed door on the nearest side, or opens or closes it",
+  },
+  {
+    value: "token",
+    label: "Token",
+    symbol: "◉",
+    description: "A click opens the form to add a token of your own on that cell",
   },
   {
     value: "place",
@@ -76,6 +87,12 @@ const CLICK_MODES: { value: ClickMode; label: string; symbol: string; descriptio
   },
 ];
 
+export interface TableMapLibrary {
+  list: () => Promise<MapSummary[]>;
+  imageUrl: (imageId: string) => string;
+  href: string;
+}
+
 /** GM view: the full table state and access to the player view in a second window. */
 export function GmTable({
   state,
@@ -84,18 +101,26 @@ export function GmTable({
   playersViewHref,
   send,
   pings = [],
+  players = [],
+  library,
 }: {
   state: TableState | null;
   status: ConnectionStatus;
   refusal: string | null;
   playersViewHref: string;
   send: SendAction;
+  /** The game's players, to whom the GM gives tokens. */
+  players?: readonly TablePlayer[];
   /** Pings of the last few seconds. */
   pings?: readonly TablePing[];
+  /** The campaign's map library: maps to place, and the URL of the map's picture. */
+  library?: TableMapLibrary;
 }) {
   const [clickMode, setClickMode] = useState<ClickMode>("fog");
   const [mapFeedback, setMapFeedback] = useState("");
   const [placeAt, setPlaceAt] = useState<GridPosition | null>(null);
+  /** Cell of the token being added, while its form is open. */
+  const [newTokenAt, setNewTokenAt] = useState<GridPosition | null>(null);
   const [ruler, setRuler] = useState<Ruler>(null);
   const [areaDraft, setAreaDraft] = useState<AreaDraft | null>(null);
   const draft = areaDraft ?? (state === null ? null : initialAreaDraft(state.map));
@@ -125,6 +150,10 @@ export function GmTable({
           ? `Area starts from ${describePosition(cell)}: click the cell it points at.`
           : `Area ready: ${describeArea(next)}. Draw it from the Combat tab.`,
       );
+      return;
+    }
+    if (clickMode === "token") {
+      setNewTokenAt(cell);
       return;
     }
     if (clickMode === "place") {
@@ -215,13 +244,13 @@ export function GmTable({
   };
 
   const tools = (
-    <fieldset className="flex shrink-0 gap-2 border-slate-700 bg-slate-950 p-2 lg:w-24 lg:flex-col lg:border-r">
+    <fieldset className="flex shrink-0 gap-2 border-tavern-700 bg-tavern-night p-2 lg:w-24 lg:flex-col lg:border-r">
       <legend className="sr-only">Map tool: what a click on the map does</legend>
       {CLICK_MODES.map((mode) => (
         <label
           key={mode.value}
           title={mode.description}
-          className="flex min-h-14 min-w-16 cursor-pointer flex-col items-center justify-center rounded border-2 border-slate-600 px-2 py-1 text-sm font-semibold has-checked:border-amber-400 has-checked:bg-slate-800 has-checked:text-amber-300 has-focus-visible:outline-3 has-focus-visible:outline-amber-300"
+          className="flex min-h-14 min-w-16 cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-tavern-600 bg-tavern-900 px-2 py-1 text-sm font-semibold text-parchment-200 hover:border-tavern-500 has-checked:border-gold-400 has-checked:bg-tavern-750 has-checked:text-gold-300 has-focus-visible:outline-3 has-focus-visible:outline-gold-300"
         >
           <input
             type="radio"
@@ -256,12 +285,12 @@ export function GmTable({
             href={playersViewHref}
             target="epiquest-player-view"
             rel="noopener"
-            className="text-sm font-medium text-slate-100 underline"
+            className="text-sm font-medium text-gold-300 underline hover:text-gold-400"
           >
             Open the player view (new window)
           </a>
           {state === null ? null : (
-            <p role="status" className="text-sm font-medium text-amber-200">
+            <p role="status" className="text-sm font-medium text-gold-300">
               {mapFeedback}
             </p>
           )}
@@ -269,9 +298,26 @@ export function GmTable({
       }
       tools={state === null ? undefined : tools}
       overlay={
-        state !== null && tray.isOpen ? (
-          <DiceTrayPanel roll={roll} note={VISIBILITY_NOTES[visibility]} onClose={tray.close} />
-        ) : null
+        state === null ? null : (
+          <>
+            {tray.isOpen ? (
+              <DiceTrayPanel roll={roll} note={VISIBILITY_NOTES[visibility]} onClose={tray.close} />
+            ) : null}
+            <TokenCreateDialog
+              open={newTokenAt !== null}
+              cell={newTokenAt ?? placeAtOrCenter}
+              map={state.map}
+              campaignId={state.campaignId}
+              players={players}
+              send={send}
+              onClose={() => setNewTokenAt(null)}
+              onCreated={(message) => {
+                setNewTokenAt(null);
+                setMapFeedback(message);
+              }}
+            />
+          </>
+        )
       }
       map={
         state === null ? (
@@ -280,6 +326,11 @@ export function GmTable({
           <div className="flex w-full flex-col gap-3">
             <TableMap
               map={state.map}
+              backgroundUrl={
+                library === undefined || state.map.backgroundImageId === null
+                  ? null
+                  : library.imageUrl(state.map.backgroundImageId)
+              }
               revealedCells={state.revealedCells}
               tokens={state.tokens.map((token) => ({
                 ...token,
@@ -335,7 +386,10 @@ export function GmTable({
                       toggleRef={tray.toggleRef}
                     />
                     <section aria-labelledby="gm-log-title" className="space-y-3">
-                      <h2 id="gm-log-title" className="text-lg font-semibold">
+                      <h2
+                        id="gm-log-title"
+                        className="font-display text-lg font-bold text-parchment-50"
+                      >
                         Messages and rolls
                       </h2>
                       <ChatLog
@@ -400,9 +454,21 @@ export function GmTable({
                 label: "Tokens",
                 content: (
                   <>
-                    <GmTokenTable tokens={state.tokens} />
-                    <GmTokenControls state={state} send={send} />
-                    <GmAddCharacter state={state} send={send} placeAt={placeAtOrCenter} />
+                    <button
+                      type="button"
+                      onClick={() => setNewTokenAt(placeAtOrCenter)}
+                      className={buttonClasses("quiet", "sm")}
+                    >
+                      Add a token…
+                    </button>
+                    <GmTokenTable tokens={state.tokens} players={players} />
+                    <GmTokenControls state={state} send={send} players={players} />
+                    <GmAddCharacter
+                      state={state}
+                      send={send}
+                      placeAt={placeAtOrCenter}
+                      players={players}
+                    />
                   </>
                 ),
               },
@@ -411,12 +477,20 @@ export function GmTable({
                 label: "Map",
                 content: (
                   <>
-                    <p className="text-sm text-slate-700">
+                    <p className="text-sm text-parchment-300">
                       Hatched cells are in fog for the players; dotted tokens are hidden from them;
                       thick dark lines are walls, short amber bars closed doors and dashed bars open
                       doors.
                     </p>
                     <WallList walls={state.map.walls} onDoorToggle={toggleDoor} />
+                    {library === undefined ? null : (
+                      <GmMapPicker
+                        state={state}
+                        send={send}
+                        listMaps={library.list}
+                        libraryHref={library.href}
+                      />
+                    )}
                     <GmMapControls state={state} send={send} />
                     <GmSavePoints campaignId={state.campaignId} send={send} />
                   </>

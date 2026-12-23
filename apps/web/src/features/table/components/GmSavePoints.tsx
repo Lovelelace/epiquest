@@ -3,9 +3,9 @@
 import { TABLE_EVENTS, type TableSnapshotSummary } from "@epiquest/schemas";
 import { useCallback, useId, useState, type FormEvent } from "react";
 import type { SendAction } from "./GmControls";
+import { buttonClasses, controlClasses } from "@/shared/components";
 
-const BUTTON =
-  "min-h-6 rounded border-2 border-slate-900 bg-white px-3 py-1 text-sm font-medium hover:bg-slate-100";
+const BUTTON = buttonClasses("quiet", "sm");
 
 const DATE = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short" });
 
@@ -61,18 +61,18 @@ export function GmSavePoints({ campaignId, send }: { campaignId: string; send: S
 
   return (
     <details
-      className="space-y-3 rounded border-2 border-slate-300 p-3"
+      className="space-y-3 rounded border-2 border-tavern-700 p-3"
       // The list is read from the database when the GM opens the section.
       onToggle={(event) => {
         if (event.currentTarget.open && snapshots === null) void refresh();
       }}
     >
       <summary className="cursor-pointer">
-        <h2 id={`${ids}-title`} className="inline text-lg font-semibold">
+        <h2 id={`${ids}-title`} className="inline font-display text-lg font-bold text-parchment-50">
           Save points
         </h2>
       </summary>
-      <p className="text-sm text-slate-700">
+      <p className="text-sm text-parchment-300">
         The table is saved on its own after every change. A save point keeps a copy you can come
         back to: before a fight, at the end of a session.
       </p>
@@ -83,13 +83,10 @@ export function GmSavePoints({ campaignId, send }: { campaignId: string; send: S
             value={name}
             maxLength={80}
             onChange={(event) => setName(event.target.value)}
-            className="rounded border border-slate-500 px-2 py-1"
+            className={controlClasses}
           />
         </label>
-        <button
-          type="submit"
-          className="min-h-6 rounded border-2 border-slate-900 bg-slate-900 px-3 py-1 font-semibold text-white hover:bg-slate-700"
-        >
+        <button type="submit" className={buttonClasses("primary", "sm")}>
           Save the table
         </button>
       </form>
@@ -103,10 +100,10 @@ export function GmSavePoints({ campaignId, send }: { campaignId: string; send: S
       ) : (
         <ul className="space-y-2">
           {snapshots.map((snapshot) => (
-            <li key={snapshot.id} className="rounded border border-slate-300 p-2">
+            <li key={snapshot.id} className="rounded border border-tavern-700 p-2">
               <p>
                 <span className="font-semibold">{snapshot.name}</span>{" "}
-                <time dateTime={snapshot.createdAt} className="text-sm text-slate-700">
+                <time dateTime={snapshot.createdAt} className="text-sm text-parchment-300">
                   {DATE.format(new Date(snapshot.createdAt))}
                 </time>
               </p>
@@ -119,7 +116,7 @@ export function GmSavePoints({ campaignId, send }: { campaignId: string; send: S
                     <button type="button" className={BUTTON} onClick={() => setConfirming(null)}>
                       Cancel
                     </button>
-                    <p className="w-full text-sm text-slate-700">
+                    <p className="w-full text-sm text-parchment-300">
                       Everything since then (moves, combat, chat) is replaced for everyone. Save the
                       table first to keep it.
                     </p>
