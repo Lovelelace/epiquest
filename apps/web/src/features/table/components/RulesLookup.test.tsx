@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import axe from "axe-core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { RulesLookup } from "./RulesLookup";
@@ -32,7 +32,7 @@ describe("RulesLookup", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Prone" }));
     const title = await screen.findByRole("heading", { level: 3, name: "Prone" });
-    expect(document.activeElement).toBe(title);
+    await waitFor(() => expect(document.activeElement).toBe(title));
     expect(screen.getByText(/only movement option is to crawl/)).toBeDefined();
 
     fireEvent.click(screen.getByRole("button", { name: "Back to the results" }));
