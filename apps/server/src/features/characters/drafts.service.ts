@@ -60,8 +60,9 @@ export const draftNotFound = () =>
 
 /**
  * Drafts of the creation wizard. A visitor may start one without an account: it opens for whoever
- * has its address (a random identifier). A draft started by an account opens for that account
- * only; for anyone else it does not exist (SEC-07). `userId` is `null` for a visitor.
+ * has its address (a random identifier), until a signed-in user opens it and it becomes theirs.
+ * A draft of an account opens for that account only; for anyone else it does not exist (SEC-07).
+ * `userId` is `null` for a visitor.
  */
 @Injectable()
 export class DraftsService {
@@ -92,7 +93,28 @@ export class DraftsService {
         ),
       );
     if (!row) throw draftNotFound();
+    if (row.ownerId === null && userId !== null) return this.claim(row, userId);
     return toDraft(row);
+  }
+
+  /**
+   * A visitor's draft becomes the account's as soon as a signed-in user opens it: from then on
+   * its address alone no longer opens it, so nobody else can save it as their character
+   * (SEC-07). If another account claimed it first, it does not exist for this one.
+   */
+  private async claim(row: DraftRow, userId: string): Promise<CharacterDraft> {
+    const [claimed] = await this.db
+      .update(characterDrafts)
+      .set({ ownerId: userId })
+      .where(and(eq(characterDrafts.id, row.id), isNull(characterDrafts.ownerId)))
+      .returning();
+    if (claimed) return toDraft(claimed);
+    const [mine] = await this.db
+      .select()
+      .from(characterDrafts)
+      .where(and(eq(characterDrafts.id, row.id), eq(characterDrafts.ownerId, userId)));
+    if (!mine) throw draftNotFound();
+    return toDraft(mine);
   }
 
   /** Checks that the chosen SRD entries exist (404 otherwise). */

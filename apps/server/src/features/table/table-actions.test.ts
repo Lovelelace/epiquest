@@ -6,6 +6,7 @@ import {
   addTokens,
   appendRoll,
   moveToken,
+  releaseCharacterTokens,
   removeToken,
   setDoor,
   setFog,
@@ -311,5 +312,34 @@ describe("placing and removing tokens", () => {
     expect(after.combat?.combatants).toHaveLength(1);
     expect(after.combat?.currentTokenId).toBe(state.tokens[0]!.id);
     expect(removeToken(state, MISSING_ID)).toMatchObject({ code: "TOKEN_NOT_FOUND" });
+  });
+});
+
+describe("releaseCharacterTokens", () => {
+  const ELARA = "11111111-1111-4111-8111-111111111111";
+  const withTokens = () => {
+    const demo = createDemoTableState();
+    const [first, second, ...rest] = demo.tokens;
+    if (first === undefined || second === undefined) throw new Error("The demo needs two tokens");
+    return {
+      ...demo,
+      tokens: [
+        { ...first, characterId: ELARA, ownerId: "lea" },
+        { ...second, characterId: null, ownerId: "tom" },
+        ...rest,
+      ],
+    };
+  };
+
+  it("gives back to nobody a character token whose character left the game", () => {
+    const state = withTokens();
+    const next = releaseCharacterTokens(state, new Set());
+    expect(next?.tokens[0]?.ownerId).toBeNull();
+    expect(next?.tokens[1]?.ownerId).toBe("tom");
+    expect(next?.revision).toBe(state.revision + 1);
+  });
+
+  it("changes nothing while the character is still in the game", () => {
+    expect(releaseCharacterTokens(withTokens(), new Set([ELARA]))).toBeNull();
   });
 });

@@ -338,13 +338,16 @@ export class CampaignsService {
    */
   async tableMembersOf(
     campaignId: string,
-  ): Promise<{ userId: string; role: CampaignRole; displayName: string }[]> {
+  ): Promise<
+    { userId: string; role: CampaignRole; displayName: string; characterId: string | null }[]
+  > {
     if (!UUID.test(campaignId)) return [];
     const rows = await this.db
       .select({
         userId: campaignMembers.userId,
         role: campaignMembers.role,
         displayName: users.displayName,
+        characterId: campaignMembers.characterId,
       })
       .from(campaignMembers)
       .innerJoin(users, eq(users.id, campaignMembers.userId))

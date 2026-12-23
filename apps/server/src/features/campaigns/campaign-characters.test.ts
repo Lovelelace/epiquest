@@ -142,16 +142,16 @@ describe("Characters of a game", () => {
   });
 
   describe("at the table", () => {
-    async function openTable(): Promise<Socket> {
+    async function openTable(user = gm, audience: "gm" | "players" = "gm"): Promise<Socket> {
       const socket = io(test.url, {
         transports: ["websocket"],
         forceNew: true,
-        extraHeaders: { cookie: gm.cookie },
+        extraHeaders: { cookie: user.cookie },
       });
       sockets.push(socket);
       const ack: unknown = await socket
         .timeout(2000)
-        .emitWithAck(TABLE_EVENTS.join, { campaignId: game.id, audience: "gm" });
+        .emitWithAck(TABLE_EVENTS.join, { campaignId: game.id, audience });
       expect(ack).toEqual({ ok: true });
       return socket;
     }
@@ -177,6 +177,27 @@ describe("Characters of a game", () => {
       expect(await place(socket, elara)).toMatchObject({ ok: true });
       expect((await update).tokens).toMatchObject([
         { name: "Elara", characterId: elara, ownerId: lea.id, speed: 30 },
+      ]);
+    });
+
+    it("refuses a player the same way, whether the character is in the game or not", async () => {
+      const elara = await newCharacter(lea, "Elara");
+      const outsider = await newCharacter(stranger, "Outsider");
+      await choose(lea, elara);
+      const socket = await openTable(tom, "players");
+      for (const id of [elara, outsider])
+        expect(await place(socket, id)).toMatchObject({ ok: false, error: { code: "FORBIDDEN" } });
+    });
+
+    it("gives the token back to nobody when its player takes the character out", async () => {
+      const elara = await newCharacter(lea, "Elara");
+      await choose(lea, elara);
+      const socket = await openTable();
+      expect(await place(socket, elara)).toMatchObject({ ok: true });
+      const update = nextMessage<TableState>(socket, TABLE_EVENTS.gmState);
+      await choose(lea, null);
+      expect((await update).tokens).toMatchObject([
+        { name: "Elara", characterId: elara, ownerId: null },
       ]);
     });
 

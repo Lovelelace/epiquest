@@ -76,6 +76,16 @@ describe("character ownership (SEC-07)", () => {
     expect((await other().get(`/characters/${created.body.id}`)).status).toBe(200);
   });
 
+  it("gives a visitor's draft to the first account that opens it", async () => {
+    const draftId = await draftWith({ http: testApp.visitor }, WIZARD_CHOICES);
+    expect((await other().get(`/character-drafts/${draftId}`)).status).toBe(200);
+    const someoneElse = await testApp.signUp("Max");
+    expect((await someoneElse().get(`/character-drafts/${draftId}`)).status).toBe(404);
+    expect((await someoneElse().post(`/character-drafts/${draftId}/character`)).status).toBe(404);
+    expect((await testApp.visitor().get(`/character-drafts/${draftId}`)).status).toBe(404);
+    expect((await other().post(`/character-drafts/${draftId}/character`)).status).toBe(201);
+  });
+
   it("keeps an account's draft to itself", async () => {
     const draftId = await draftWith(testApp, WIZARD_CHOICES);
     for (const http of [other, testApp.visitor]) {
