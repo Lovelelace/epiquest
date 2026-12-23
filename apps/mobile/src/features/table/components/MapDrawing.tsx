@@ -18,10 +18,13 @@ import { cellsPath, fogPath, gridPath, UNIT } from "../map-shapes";
  */
 export const MapDrawing = memo(function MapDrawing({
   view,
+  hasPicture,
   selectedId,
   reachable,
 }: {
   view: PlayerTableView;
+  /** Whether the map's picture shows under the drawing: the revealed cells let it through. */
+  hasPicture: boolean;
   /** The player's token about to walk, and where it can go. */
   selectedId: string | null;
   reachable: ReadonlyMap<string, number> | null;
@@ -29,7 +32,9 @@ export const MapDrawing = memo(function MapDrawing({
   const { map, revealedCells, tokens, templates, combat } = view;
   return (
     <>
-      <Rect width={map.columns * UNIT} height={map.rows * UNIT} fill={colors["map-revealed"]} />
+      {hasPicture ? null : (
+        <Rect width={map.columns * UNIT} height={map.rows * UNIT} fill={colors["map-revealed"]} />
+      )}
       <Path
         d={fogPath(map.columns, map.rows, revealedCells)}
         fill={colors["tavern-night"]}

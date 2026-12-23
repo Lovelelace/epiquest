@@ -20,7 +20,7 @@ describe("TableBackgroundController", () => {
   const maskedBackground = vi.fn(() => Promise.resolve(MASKED));
   const maps = new MapsService({} as never);
   maps.maskedBackground = maskedBackground;
-  const noAccount = { optionalAccountForCookies: () => Promise.resolve(null) };
+  const noAccount = { optionalAccountForHeaders: () => Promise.resolve(null) };
   const access = new MapAccess(noAccount as never, {} as never);
   let app: INestApplication;
 

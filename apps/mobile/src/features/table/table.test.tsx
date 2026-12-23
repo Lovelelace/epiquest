@@ -128,6 +128,51 @@ describe("Game table", () => {
     expect(screen.getByText("Closed door between columns 1 and 2, row 1")).toBeOnTheScreen();
   });
 
+  it("shows the map's picture, and keeps it while the next one loads", async () => {
+    const { receive } = fakeSocket();
+    await show();
+    const withPicture = (revision: number, version: string) =>
+      view({ revision, map: { ...view().map, background: { version } } });
+    const pictures = () => screen.getAllByTestId("map-picture");
+    await receive("table:player-view", withPicture(3, "a".repeat(16)));
+    expect(pictures()).toHaveLength(1);
+    expect(pictures()[0]?.props.source).toMatchObject({
+      uri: expect.stringContaining(
+        `/campaigns/${GAME_ID}/table/background?version=${"a".repeat(16)}`,
+      ),
+      headers: { Authorization: "Bearer token" },
+    });
+    await fireEvent(pictures()[0]!, "load");
+
+    await receive("table:player-view", withPicture(4, "b".repeat(16)));
+    expect(pictures()).toHaveLength(2);
+    await fireEvent(pictures()[1]!, "load");
+    expect(pictures()).toHaveLength(1);
+    expect(pictures()[0]?.props.source.uri).toContain("b".repeat(16));
+
+    // Another map: nothing of the previous one stays.
+    await receive(
+      "table:player-view",
+      view({ revision: 5, map: { ...view().map, columns: 12, background: null } }),
+    );
+    expect(screen.queryByTestId("map-picture")).toBeNull();
+  });
+
+  it("asks for a picture again when it could not load", async () => {
+    const { receive } = fakeSocket();
+    await show();
+    await receive(
+      "table:player-view",
+      view({ map: { ...view().map, background: { version: "a".repeat(16) } } }),
+    );
+    const failed = screen.getByTestId("map-picture");
+    jest.useFakeTimers();
+    await fireEvent(failed, "error");
+    await act(async () => jest.advanceTimersByTime(5000));
+    jest.useRealTimers();
+    expect(screen.getByTestId("map-picture")).not.toBe(failed);
+  });
+
   it("follows the game, has the changes read aloud and ignores a late view", async () => {
     const { receive } = fakeSocket();
     await show();

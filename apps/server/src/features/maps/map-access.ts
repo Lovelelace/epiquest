@@ -2,6 +2,7 @@ import type { CampaignId } from "@epiquest/schemas";
 import { ForbiddenException, Injectable, UnauthorizedException } from "@nestjs/common";
 import type { Request } from "express";
 import { AuthService } from "../auth/auth.service.js";
+import type { SessionHeaders } from "../auth/request-token.js";
 import { CampaignsService } from "../campaigns/campaigns.service.js";
 import {
   DEMO_CAMPAIGN_ID,
@@ -9,15 +10,15 @@ import {
   type CampaignRole,
 } from "../table/campaign-membership.js";
 
-/** Who sends a request: the session cookie, and the demo user named in the address. */
+/** Who sends a request: the session in its headers, and the demo user named in the address. */
 export interface Requester {
-  cookie: string | undefined;
+  headers: SessionHeaders;
   demoUser: string | undefined;
 }
 
 export function requesterOf(request: Request): Requester {
   const user = request.query.user;
-  return { cookie: request.headers.cookie, demoUser: typeof user === "string" ? user : undefined };
+  return { headers: request.headers, demoUser: typeof user === "string" ? user : undefined };
 }
 
 /**
@@ -37,7 +38,7 @@ export class MapAccess {
     const role =
       campaignId === DEMO_CAMPAIGN_ID
         ? this.demoRole(requester.demoUser, campaignId)
-        : await this.accountRole(requester.cookie, campaignId);
+        : await this.accountRole(requester.headers, campaignId);
     if (role === null) {
       throw new ForbiddenException({
         code: "NOT_A_MEMBER",
@@ -59,10 +60,10 @@ export class MapAccess {
   }
 
   private async accountRole(
-    cookie: string | undefined,
+    headers: SessionHeaders,
     campaignId: CampaignId,
   ): Promise<CampaignRole | null> {
-    const account = await this.auth.optionalAccountForCookies(cookie);
+    const account = await this.auth.optionalAccountForHeaders(headers);
     if (account === null) throw unauthenticated();
     return this.campaigns.roleOf(account.id, campaignId);
   }

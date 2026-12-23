@@ -18,6 +18,31 @@ beforeAll(async () => {
 
 afterAll(() => test.close());
 
+describe("MapAccess, from the mobile app", () => {
+  it("knows a member by the session token", async () => {
+    const register = async (displayName: string) =>
+      (
+        await http()
+          .post("/auth/app/register")
+          .send({
+            email: `${displayName.toLowerCase()}@example.com`,
+            password: "correct horse battery",
+            displayName,
+          })
+          .expect(201)
+      ).body as { token: string };
+    const nora = `Bearer ${(await register("Nora")).token}`;
+    const stranger = `Bearer ${(await register("Theo")).token}`;
+    const game = await http().post("/campaigns").set("Authorization", nora).send({ name: "Mine" });
+    const maps = `/campaigns/${(game.body as Campaign).id}/maps`;
+    const answer = async (authorization: string) =>
+      (await http().get(maps).set("Authorization", authorization)).body as { code: string };
+    expect(await answer(nora)).toEqual({ maps: [] });
+    expect((await answer(stranger)).code).toBe("NOT_A_MEMBER");
+    expect((await answer("Bearer nope")).code).toBe("UNAUTHENTICATED");
+  });
+});
+
 describe("MapsController in the demo campaign", () => {
   const createMap = async (name = "Goblin Cave") =>
     (await http().post(`${base}/maps${asGm}`).send({ name, columns: 6, rows: 4 }).expect(201))
